@@ -1,0 +1,18 @@
+BrightDay Florals v42 — MongoDB Atlas integration preparation
+Validation performed: 2026-10-16
+
+PASS
+- Node syntax checks passed for server.js, lib/state-rules.js, public/connector.js, database check helper, secret generator, and the original embedded app script.
+- Automated rule/static regression suite: 13 tests passed, 0 failed.
+- JWT secret generator was run; output length validation passed.
+- Environment template contains blank placeholders only; .env is excluded by .gitignore.
+- Source package was reviewed to confirm API body parsing, request-size limits, same-origin routes, authentication gates, login rate limiting, password hashing, optimistic version checks, migration restrictions and role/store validation are present.
+
+NOT VERIFIED / REQUIRED ON YOUR COMPUTER
+- npm dependency installation could not complete in this environment because registry.npmjs.org DNS resolution failed (EAI_AGAIN).
+- The Node/Express app has not been started with installed dependencies in this environment.
+- MongoDB Atlas connectivity has NOT been tested: no Atlas URI or credentials were provided, and no .env file is included.
+- Login, user management, transactional migration and remote persistence have NOT been end-to-end tested against a live Atlas cluster.
+- Full browser UI interactions against the local Node server could not be verified here.
+
+Consequently, this is prepared integration source, not a live-connected app. After setting up Node.js 20+, installing dependencies, populating .env and allowing your IP in Atlas, run the commands in README.md. Only claim connected after `npm run check:db` passes, the UI reports a successful MongoDB ping, login succeeds, and a record survives reload in a second browser session.

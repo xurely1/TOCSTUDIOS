@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrightDay Florals | Product Demo v41 · QA build</title>
+<style>
+:root{--ink:#24352d;--muted:#6b776f;--green:#315d46;--green2:#e8f0e9;--cream:#f7f6f0;--line:#e2e7e0;--white:#fff;--amber:#fff2d7;--red:#fbe8e6;--shadow:0 8px 24px rgba(31,53,40,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:650;background:var(--green);color:white}button.secondary{background:#edf1ec;color:var(--ink);border:1px solid var(--line)}button.danger{background:#a53e36}button.small{padding:6px 9px;font-size:12px}input,select,textarea{width:100%;border:1px solid #d8e0d8;border-radius:9px;padding:10px;background:white;color:var(--ink);min-width:0}label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin:0 0 5px}.field{min-width:0}.grid{display:grid;gap:14px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.top{background:#fff;border-bottom:1px solid var(--line);padding:18px clamp(16px,4vw,44px);display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:14px;background:var(--green2);display:grid;place-items:center;font-size:22px}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.topright{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pill{border-radius:999px;padding:7px 11px;background:#f1f4ef;font-size:12px;font-weight:750}.tabs{display:flex;gap:8px;flex-wrap:wrap;padding:16px clamp(16px,4vw,44px) 0}.tab{background:transparent;color:var(--muted);border:1px solid var(--line)}.tab.active{background:var(--green);color:white;border-color:var(--green)}main{padding:20px clamp(16px,4vw,44px) 48px;max-width:1600px;margin:auto}.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}.pagehead h2{font-size:26px;letter-spacing:-.03em;margin:0}.pagehead p{color:var(--muted);margin:5px 0 0}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);min-width:0}.card h3{font-size:15px;margin:0 0 14px}.metric{font-size:26px;font-weight:800;letter-spacing:-.03em;margin-top:5px}.metriclabel{font-size:12px;color:var(--muted);font-weight:650}.metricnote{font-size:12px;color:var(--muted);margin-top:5px}.section{margin-top:18px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.sectionhead h3{margin:0}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:720px;background:white}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid #edf0eb;vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:#fafbf8}td{font-size:13px}tr:last-child td{border-bottom:0}.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#eaf2eb;color:#315d46;font-size:11px;font-weight:750}.badge.pending{background:var(--amber);color:#805a12}.badge.rejected{background:var(--red);color:#963d36}.muted{color:var(--muted)}.formgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.formgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.formgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.actions{display:flex;gap:7px;flex-wrap:wrap}.notice{padding:11px 13px;border-radius:10px;background:#eef5ee;color:#315d46;margin-bottom:12px}.notice.warn{background:var(--amber);color:#805a12}.notice.error{background:var(--red);color:#963d36}.hidden{display:none!important}.empty{padding:22px;text-align:center;color:var(--muted)}.bar{height:8px;border-radius:99px;background:#edf0eb;overflow:hidden;margin-top:9px}.bar span{display:block;height:100%;background:#6b9875;border-radius:99px}.searchrow{display:flex;gap:9px;flex-wrap:wrap}.searchrow input{max-width:340px}.inline{display:flex;align-items:center;gap:8px}.smalltext{font-size:12px}.footer{padding:16px 24px;color:var(--muted);text-align:center;font-size:12px}.split{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}.storecards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.storecard{border:1px solid var(--line);border-radius:12px;padding:14px}.storecard strong{display:block;font-size:13px}.storecard .metric{font-size:21px}.filelabel{display:inline-flex;align-items:center;gap:7px}.tiny{font-size:11px;color:var(--muted)}@media(max-width:900px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}.formgrid,.formgrid.three{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}@media(max-width:560px){.grid.two,.grid.three,.grid.four,.formgrid,.formgrid.two,.formgrid.three,.storecards{grid-template-columns:1fr}.pagehead h2{font-size:22px}.card{padding:14px}.top{align-items:flex-start}.topright{width:100%}.topright button{flex:1}}
+
+ .supplier-export{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:14px;margin:14px 0;background:#f5f7f3;border:1px solid var(--line);border-radius:12px}.supplier-export .field{margin:0}.supplier-assignment{min-width:150px;width:100%;max-width:210px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:white}.supplier-export .tiny{align-self:center}
+.help-panel{margin:12px clamp(16px,4vw,44px) 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.help-panel summary{cursor:pointer;font-weight:750;color:var(--green)}
+.help-panel ol{margin:10px 0 2px;padding-left:22px;color:var(--muted)}
+.help-panel li{margin:5px 0}
+:focus-visible{outline:3px solid #8bb69a;outline-offset:2px}
+.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #8bb69a;outline-offset:2px}
+@media(max-width:560px){.help-panel{margin-left:12px;margin-right:12px}.help-panel ol{padding-left:18px}}
+
+/* v26 mobile-first florist snapshot */
+@media(max-width:560px){
+ body{font-size:14px;background:#f5f7f2}
+ .top{padding:12px;gap:10px;position:relative}
+ .brand{gap:9px}.logo{width:36px;height:36px;border-radius:11px;font-size:20px}.brand h1{font-size:16px}.brand p{font-size:11px}
+ body.role-florist .topright{display:none}
+ body.role-florist .top{padding-bottom:10px}
+ body.role-florist .top .inline{margin-top:0!important;width:100%;display:flex;align-items:center;justify-content:space-between}
+ body.role-florist #demoRole{flex:1;max-width:190px}
+ body.role-florist > .notice.warn{margin:8px 12px 0!important;font-size:11px;padding:8px 10px}
+ body.role-florist .help-panel{display:none}
+ body.role-florist nav.tabs{display:none}
+ main{padding:12px 12px 92px}
+ .pagehead{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-bottom:12px}
+ .pagehead h2{font-size:22px}.pagehead p{font-size:12px}
+ #view-florist .pagehead .field{min-width:0!important;width:100%}
+ #storeSelect{font-weight:700}
+ #storeMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #storeMetrics .card{padding:12px;border-radius:13px}
+ #storeMetrics .metric{font-size:21px}
+ #storeMetrics .metriclabel{font-size:11px}
+ #floristSubTabs{position:sticky;top:0;z-index:20;margin:0 -12px 12px;padding:7px 10px;border-radius:0 0 14px 14px;background:#f5f7f2;border-bottom:1px solid #e1e7df;gap:5px}
+ #floristSubTabs .subtab{min-width:0;padding:11px 4px;font-size:11px;line-height:1.2;border-radius:9px;white-space:normal}
+ .florist-tab-panel{gap:10px}
+ .card{padding:13px;border-radius:14px;box-shadow:0 3px 12px rgba(31,53,40,.04)}
+ .card h3{font-size:14px;margin-bottom:10px}
+ .sectionhead{align-items:flex-start}
+ .grid.two,.grid.three,.grid.four,.formgrid,.formgrid.two,.formgrid.three,.storecards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .formgrid .field:last-child:nth-child(odd){grid-column:1/-1}
+ input,select,textarea{padding:11px 10px;font-size:16px;min-height:43px}
+ label{font-size:11px}
+ button{min-height:42px;padding:10px 12px}
+ .tablewrap{border:0;overflow:visible}
+ .tablewrap table{min-width:0;width:100%;font-size:12px}
+ .tablewrap thead{display:none}
+ .tablewrap table,.tablewrap tbody,.tablewrap tr,.tablewrap td{display:block;width:100%}
+ .tablewrap tr{background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 9px;padding:7px 10px}
+ .tablewrap td{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:7px 0;border-bottom:1px solid #edf0eb;font-size:12px;overflow-wrap:anywhere}
+ .tablewrap td:last-child{border-bottom:0}
+ .tablewrap td:before{content:attr(data-label);font-size:10px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);font-weight:750;flex:0 0 38%;}
+ .actions{gap:5px}
+ .actions button{flex:1}
+ #view-florist .section{margin-top:10px}
+ #view-florist .section.grid.two{grid-template-columns:1fr}
+ #view-florist .notice{font-size:12px}
+ .footer{padding:12px;font-size:11px}
+}
+@media(min-width:561px) and (max-width:800px){#storeMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* v27: warm, welcoming visual refresh with clearer hierarchy and helpful tips */
+:root{--ink:#26382f;--muted:#68796f;--green:#2e6548;--green2:#e5f2e8;--cream:#fbfaf5;--line:#e3e8df;--white:#fff;--amber:#fff3d8;--red:#fce9e6;--shadow:0 10px 30px rgba(38,56,47,.07)}
+body{background:linear-gradient(180deg,#f7f8f1 0,#fbfaf5 260px);font-size:15px;line-height:1.55;color:var(--ink)}
+.top{padding:20px clamp(16px,4vw,48px);background:rgba(255,255,255,.96);box-shadow:0 3px 18px rgba(38,56,47,.035)}
+.logo{background:linear-gradient(135deg,#e5f4e8,#f7edda);color:#2e6548;font-size:25px;box-shadow:inset 0 0 0 1px #d9e8d9}
+.brand h1{font-size:21px;letter-spacing:-.035em}.brand p{font-size:13px}
+.pill{background:#edf5ed;color:#2e6548;border:1px solid #e0ebe0}
+main{padding-top:26px}.pagehead h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.045em}.pagehead p{font-size:14px}
+.card{border-color:#e7ebe3;border-radius:18px;box-shadow:0 5px 20px rgba(38,56,47,.045);padding:20px;transition:box-shadow .18s ease,transform .18s ease}
+.card h3{font-size:16px;letter-spacing:-.015em}
+button{border-radius:12px;background:linear-gradient(135deg,#34734f,#28583f);box-shadow:0 2px 4px #244e3815;transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+button:hover{filter:brightness(1.04);box-shadow:0 4px 12px #244e3822}button:active{transform:translateY(1px)}button.secondary{background:#f3f6f0;color:#304b3b;border-color:#dfe7dc;box-shadow:none}button.danger{background:#a53e36}
+.tab{border-radius:12px;padding:12px 16px;font-size:14px}.tab.active{box-shadow:0 4px 12px #28583f25}
+.tabs{gap:9px;padding-top:18px}input,select,textarea{border-radius:11px;border-color:#dce4da;padding:12px;background:#fff;transition:border-color .15s,box-shadow .15s}input:focus,select:focus,textarea:focus{border-color:#6d9c7a;box-shadow:0 0 0 3px #dcefe0;outline:0}label{font-size:13px;color:#506258;margin-bottom:6px}
+.notice{border:1px solid #dcebdd;border-radius:12px;padding:13px 15px}.notice.warn{border-color:#f1dfb7}.badge{padding:5px 10px;font-size:12px}
+th{background:#f6f8f3}th{padding:13px 14px}td{padding:13px 14px}.tablewrap{border-color:#e4e9e1;border-radius:14px}
+.help-panel{border-color:#e2e9df;border-radius:14px;box-shadow:0 3px 12px rgba(38,56,47,.035)}.help-panel summary{padding:3px 0;font-size:14px}
+/* Native accessible tooltips: mouse, keyboard, and touch users can read the same help text. */
+[title]{position:relative}
+button[title],a[title],.tab[title],.subtab[title]{text-decoration:none}
+button[title]:focus-visible{outline-offset:3px}
+.tip-hint{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:6px;border-radius:50%;background:#e8f2e8;color:#2e6548;font-size:12px;font-weight:800;cursor:help;vertical-align:middle}
+#quickHelp{position:fixed;right:18px;bottom:18px;z-index:80;width:58px;height:58px;border-radius:50%;padding:0;font-size:23px;box-shadow:0 8px 22px #244e3838;border:3px solid white}
+#quickHelpPanel{position:fixed;right:18px;bottom:86px;z-index:81;width:min(360px,calc(100vw - 28px));background:white;border:1px solid #dfe8dd;border-radius:18px;padding:18px;box-shadow:0 14px 40px #1f3b2a24}
+#quickHelpPanel h3{margin:0 0 8px;font-size:18px}#quickHelpPanel p{margin:7px 0;color:#596b60;font-size:14px}#quickHelpPanel .help-close{float:right;min-height:34px;padding:5px 10px}
+@media(max-width:560px){body{background:#f7f8f2}.top{padding:14px}.brand h1{font-size:18px}main{padding-top:14px}.card{padding:15px}#quickHelp{right:14px;bottom:14px;width:54px;height:54px}#quickHelpPanel{right:12px;bottom:78px}}
+
+
+.receipt-lines{display:grid;gap:12px}.receipt-line{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfcfa}.receipt-line-grid{display:grid;grid-template-columns:minmax(190px,2fr) repeat(4,minmax(95px,1fr)) auto;gap:10px;align-items:end}.receipt-line .field{margin:0}.receipt-line .field label{font-size:12px}.receipt-line .field input,.receipt-line .field select{width:100%;min-width:0}.receipt-line-title{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;font-weight:700}.receipt-line-summary{font-size:12px;color:var(--muted);margin-top:8px}.receipt-line .remove-line{padding:9px 10px;background:#fff1f0;color:#a32620;border:1px solid #f2ceca}
+@media(max-width:760px){.receipt-line-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.receipt-line-grid .field:first-child{grid-column:1/-1}.receipt-line-grid .remove-line{grid-column:1/-1}.receipt-line{padding:11px}}
+
+
+/* v41 product-quality polish: stronger hierarchy, responsive navigation and searchable help */
+:root{--ink:#20372b;--muted:#66766b;--green:#276344;--green2:#e4f2e7;--cream:#f6f8f3;--line:#dfe7dd;--shadow:0 10px 32px rgba(31,62,42,.075)}
+body{background:radial-gradient(circle at 90% 0%,#edf5e9 0,transparent 26rem),linear-gradient(180deg,#f7f9f5 0,#f7f8f4 280px);color:var(--ink)}
+.top{gap:16px;border-bottom:1px solid #dfe8de;background:rgba(255,255,255,.97);box-shadow:0 4px 22px rgba(35,62,43,.055)}
+.brand .logo{border-radius:15px;background:linear-gradient(145deg,#e3f3e7,#f8ebd4);box-shadow:inset 0 0 0 1px #d5e7d7}
+.topright{gap:8px}.topright button{white-space:nowrap}.topright #guideBtn{background:#f1f5ee;border-color:#cddfce;color:#285c3f}
+#localSaveStatus{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tabs{position:sticky;top:0;z-index:35;background:rgba(248,250,246,.94);backdrop-filter:blur(14px);border-bottom:1px solid rgba(214,225,214,.9);padding-bottom:12px;box-shadow:0 5px 14px rgba(33,65,43,.035)}
+.tab{font-weight:750}.tab.active{box-shadow:0 5px 15px rgba(39,99,68,.17)}
+main{max-width:1500px;padding-top:24px}.pagehead{margin-bottom:21px}.pagehead p{max-width:780px;color:#627369}
+.card{border-color:#e0e8df;box-shadow:0 6px 22px rgba(34,66,44,.045)}.card:hover{box-shadow:0 9px 26px rgba(34,66,44,.06)}
+.sectionhead p{margin-top:4px}.sectionhead h3{line-height:1.3}label{color:#526559}input,select,textarea{border-color:#d5e0d5;box-shadow:0 1px 2px rgba(30,57,36,.02)}
+input:disabled,select:disabled,textarea:disabled{background:#f1f4ef;color:#839087;cursor:not-allowed;border-style:dashed;box-shadow:none}
+button:disabled{opacity:.48;cursor:not-allowed;filter:none;box-shadow:none;transform:none}
+button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #90c29b;outline-offset:2px}
+.tablewrap tbody tr:hover td{background:#f9fcf8}th{position:sticky;top:0;z-index:1}
+#toast{position:fixed;right:20px;bottom:20px;z-index:1200;max-width:min(520px,calc(100vw - 32px));margin:0;box-shadow:0 12px 34px rgba(28,55,36,.18);border:1px solid #d8e8d8}
+#toast.error{border-color:#efc9c5}#toast.warn{border-color:#eedbab}
+.field-guide{position:relative;margin:16px clamp(16px,4vw,44px) 0;padding:22px;background:linear-gradient(155deg,#fff 0,#fbfdf9 100%);border:1px solid #dce7dc;border-radius:20px;box-shadow:0 12px 34px rgba(31,62,42,.08)}
+.field-guide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.field-guide-head h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.04em;margin:2px 0 6px}.field-guide-head p{margin:0;max-width:800px}.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:850;color:#548061}
+.guide-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0}.guide-step{display:flex;gap:11px;align-items:flex-start;background:#f4f8f2;border:1px solid #e2ebe0;border-radius:14px;padding:14px}.guide-step>span{font-size:12px;font-weight:850;color:#37724c;background:#e1f0e3;border-radius:9px;padding:6px 8px}.guide-step b{display:block;font-size:13px}.guide-step p{font-size:12px;color:#6b7b70;margin:4px 0 10px;line-height:1.45}.guide-step button{font-size:11px;min-height:32px;padding:6px 9px}
+.field-guide-search{display:grid;grid-template-columns:minmax(220px,520px) auto;gap:8px 14px;align-items:end;padding:14px 0;border-top:1px solid #e4ebe2}.field-guide-search label{grid-column:1/-1;margin:0}.field-guide-search span{padding-bottom:12px}.field-guide-content{display:grid;gap:17px}.guide-group>h3{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #e1e9df}.guide-field-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.guide-field{padding:12px 13px;border:1px solid #e3eae1;background:white;border-radius:12px;min-width:0}.guide-field h4{font-size:13px;margin:0 0 4px;color:#2d6041}.guide-field p{font-size:12px;line-height:1.5;color:#65746a;margin:0}.stock-breakdown{font-size:clamp(14px,1.5vw,20px);line-height:1.35;overflow-wrap:anywhere}.guide-note{margin-top:18px;padding:13px 15px;border-radius:12px;background:#fff5dd;border:1px solid #f1e0b6;color:#775c27;font-size:12px;line-height:1.5}
+#priceEntryAvailability{margin-top:12px}.notice.error{background:#fff0ee;color:#993f37;border-color:#f0c9c4}
+@media(max-width:1000px){.guide-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.guide-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.topright{width:100%}.topright button{flex:0 0 auto}}
+@media(max-width:560px){.topright button{flex:1 1 calc(50% - 8px);white-space:normal;font-size:12px;padding:8px 10px}.tabs{position:relative;padding-left:12px;padding-right:12px}.field-guide{margin:12px;padding:14px;border-radius:15px}.field-guide-head h2{font-size:22px}.guide-steps,.guide-field-grid{grid-template-columns:1fr}.guide-step{padding:11px}.field-guide-search{grid-template-columns:1fr}.field-guide-search span{padding-bottom:0}.pagehead{gap:9px}#toast{right:12px;bottom:12px}.topright #guideBtn{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+</style>
+</head>
+<body>
+
+<div id="mongoGate" class="mongo-gate" role="dialog" aria-modal="true" aria-labelledby="mongoGateTitle">
+  <section class="mongo-gate-card">
+    <div class="mongo-eyebrow">BrightDay Florals · Workspace connection</div>
+    <h2 id="mongoGateTitle">Checking your data mode…</h2>
+    <p id="mongoGateIntro">The app will use browser-local demo storage until MongoDB Atlas is configured and its connection has been verified.</p>
+    <div id="mongoGateMessage" class="mongo-status-msg" aria-live="polite">Contacting the local API…</div>
+    <form id="mongoLoginForm" hidden>
+      <label for="mongoLoginEmail">Manager / florist email</label><input id="mongoLoginEmail" name="email" type="email" autocomplete="username" required maxlength="200" placeholder="name@example.com">
+      <label for="mongoLoginPassword">Password</label><input id="mongoLoginPassword" name="password" type="password" autocomplete="current-password" required minlength="1" maxlength="200" placeholder="Your account password">
+      <div class="mongo-gate-actions"><button class="mongo-primary" type="submit">Sign in securely</button></div>
+    </form>
+    <div id="mongoEmptyWorkspace" hidden>
+      <p><b>The MongoDB workspace is empty.</b> Choose how to initialize it. This step is available only to a manager and only while the server confirms that no business records exist.</p>
+      <div class="mongo-gate-actions"><button id="mongoMigrateBtn" class="mongo-primary" type="button">Migrate this browser's data</button><button id="mongoCleanBtn" class="mongo-secondary" type="button">Start with clean catalogue</button></div>
+      <p class="mongo-readonly-note">If the old demo was opened from a different URL or as a local file, its browser storage may not be visible here. Export JSON from that demo and choose it below.</p><label for="mongoMigrationFile">Optional: migrate an exported demo backup</label><input id="mongoMigrationFile" type="file" accept="application/json,.json"><div class="mongo-gate-actions"><button id="mongoMigrateFileBtn" class="mongo-secondary" type="button">Migrate selected JSON backup</button><button id="mongoEmptyLogout" class="mongo-secondary" type="button">Sign out</button></div>
+    </div>
+    <div id="mongoUnavailableActions" class="mongo-gate-actions" hidden><button id="mongoRetryBtn" class="mongo-primary" type="button">Retry connection</button><button id="mongoLocalModeBtn" class="mongo-secondary" type="button">Continue in local demo mode</button></div>
+  </section>
+</div>
+<div id="mongoWorkspaceBar" class="mongo-workspace-bar" hidden role="status">
+  <div><b id="mongoUserLabel">Signed in</b><span id="mongoSyncLabel"> · Connecting…</span></div>
+  <div class="mongo-actions"><button id="mongoReloadBtn" class="secondary" type="button">Reload latest database data</button><button id="mongoUsersBtn" class="secondary" type="button" hidden>Manage accounts</button><button id="mongoLogoutBtn" class="secondary" type="button">Sign out</button></div>
+</div>
+<div id="mongoUsersModal" class="mongo-modal" hidden role="dialog" aria-modal="true" aria-labelledby="mongoUsersTitle">
+  <section class="mongo-modal-card">
+    <div class="mongo-modal-head"><div><div class="mongo-eyebrow">Workspace access</div><h2 id="mongoUsersTitle">Manage florist accounts</h2><p class="mongo-readonly-note">Create individual accounts. Florist accounts are restricted to their assigned store by the server.</p></div><button id="mongoUsersClose" class="secondary" type="button">Close</button></div>
+    <form id="mongoCreateUserForm">
+      <div class="mongo-form-grid">
+        <div><label for="mongoNewUserName">Display name</label><input id="mongoNewUserName" name="displayName" required maxlength="100" placeholder="Florist name"></div>
+        <div><label for="mongoNewUserEmail">Email</label><input id="mongoNewUserEmail" name="email" type="email" required maxlength="200" placeholder="florist@example.com"></div>
+        <div><label for="mongoNewUserPassword">Temporary password (14+ characters)</label><input id="mongoNewUserPassword" name="password" type="password" required minlength="14" maxlength="200" autocomplete="new-password"></div>
+        <div><label for="mongoNewUserStore">Assigned store</label><select id="mongoNewUserStore" name="store" required><option value="Narsingi">Narsingi</option><option value="Gachibowli">Gachibowli</option><option value="Kokapet">Kokapet</option></select></div>
+      </div>
+      <div class="mongo-gate-actions"><button class="mongo-primary" type="submit">Create florist account</button></div>
+    </form>
+    <div id="mongoUsersMessage" class="mongo-status-msg" hidden aria-live="polite"></div>
+    <div id="mongoUsersList"></div>
+  </section>
+</div>
+
+<header class="top">
+  <div class="brand"><div class="logo">✿</div><div><h1>BrightDay Florals</h1><p>Store inventory · receiving · flower requests</p></div></div>
+  <div class="topright"><span class="pill" id="localSaveStatus" title="Demo entries are saved in this browser only">● Local demo · ready</span><button class="secondary" type="button" id="sampleBtn" onclick="loadSampleData()" title="Replace browser-local records with a complete illustrative scenario">Load sample data</button><button class="secondary" type="button" id="guideBtn" onclick="toggleFieldGuide()" aria-controls="fieldGuidePanel" aria-expanded="false">Navigation &amp; field guide</button><button class="secondary" id="exportBtn">Export data</button><label class="filelabel"><input id="importFile" type="file" accept="application/json" hidden> <button class="secondary" type="button" onclick="document.getElementById('importFile').click()">Import data</button></label><button class="secondary" id="resetBtn">Reset demo</button></div>
+<div id="demoRoleWrap" class="inline" style="margin-top:10px"><label for="demoRole">Demo role</label><select id="demoRole" style="width:auto" onchange="setDemoRole(this.value)"><option value="manager">Manager</option><option value="florist">Florist</option></select></div>
+</header>
+<div id="localModeNotice" class="notice warn" style="margin:12px clamp(16px,4vw,44px) 0">Demo mode: entries are saved automatically in this browser on this device, so you can enter sample data and return to show it later. Use Export data to back up or move the demo. Data does not sync to other devices and this is not a live production system.</div>
+<details class="help-panel">
+  <summary>New here? Open the 1-minute guide</summary>
+  <ol>
+    <li><b>Set up once:</b> add suppliers and check flower/item names and stem-vs-bunch units in <b>Flower catalogue</b>.</li>
+    <li><b>Each delivery:</b> record the supplier invoice header and delivery costs in <b>Inventory</b>, then price each item separately in <b>Pricing</b>. Allocate usable quantities to each store next.</li>
+    <li><b>Before ordering:</b> review the flower request queue and combined stock across all three stores; transfer available stock before buying more.</li>
+    <li><b>Each day:</b> record sold/used quantities, waste, payments and sales revenue. Use profit numbers as estimates, not audited accounts.</li>
+    <li><b>Protect your data:</b> export a backup regularly. This demo stores data in this browser and does not sync between devices.</li>
+  </ol>
+</details>
+<section id="fieldGuidePanel" class="field-guide hidden" aria-labelledby="fieldGuideTitle">
+  <div class="field-guide-head">
+    <div><p class="eyebrow">BrightDay Florals · Help centre</p><h2 id="fieldGuideTitle">Navigation &amp; field guide</h2><p class="muted">Follow the steps in order. Search any field below to understand what it means and when to use it.</p></div>
+    <button class="secondary" type="button" onclick="toggleFieldGuide(false)" aria-label="Close navigation and field guide">Close</button>
+  </div>
+  <div class="guide-steps">
+    <div class="guide-step"><span>01</span><div><b>Set up catalogue</b><p>Add suppliers and verify item names and units.</p><button class="secondary small" type="button" onclick="openGuideDestination('catalogue')">Open catalogue →</button></div></div>
+    <div class="guide-step"><span>02</span><div><b>Record invoice</b><p>Save supplier, invoice totals and delivery costs.</p><button class="secondary small" type="button" onclick="openGuideDestination('inventory')">Open inventory →</button></div></div>
+    <div class="guide-step"><span>03</span><div><b>Price items</b><p>Enter one item at a time and save the margin prices.</p><button class="secondary small" type="button" onclick="openGuideDestination('pricing')">Open pricing →</button></div></div>
+    <div class="guide-step"><span>04</span><div><b>Allocate &amp; operate</b><p>Allocate stock and use the Florist view for daily records.</p><button class="secondary small" type="button" onclick="openGuideDestination('pricing','dailyAllotmentSection')">Open allotment →</button><button class="secondary small" type="button" onclick="openGuideDestination('florist')">Open florist →</button></div></div>
+  </div>
+  <div class="field-guide-search"><label for="fieldGuideSearch">Search fields and actions</label><input type="search" id="fieldGuideSearch" placeholder="Try ‘freight’, ‘margin’, ‘cash’, ‘supplier’…" oninput="renderFieldGuide()" autocomplete="off"><span class="tiny" id="fieldGuideCount" aria-live="polite"></span></div>
+  <div id="fieldGuideContent" class="field-guide-content"></div>
+  <div class="guide-note"><b>Demo reminder:</b> this version saves in the browser on this device only. The role selector is not secure login. Invoice attachments retain filenames only; they are not uploaded or parsed. Export a JSON backup before resetting or changing devices.</div>
+</section>
+<nav class="tabs" role="tablist" aria-label="Main app sections">
+  <button class="tab active" role="tab" aria-selected="true" aria-controls="view-manager" data-view="manager">Manager</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-florist" data-view="florist" data-role="florist">Florist / Store &amp; Flower Request</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-inventory" data-view="inventory">Inventory</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-pricing" data-view="pricing">Pricing</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-catalogue" data-view="catalogue">Flower catalogue</button>
+</nav>
+<main>
+<div id="toast" class="notice hidden"></div>
+<section id="view-manager" class="view">
+  <div class="pagehead"><div><h2>Manager overview</h2><p>Daily stock, wastage, spend and approval control across all stores.</p></div><div class="inline"><label for="managerDate">Business date</label><input id="managerDate" type="date" style="width:auto"></div></div>
+  <div class="grid four" id="managerMetrics"></div>
+  <div class="section card"><div class="sectionhead"><div><h3>Action centre</h3><p class="smalltext muted">Exceptions and daily tasks to review before closing.</p></div><span class="badge">Live demo checks</span></div><div id="actionCenter"></div></div>
+  <div class="section card"><div class="sectionhead"><div><h3>Store performance</h3><p class="smalltext muted">Indicative store-level balances and daily profit estimates based on records entered in this demo.</p></div></div><div id="storePerformance" class="storecards"></div></div>
+  <div class="grid three section">
+    <div class="storecard"><div class="metriclabel">Waste cost / purchase spend</div><div class="metric" id="wasteRate">0%</div><div class="bar"><span id="wasteBar" style="width:0%"></span></div><div class="tiny" id="wasteHint">Enter purchases and discard records to calculate this indicator.</div></div>
+    <div class="storecard"><div class="metriclabel">Requests awaiting decision</div><div class="metric" id="pendingCount">0</div><div class="tiny">Requests from florist stores that need manager review.</div></div>
+    <div class="storecard"><div class="metriclabel">Low-stock alerts</div><div class="metric" id="alertCount">0</div><div class="tiny">Stock balances at or below ten units.</div><div style="margin-top:8px"><span class="badge" id="wasteBadge">Monitoring</span></div></div>
+  </div>
+  <div class="section card"><div class="sectionhead"><div><h3>Recent stock activity</h3><p class="smalltext muted">Most recently recorded movements across all stores.</p></div></div><div id="recentActivity"></div></div>
+  <div class="section card supplier-orders"><div class="sectionhead"><div><h3>Flower request queue</h3><p class="smalltext muted" style="margin:4px 0 0">Assign a supplier to each request, then create a polished, supplier-specific order sheet.</p></div><div class="inline"><label for="requestFilter">Status</label><select id="requestFilter" onchange="renderRequests()" style="width:auto"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div></div><div class="supplier-export"><div class="field"><label for="supplierPdfSelect">Supplier order PDF</label><select id="supplierPdfSelect" style="min-width:220px"><option value="">Assign suppliers first</option></select></div><button class="primary" type="button" onclick="printSupplierRequests()">Generate supplier PDF</button><span class="tiny muted">Each PDF contains only that supplier’s assigned requests.</span></div><div id="requestTable"></div></div>
+
+</section>
+<section id="view-florist" class="view hidden">
+  <div class="pagehead"><div><h2>Store operations</h2><p>View manager allocations, check selling prices, record daily sales and discard.</p></div><div class="field" style="min-width:180px"><label>Active store</label><select id="storeSelect"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div></div>
+  <div class="grid four" id="storeMetrics"></div>
+  <div class="section card">
+    <div class="sectionhead"><h3>Today's flower selling prices</h3><span class="tiny">Prices saved by the manager for this store</span></div>
+    <p class="muted smalltext">Check these prices before quoting customers. Prices are shown per the catalogue unit (stem, bunch or piece), using the saved invoice cost and selected gross margin.</p>
+    <div class="searchrow" style="align-items:end;margin:0 0 14px;gap:10px">
+      <div class="field" style="flex:1 1 260px;max-width:460px">
+        <label for="storePriceSearch">Search flower</label>
+        <input id="storePriceSearch" type="search" placeholder="Type a flower name, e.g. Rose" autocomplete="off" oninput="renderStorePricing()" aria-controls="storeDailyPricing" aria-describedby="storePriceSearchHint">
+        <div id="storePriceSearchHint" class="tiny" style="margin-top:5px">Search today's saved selling prices by flower name.</div>
+      </div>
+      <button class="secondary" type="button" onclick="clearStorePriceSearch()" title="Clear flower search">Clear search</button>
+      <span id="storePriceResultCount" class="tiny" role="status" aria-live="polite"></span>
+    </div>
+    <div id="storeDailyPricing"></div>
+  </div>
+  <div class="section grid two">
+    <div class="card"><h3>Record daily stock movement</h3><div class="formgrid two">
+      <div class="field"><label>Flower</label><input id="movementFlower" list="flowerOptions" placeholder="Start typing a flower"></div>
+      <div class="field"><label>Movement</label><select id="movementType"><option value="waste">Discarded / wilted</option><option value="sold">Sold / used</option><option value="transferOut">Transfer out</option><option value="transferIn">Transfer in</option></select></div>
+      <div class="field"><label>Quantity (stems / units)</label><input id="movementQty" type="number" min="1" value="5"></div>
+      <div class="field"><label>Note</label><input id="movementNote" placeholder="Reason / destination"></div>
+    </div><button style="margin-top:14px" onclick="recordMovement()">Record movement</button><p class="tiny">The prototype blocks movements above available stock and estimates discard cost from the item's average unit cost.</p></div>
+  </div>
+
+  <div class="section card">
+    <div class="sectionhead"><h3>Daily cash and digital payment total</h3><span class="tiny">Enter the amounts counted by the florist at closing</span></div>
+    <p class="muted smalltext">For the selected store and date, enter the total received by each payment method. The app adds them up automatically.</p>
+    <div class="formgrid three">
+      <div class="field"><label for="paymentDate">Business date</label><input id="paymentDate" type="date"></div>
+      <div class="field"><label for="cashAmount">Cash received (₹)</label><input id="cashAmount" type="number" min="0" step="0.01" value="0" oninput="updatePaymentTotal()"></div>
+      <div class="field"><label for="upiAmount">UPI received (₹)</label><input id="upiAmount" type="number" min="0" step="0.01" value="0" oninput="updatePaymentTotal()"></div>
+      <div class="field"><label for="cardAmount">Card received (₹)</label><input id="cardAmount" type="number" min="0" step="0.01" value="0" oninput="updatePaymentTotal()"></div>
+      <div class="field"><label for="otherAmount">Other payments (₹)</label><input id="otherAmount" type="number" min="0" step="0.01" value="0" oninput="updatePaymentTotal()"></div>
+      <div class="field"><label for="paymentNotes">Notes (optional)</label><input id="paymentNotes" placeholder="e.g. refund or payment issue"></div>
+    </div>
+    <div class="grid four" style="margin-top:14px">
+      <div class="storecard"><div class="metriclabel">Cash</div><div class="metric" id="cashPreview">₹0</div></div>
+      <div class="storecard"><div class="metriclabel">UPI</div><div class="metric" id="upiPreview">₹0</div></div>
+      <div class="storecard"><div class="metriclabel">Card</div><div class="metric" id="cardPreview">₹0</div></div>
+      <div class="storecard"><div class="metriclabel">Total received</div><div class="metric" id="paymentTotalPreview">₹0</div></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button onclick="saveDailyPayments()">Save daily total</button>
+      <button class="secondary" onclick="clearPaymentForm()">Clear amounts</button>
+    </div>
+    <p class="tiny">Saving again for the same store and date updates that day's figures instead of creating a duplicate.</p>
+  </div>
+  <div class="section card"><div class="sectionhead"><h3>Saved daily payment totals</h3><span class="tiny">For the selected store</span></div><div id="paymentHistory"></div></div>
+  <div class="section card"><div class="sectionhead"><h3>Current store stock</h3><div class="searchrow"><input id="storeStockSearch" placeholder="Search flowers…" oninput="renderStore()"></div></div><div id="storeStockTable"></div></div>
+
+  <div class="section card"><div class="sectionhead"><h3>Request flowers</h3><span class="tiny">Submit a request for manager approval</span></div>  <div class="section grid two">
+    <div class="card"><h3>Ask for flowers</h3><div class="formgrid two">
+      <div class="field"><label>Store</label><select id="reqStore"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div>
+      <div class="field"><label>Flower</label><input id="reqFlower" list="flowerOptions" placeholder="Start typing a flower"></div>
+      <div class="field"><label>Requested quantity (catalogue units)</label><input id="reqQty" type="number" min="1" value="100"></div>
+      <div class="field" style="grid-column:1/-1"><div id="requestStockCheck" class="notice warn">Select a flower and store to check allocation and combined stock.</div></div>
+      <div class="field"><label>Delivery date</label><input id="reqDate" type="date"></div>
+      <div class="field" style="grid-column:1/-1"><label>Reason / notes (optional)</label><input id="reqNote" placeholder="Optional: expected demand, special event, etc."></div>
+    </div><button style="margin-top:14px" onclick="submitRequest()">Submit request</button></div>
+    <div class="card"><h3>Ordering recommendation</h3><p class="muted">Prototype rule: if 60% or more of a bunch has been used, a replacement may be considered. If less than 60% has been used, check other stores before ordering. Requests above the planned allocation are allowed, flagged for manager review, and still require approval. Florist notes and manager justification are optional.</p><div class="formgrid two"><div class="field"><label>Flower to check</label><input id="ruleFlower" list="flowerOptions" placeholder="Select flower"></div><div class="field"><label>Store</label><select id="ruleStore"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div></div><button class="secondary" style="margin-top:12px" onclick="checkOrderRule()">Check stock rule</button><div id="ruleResult" style="margin-top:12px"></div></div>
+  </div>
+</div>
+<div class="section card" id="storeAllocationPanel"><div class="sectionhead"><h3>Stock allocated to this store</h3><span class="tiny">Read-only · Allocations are set by the manager</span></div><p class="smalltext muted">This list shows what the manager has allocated to the selected store. No receiving or stock-confirmation action is required in the florist app.</p><div id="storeAllocations"></div></div></section>
+
+<section id="view-inventory" class="view hidden">
+  <div class="pagehead"><div><h2>Record stock received</h2><p>First capture the supplier invoice and delivery costs. Item lines are entered later, one at a time, in Pricing.</p></div></div>
+  <div class="section card" id="receiptCaptureCard">
+    <div class="sectionhead"><div><h3>1. Supplier invoice details</h3><p class="smalltext muted">Record the invoice header and delivery charges only. Do not enter flower/item lines here; enter each item in Pricing.</p></div><span class="badge pending">Step 1 · Receive stock</span></div>
+    <div class="formgrid three">
+      <div class="field"><label for="receiptSupplier">Supplier *</label><select id="receiptSupplier" required><option value="">Choose existing supplier…</option></select><div class="tiny muted">To add a supplier, use Flower Catalogue → Supplier Directory.</div></div>
+      <div class="field"><label for="receiptDateTime">Date & time received (local)</label><input id="receiptDateTime" type="datetime-local" readonly title="Captured from this device when the receipt form opens"></div>
+      <div class="field"><label for="receiptInvoiceNo">Invoice number / reference *</label><input id="receiptInvoiceNo" placeholder="e.g. INV-1042" required></div>
+      <div class="field"><label for="receiptInvoiceTotal">Total invoice amount (₹) *</label><input id="receiptInvoiceTotal" type="number" min="0.01" step="0.01" placeholder="Enter total shown on supplier invoice" required><div class="tiny muted">Enter the amount shown for the supplier invoice. Add freight/unloading below only when those charges are not already included, so costs are not counted twice.</div></div>
+      <div class="field"><label for="receiptTotalItems">Total number of items *</label><input id="receiptTotalItems" type="number" min="1" step="1" placeholder="Enter total invoice line items" required oninput="updateReceiptSummary()"><div class="tiny muted">Enter the invoice line-item count manually. The uploaded file is not read or parsed.</div></div>
+      <div class="field"><label for="receiptFreight">Freight / transportation (₹)</label><input id="receiptFreight" type="number" min="0" step="0.01" value="0" oninput="updateReceiptSummary()"></div>
+      <div class="field"><label for="receiptUnloading">Unloading charges (₹)</label><input id="receiptUnloading" type="number" min="0" step="0.01" value="0" oninput="updateReceiptSummary()"></div>
+      <div class="field"><label for="receiptAttachment">Upload supplier invoice (optional)</label><input id="receiptAttachment" type="file" accept="application/pdf,image/*"><div class="tiny muted">Prototype stores the filename only; upload storage is not connected.</div></div>
+    </div>
+    <div class="grid two" style="margin-top:14px">
+      <div class="storecard"><div class="metriclabel">Total freight + unloading</div><div class="metric" id="receiptFreightTotal">₹0</div><div class="tiny">Freight plus unloading</div></div>
+      <div class="storecard"><div class="metriclabel">Freight allocation per invoice item</div><div class="metric" id="receiptFreightPerLine">₹0</div><div class="tiny">Total delivery costs ÷ manually entered total number of invoice items</div></div>
+    </div>
+    <div class="notice" style="margin-top:12px">This saves invoice header details only. Enter the supplier's item lines in Pricing, then allocate usable quantities to stores. Store inventory updates when the manager saves the daily allotment.</div>
+    <div class="inline" style="margin-top:14px;flex-wrap:wrap"><button class="primary" type="button" onclick="saveStockReceipt()">Save supplier invoice</button><button type="button" class="secondary" onclick="resetReceiptForm()">Clear form</button></div>
+    <div id="receiptSaveMessage" style="margin-top:12px"></div>
+  </div>
+  <div class="section card"><div class="sectionhead"><h3>Saved supplier receipts</h3><span class="tiny">Saved in this browser prototype</span></div><div id="receiptHistory"></div></div>
+  <div class="pagehead"><div><h2>Inventory ledger</h2><p>Store balances, allocations, discard, sales/use and closing balances.</p></div><div class="field" style="min-width:180px"><label for="inventoryStore">Store</label><select id="inventoryStore" onchange="renderInventory()"><option>All stores</option><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div></div>
+  <div class="section card"><div class="sectionhead"><h3>Stock balances</h3><div class="searchrow"><input id="inventorySearch" placeholder="Search flower…" oninput="renderInventory()"></div></div><div id="inventoryTable"></div></div>
+  <div class="section card"><div class="sectionhead"><h3>Movement history</h3><span class="tiny">Newest first</span></div><div id="movementHistory"></div></div>
+</section>
+<section id="view-pricing" class="view hidden">
+  <div class="pagehead"><div><h2>Pricing calculator</h2><p>Calculate cost per usable stem and selling prices for 40%, 50% and 60% gross margins.</p></div></div>
+  <div class="section card" id="pricingReceiptSource">
+    <div class="sectionhead"><div><h3>Price items from saved stock receipts</h3><p class="smalltext muted">Choose a saved invoice, enter one item and its supplier cost, calculate margin-based selling prices, then save before entering the next item. Different items can be linked to different suppliers and invoices.</p></div><span class="badge pending">Sequential entry</span></div>
+    <div class="inline" style="flex-wrap:wrap;align-items:center"><span id="receiptPricingProgress" class="smalltext muted">Choose an invoice to begin item pricing.</span></div>
+    <div id="receiptPricingCurrent" class="smalltext" style="margin-top:10px"></div>
+  </div>
+  <div class="section grid two">
+    <div class="card"><h3>Invoice line calculator</h3><div class="formgrid two">
+      <div class="field"><label>Supplier invoice *</label><select id="priceReceipt" onchange="handlePricingReceiptChange()"><option value="">Choose a saved supplier invoice…</option></select><div class="tiny muted">Invoices are created in Record stock received.</div></div>
+      <div class="field"><label>Flower / item *</label><input id="priceFlower" list="flowerOptions" placeholder="Start typing a flower"></div>
+      <div class="field"><label>Supplier</label><input id="priceSupplier" readonly placeholder="Auto-filled from invoice"></div>
+      <div class="field"><label>Invoice reference</label><input id="priceInvoice" readonly placeholder="Auto-filled from invoice"></div>
+      <div class="field"><label>Price applies to</label><select id="priceStore"><option value="All stores">All stores</option><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select><div class="tiny muted">Choose All stores for a shared price, or a store for a store-specific price.</div></div>
+      <div class="field"><label>Quantity billed (catalogue units)</label><input id="priceBilled" type="number" min="1" step="1" placeholder="Quantity billed"></div>
+      <div class="field"><label>Rejected / damaged quantity</label><input id="priceReject" type="number" min="0" step="1" value="0"></div>
+      <div class="field"><label>Supplier item cost (₹)</label><input id="priceCost" type="number" min="0.01" step=".01" placeholder="Total cost for this item line"></div>
+      <div class="field"><label>Freight / other allocated cost (₹)</label><input id="priceFreight" type="number" min="0" step=".01" value="0"><div class="tiny muted">Auto-filled from the selected invoice; editable only if a correction is needed.</div></div>
+      <div class="field"><label>Unrecovered prior wastage to recover (₹)</label><input id="priceWaste" type="number" min="0" step=".01" value="0"></div>
+      <div class="field"><label>Expected usable quantity</label><input id="priceExpected" type="number" min="1" step="1" placeholder="Defaults to billed minus rejects"><div class="tiny muted">Leave blank to use billed quantity minus rejected quantity. Reduce only when justified; it cannot exceed the quantity remaining after rejects.</div></div>
+    </div><div id="priceEntryAvailability" class="notice warn" role="status" aria-live="polite" style="margin-top:12px">Choose a saved supplier invoice to begin.</div><div class="actions" style="margin-top:14px"><button id="btnLoadNextPricingItem" type="button" onclick="loadNextReceiptPricing()" class="secondary">Load next item</button><button id="btnCalculatePricing" type="button" onclick="calculatePrice()">Calculate prices</button></div><div id="priceResult" style="margin-top:14px"></div><button id="btnSavePricingHistory" type="button" class="secondary" style="margin-top:10px" onclick="savePriceRecord()">Save pricing history</button></div>
+    <div class="card"><h3>Pricing guidance</h3><p class="muted">Gross margin differs from markup. Selling price per catalogue unit = total unit cost ÷ (1 − target margin).</p><div id="marginExplainer" class="grid three"></div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>Pricing history</h3><div id="pricingHistory"></div></div>
+  </div>
+  <div class="section card" id="dailyAllotmentSection">
+    <div class="sectionhead"><div><h3>Daily store allotment</h3><p class="smalltext muted">Saved invoice items appear here automatically. Allocate usable quantities across stores. If a price is store-specific, only that store can receive the item.</p></div></div>
+    <div class="formgrid three">
+      <div class="field"><label>Allotment date</label><input id="allotDate" type="date"></div>
+    </div>
+    <div id="allotmentRows" style="margin-top:14px"></div>
+    <div class="grid three" style="margin-top:12px">
+      <div class="storecard"><div class="metriclabel">Invoice items</div><div class="metric" id="allotItemCount">0</div></div>
+      <div class="storecard"><div class="metriclabel">Allocated quantity</div><div class="metric" id="allotQtySummary">0 / 0</div></div>
+      <div class="storecard"><div class="metriclabel">Transport allocation</div><div class="metric" id="allotTransportSummary">₹0</div></div>
+    </div>
+    <button style="margin-top:12px" onclick="saveDailyAllotment()">Save daily allotment & update store stock</button>
+    <div id="allotmentHistory" style="margin-top:14px"></div>
+  </div>
+</section>
+<section id="view-catalogue" class="view hidden">
+  <div class="pagehead"><div><h2>Flower & item catalogue</h2><p>Manage flowers, shop supplies, and one-time purchases in one list.</p></div></div>
+  <div class="section grid two">
+    <div class="card"><h3>Add / edit catalogue item</h3><input id="catalogueEditId" type="hidden"><div class="formgrid two"><div class="field"><label>Item name</label><input id="catalogueName" placeholder="e.g. Rose - Peach, Stapler, Ribbon"></div><div class="field"><label>Item category</label><input id="catalogueCategory" placeholder="e.g. Rose, Shop supplies, Tools"></div><div class="field"><label>Item type</label><select id="catalogueType"><option value="flower">Flower</option><option value="non-flower">Non-flower item</option><option value="one-time">One-time purchase</option></select></div><div class="field"><label>Stock unit</label><select id="catalogueUnit"><option value="stem">Stem-wise</option><option value="bunch">Bunch-wise</option><option value="piece">Piece-wise / each</option></select><p class="tiny">Choose how this item is counted in stock and orders.</p></div></div><div class="actions" style="margin-top:12px"><button onclick="saveFlower()">Save item</button><button class="secondary" onclick="clearFlowerForm()">Clear</button></div></div>
+    <div class="card"><h3>Catalogue summary</h3><div class="grid two"><div><div class="metric" id="activeFlowerCount">0</div><div class="metriclabel">Active items</div></div><div><div class="metric" id="inactiveFlowerCount">0</div><div class="metriclabel">Inactive items</div></div></div><p class="tiny">Deactivated items remain in past stock records.</p></div>
+  </div>
+
+  <div class="section card"><div class="sectionhead"><h3>Supplier directory</h3><span class="tiny">Create suppliers here; the manager assigns suppliers to flower requests on the required day</span></div><div class="formgrid three"><div class="field"><label>Supplier name</label><input id="supplierNameInput" placeholder="e.g. Hyderabad Flower Market"></div><div class="field"><label>Supplier category</label><select id="supplierCategoryInput"><option>Flowers</option><option>Wraps</option><option>Ribbons</option><option>Dry Flower</option><option>Non Flower Essentials</option></select></div><div class="field"><label>&nbsp;</label><button onclick="saveSupplier()">Add supplier</button></div></div><div id="supplierDirectoryTable" style="margin-top:14px"></div></div>
+
+  <div class="section card">
+    <div class="sectionhead"><div><h3>Standard bunch sizes</h3><p class="smalltext muted">Set the number of catalogue units per standard planned bunch. For stem- or piece-counted items this converts the plan into stock units; items already counted in bunches do not need a conversion.</p></div></div>
+    <div class="formgrid three"><div class="field"><label for="bunchFlower">Flower variety</label><input id="bunchFlower" list="flowerOptions" placeholder="Choose a catalogue flower"></div><div class="field"><label for="bunchStems">Units per planned bunch</label><input id="bunchStems" type="number" min="1" step="1" placeholder="e.g. 20"></div><div class="field"><label>&nbsp;</label><button type="button" onclick="saveBunchSize()">Save bunch size</button></div></div>
+    <div id="bunchSizeTable" style="margin-top:14px"></div>
+  </div>
+  <div class="section card">
+   <div class="sectionhead"><h3>Bulk add items from Excel or CSV</h3><span class="tiny">Add many names at once</span></div>
+   <p class="muted smalltext">You can include flowers, greenery, wrapping materials, ribbons, tape, staplers, tools, and one-time purchases. Upload a CSV file, or copy rows from Excel and paste them below. For Excel, use columns named <b>name</b>, <b>category</b>, and <b>type</b> (type is optional). Accepted types: flower, non-flower, one-time.</p>
+   <div class="formgrid two">
+    <div class="field"><label>Upload CSV file</label><input id="catalogueCsvFile" type="file" accept=".csv,text/csv"></div>
+    <div class="field"><label>Or paste rows copied from Excel / CSV</label><textarea id="catalogueBulkText" rows="5" placeholder="name,category,type&#10;Rose - Peach,Rose,flower&#10;Ribbon,Wrapping supplies,non-flower&#10;Stapler,Shop tools,one-time"></textarea></div>
+   </div>
+   <div class="actions" style="margin-top:12px"><button onclick="bulkImportCatalogue()">Import items</button><button class="secondary" onclick="clearCatalogueBulk()">Clear</button></div>
+   <p class="tiny">Duplicate names are skipped. Items are added to the catalogue only; this does not create a purchase, change stock, or add a cost until a purchase/stock receipt is recorded.</p>
+   <div id="catalogueBulkStatus" class="smalltext" style="margin-top:8px"></div>
+  </div>
+
+  <div class="section card"><div class="sectionhead"><h3>All catalogue items</h3><div class="searchrow"><input id="catalogueSearch" placeholder="Search by item or category…" oninput="renderCatalogue()"><select id="catalogueStatus" onchange="renderCatalogue()" style="width:auto"><option value="active">Active only</option><option value="all">All</option><option value="inactive">Inactive only</option></select></div></div><div id="catalogueTable"></div></div>
+</section>
+<datalist id="flowerOptions"></datalist>
+</main>
+<div class="footer">BrightDay Florals · Product demo v41 · Data saved locally in this browser · Not connected to production systems</div>
+<script>
+const STORES=['Narsingi','Gachibowli','Kokapet'];
+const ORDER_PLAN={
+ weekday:{
+  Narsingi:{'Rose - Red':4,'Rose - White':2,'Rose - Dark Pink':2,'Rose - Aqua':3,'Rose - Avalanche':3,'Rose - Orange':1,'Rose - Purple':2,'Rose - Peach':2,'Rose - Yellow':1,'Rose - Jumelia':3,'Carnation - Pink':1,'Carnation - White':1,'Carnation - Yellow':1,'Carnation - Double Colour':1,'Sunflower - Yellow':3,'Asiatic Lily - White':1,'Asiatic Lily - Pink':1,'Asiatic Lily - Yellow':1,'Asiatic Lily - Orange':1,'Oriental Lily - White':1,'Oriental Lily - Pink':1,'Oriental Lily - Maroon':1,'Chrysanthemum - White':2,'Chrysanthemum - Yellow':2,'Chrysanthemum - Pink':1,'Chrysanthemum - Red':1,'Chrysanthemum - Purple':1,'Santro - White':1,'Santro - Pink':1,'Santro - Yellow':1,'Button - Green':3,'Alstroemeria - Mixed':1,'Gypsies - Mixed':3,'Orchid - Mixed':3,'Gerbera - Red':1,'Gerbera - White':1,'Gerbera - Pink':1,'Gerbera - Yellow':1,'Gerbera - Orange':1,'Gerbera - Purple':1,'Tube Rose - White':2,'Eucalyptus - Green':2,'Song of India - Green':2,'Dracaena - Green':2,'Monstera Leaf - Green':1,'Leather Fern - Green':1},
+  Gachibowli:{'Rose - Red':3,'Rose - White':2,'Rose - Dark Pink':1,'Rose - Aqua':2,'Rose - Avalanche':2,'Rose - Orange':1,'Rose - Purple':1,'Rose - Peach':1,'Rose - Yellow':1,'Rose - Jumelia':2,'Carnation - Pink':1,'Carnation - White':1,'Carnation - Yellow':1,'Carnation - Double Colour':1,'Sunflower - Yellow':2,'Asiatic Lily - White':1,'Asiatic Lily - Pink':1,'Asiatic Lily - Yellow':1,'Asiatic Lily - Orange':1,'Oriental Lily - White':1,'Oriental Lily - Pink':1,'Oriental Lily - Maroon':1,'Chrysanthemum - White':2,'Chrysanthemum - Yellow':2,'Chrysanthemum - Pink':1,'Chrysanthemum - Red':1,'Chrysanthemum - Purple':1,'Santro - Mixed':1,'Button - Green':2,'Gypsies - Mixed':3,'Orchid - Mixed':2,'Gerbera - Red':1,'Gerbera - White':1,'Gerbera - Pink':1,'Gerbera - Yellow':1,'Gerbera - Orange':1,'Gerbera - Purple':1,'Tube Rose - White':1,'Eucalyptus - Green':2,'Song of India - Green':2,'Dracaena - Green':2,'Monstera Leaf - Green':1,'Leather Fern - Green':1},
+  Kokapet:{'Rose - Red':2,'Rose - White':1,'Rose - Dark Pink':1,'Rose - Aqua':2,'Rose - Avalanche':1,'Rose - Orange':1,'Rose - Purple':1,'Rose - Peach':1,'Rose - Yellow':1,'Rose - Jumelia':1,'Carnation - Pink':1,'Carnation - White':1,'Carnation - Yellow':1,'Carnation - Double Colour':1,'Sunflower - Yellow':1,'Asiatic Lily - White':1,'Asiatic Lily - Pink':1,'Asiatic Lily - Yellow':1,'Asiatic Lily - Orange':1,'Oriental Lily - White':1,'Oriental Lily - Pink':1,'Oriental Lily - Maroon':1,'Chrysanthemum - White':1,'Chrysanthemum - Yellow':1,'Chrysanthemum - Pink':1,'Chrysanthemum - Red':1,'Chrysanthemum - Purple':1,'Santro - Mixed':1,'Button - Green':2,'Gypsies - Mixed':3,'Orchid - Mixed':2,'Gerbera - Red':1,'Gerbera - White':1,'Gerbera - Pink':1,'Gerbera - Yellow':1,'Gerbera - Orange':1,'Gerbera - Purple':1,'Tube Rose - White':1,'Eucalyptus - Green':2,'Song of India - Green':2,'Dracaena - Green':2,'Monstera Leaf - Green':1,'Leather Fern - Green':1}
+ },
+ weekend:{
+  Narsingi:{'Rose - Red':6,'Rose - White':3,'Rose - Dark Pink':3,'Rose - Aqua':4,'Rose - Avalanche':4,'Rose - Orange':2,'Rose - Purple':2,'Rose - Peach':2,'Rose - Yellow':2,'Rose - Jumelia':4,'Carnation - Pink':2,'Carnation - White':2,'Carnation - Yellow':1,'Carnation - Double Colour':2,'Sunflower - Yellow':4,'Asiatic Lily - White':1,'Asiatic Lily - Pink':1,'Asiatic Lily - Yellow':1,'Asiatic Lily - Orange':1,'Oriental Lily - White':1,'Oriental Lily - Pink':1,'Oriental Lily - Maroon':1,'Chrysanthemum - White':2,'Chrysanthemum - Yellow':2,'Chrysanthemum - Pink':1,'Chrysanthemum - Red':1,'Chrysanthemum - Purple':1,'Santro - White':1,'Santro - Pink':1,'Santro - Yellow':1,'Button - Green':3,'Alstroemeria - Mixed':1,'Gypsies - Mixed':3,'Orchid - Mixed':3,'Gerbera - Red':1,'Gerbera - White':1,'Gerbera - Pink':1,'Gerbera - Yellow':1,'Gerbera - Orange':1,'Gerbera - Purple':1,'Tube Rose - White':2,'Eucalyptus - Green':2,'Song of India - Green':2,'Dracaena - Green':2,'Monstera Leaf - Green':1,'Leather Fern - Green':1},
+  Gachibowli:{'Rose - Red':3,'Rose - White':2,'Rose - Dark Pink':1,'Rose - Aqua':2,'Rose - Avalanche':2,'Rose - Orange':1,'Rose - Purple':1,'Rose - Peach':1,'Rose - Yellow':1,'Rose - Jumelia':2,'Carnation - Pink':1,'Carnation - White':1,'Carnation - Yellow':1,'Carnation - Double Colour':1,'Sunflower - Yellow':2,'Asiatic Lily - White':1,'Asiatic Lily - Pink':1,'Asiatic Lily - Yellow':1,'Asiatic Lily - Orange':1,'Oriental Lily - White':1,'Oriental Lily - Pink':1,'Oriental Lily - Maroon':1,'Chrysanthemum - White':2,'Chrysanthemum - Yellow':2,'Chrysanthemum - Pink':1,'Chrysanthemum - Red':1,'Chrysanthemum - Purple':1,'Santro - Mixed':1,'Button - Green':2,'Gypsies - Mixed':3,'Orchid - Mixed':2,'Gerbera - Red':1,'Gerbera - White':1,'Gerbera - Pink':1,'Gerbera - Yellow':1,'Gerbera - Orange':1,'Gerbera - Purple':1,'Tube Rose - White':1,'Eucalyptus - Green':2,'Song of India - Green':2,'Dracaena - Green':2,'Monstera Leaf - Green':1,'Leather Fern - Green':1},
+  Kokapet:{'Rose - Red':3,'Rose - White':1,'Rose - Dark Pink':1,'Rose - Aqua':2,'Rose - Avalanche':1,'Rose - Orange':1,'Rose - Purple':1,'Rose - Peach':1,'Rose - Yellow':1,'Rose - Jumelia':1,'Carnation - Pink':1,'Carnation - White':1,'Carnation - Yellow':1,'Carnation - Double Colour':1,'Sunflower - Yellow':1,'Asiatic Lily - White':1,'Asiatic Lily - Pink':1,'Asiatic Lily - Yellow':1,'Asiatic Lily - Orange':1,'Oriental Lily - White':1,'Oriental Lily - Pink':1,'Oriental Lily - Maroon':1,'Chrysanthemum - White':1,'Chrysanthemum - Yellow':1,'Chrysanthemum - Pink':1,'Chrysanthemum - Red':1,'Chrysanthemum - Purple':1,'Santro - Mixed':1,'Button - Green':2,'Gypsies - Mixed':3,'Orchid - Mixed':2,'Gerbera - Red':1,'Gerbera - White':1,'Gerbera - Pink':1,'Gerbera - Yellow':1,'Gerbera - Orange':1,'Gerbera - Purple':1,'Tube Rose - White':1,'Eucalyptus - Green':2,'Song of India - Green':2,'Dracaena - Green':2,'Monstera Leaf - Green':1,'Leather Fern - Green':1}
+ }
+};
+function orderPlanType(date){const d=new Date((date||today())+'T12:00:00').getDay();return d===5||d===6||d===0?'weekend':'weekday'}
+function plannedBunches(store,flower,date){const type=orderPlanType(date);return Number(ORDER_PLAN[type]?.[store]?.[flowerName(flower)]||ORDER_PLAN[type]?.[store]?.[flower]||0)}
+function combinedStock(flowerId){return state.stock.filter(s=>s.flowerId===flowerId).reduce((n,s)=>n+closing(s),0)}
+function getFlowerRequestStatus(store,flowerId,qty,date){const f=getFlowerById(flowerId);const plan=plannedBunches(store,f?.name,date);const bunches=state.bunchSizes?.[flowerId];const unit=(f?.unit||'stem');const plannedUnits=unit==='bunch'?plan:(bunches?plan*Number(bunches):null);return {plan,plannedUnits,combined:combinedStock(flowerId),overAllocation:plannedUnits!==null&&qty>plannedUnits,needsBunchSize:unit!=='bunch'&&plan>0&&!bunches}}
+
+const SEED_NAMES=[
+['Rose','Red'],['Rose','White'],['Rose','Dark Pink'],['Rose','Aqua'],['Rose','Avalanche'],['Rose','Orange'],['Rose','Purple'],['Rose','Peach'],['Rose','Yellow'],['Rose','Jumelia'],
+['Carnation','Pink'],['Carnation','White'],['Carnation','Yellow'],['Carnation','Double Colour'],['Sunflower','Yellow'],
+['Asiatic Lily','White'],['Asiatic Lily','Pink'],['Asiatic Lily','Yellow'],['Asiatic Lily','Orange'],['Oriental Lily','White'],['Oriental Lily','Pink'],['Oriental Lily','Maroon'],
+['Chrysanthemum','White'],['Chrysanthemum','Yellow'],['Chrysanthemum','Pink'],['Chrysanthemum','Red'],['Chrysanthemum','Purple'],
+['Santro','White'],['Santro','Pink'],['Santro','Yellow'],['Button','Green'],['Button','White'],['Button','Yellow'],['Button','Pink'],
+['Alstroemeria','Mixed'],['Gypsies','Mixed'],['Orchid','Mixed'],['Gerbera','Red'],['Gerbera','White'],['Gerbera','Pink'],['Gerbera','Yellow'],['Gerbera','Orange'],['Gerbera','Purple'],
+['Tube Rose','White'],['Eucalyptus','Green'],['Song of India','Green'],['Dracaena','Green'],['Monstera Leaf','Green'],['Leather Fern','Green']
+];
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const localDateTime=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2});
+const unitSingular=u=>({stem:'stem',stems:'stem',bunch:'bunch',bunches:'bunch',piece:'piece',pieces:'piece',unit:'unit',units:'unit'})[String(u||'stem').toLowerCase()]||String(u||'unit').toLowerCase();
+const unitPlural=u=>({stem:'stems',stems:'stems',bunch:'bunches',bunches:'bunches',piece:'pieces',pieces:'pieces',unit:'units',units:'units'})[String(u||'stem').toLowerCase()]||String(u||'units').toLowerCase();
+const unitLabel=u=>({stem:'Stem-wise',bunch:'Bunch-wise',piece:'Piece-wise / each'})[String(u||'stem').toLowerCase()]||'Unit-wise';
+const uid=()=>Math.random().toString(36).slice(2,10);
+function freshState(){return {receipts:[],flowers:SEED_NAMES.map(([category,color])=>({id:uid(),name:category+' - '+color,category,type:'flower',unit:'stem',active:true,supplierId:''})),suppliers:[],stock:[],requests:[],movements:[],prices:[],payments:[],dailySales:[],allotments:[],bunchSizes:{},date:today()}}
+let state;
+let loadedLocalDemo=false;
+try{const savedDemo=localStorage.getItem('bloomInventoryPrototype');state=savedDemo?JSON.parse(savedDemo):freshState();loadedLocalDemo=!!savedDemo;if(!state||typeof state!=='object')state=freshState()}catch(e){state=freshState()}
+// Defensive migration for older or partially imported demo data.
+if(!Array.isArray(state.flowers))state.flowers=freshState().flowers;
+if(!Array.isArray(state.receipts))state.receipts=[];
+if(!Array.isArray(state.suppliers))state.suppliers=[];
+if(!Array.isArray(state.stock))state.stock=[];
+if(!Array.isArray(state.requests))state.requests=[];
+if(!Array.isArray(state.movements))state.movements=[];
+if(!Array.isArray(state.prices))state.prices=[];
+if(!Array.isArray(state.payments))state.payments=[];
+if(!Array.isArray(state.dailySales))state.dailySales=[];
+if(!Array.isArray(state.allotments))state.allotments=[];
+if(!state.bunchSizes||typeof state.bunchSizes!=='object')state.bunchSizes={};
+if(!state.date)state.date=today();
+state.flowers.forEach(f=>{if(f.supplierId==null)f.supplierId='';if(!f.unit)f.unit='stem';if(!f.category)f.category=String(f.name||'').split(' - ')[0];if(f.active==null)f.active=true;});
+// Data compatibility: migrate older prototype stock records into the canonical inventory fields.
+if(!Array.isArray(state.stock))state.stock=[];
+state.stock.forEach(s=>{
+ if(s.received==null)s.received=Number(s.qty)||0;
+ if(s.rejected==null)s.rejected=0;
+ if(s.waste==null)s.waste=0;
+ if(s.sold==null)s.sold=0;
+ if(s.transferIn==null)s.transferIn=0;
+ if(s.transferOut==null)s.transferOut=0;
+ if(s.purchaseSpend==null)s.purchaseSpend=0;
+ if(s.avgCost==null)s.avgCost=Number(s.unitCost)||0;
+ if(s.opening==null)s.opening=0;
+});
+if(!Array.isArray(state.movements))state.movements=[];
+if(!Array.isArray(state.payments))state.payments=[];if(!Array.isArray(state.dailySales))state.dailySales=[];if(!Array.isArray(state.allotments))state.allotments=[];if(!state.bunchSizes)state.bunchSizes={};
+let lastPriceCalc=null;
+let lastPricingReceiptId='';
+function persist(){
+ try{localStorage.setItem('bloomInventoryPrototype',JSON.stringify(state));}
+ catch(err){const badge=$('localSaveStatus');if(badge){badge.textContent='⚠ Local cache failed';badge.title='Browser cache could not save this change. Export a backup or resolve storage limits.';badge.style.background='#fff0d7';badge.style.color='#805a12'}toast('Could not save the local recovery cache. Export a backup.','error');return false;}
+ const connector=window.brightdayMongo;
+ if(connector&&connector.isAuthenticated()){
+  connector.queueSave();
+ } else {
+  const badge=$('localSaveStatus');if(badge){badge.textContent='● Saved locally';badge.title='This change is stored only in this browser unless the MongoDB connector is signed in and synced.';badge.style.background='#e6f3e8';badge.style.color='#245b37'}
+ }
+ try{renderAll();}catch(err){console.error('Data was saved, but a view failed to refresh:',err);toast('Data was saved, but part of the screen did not refresh. Please reload the demo.','error');}
+ return true;
+}
+function toast(msg,type=''){const el=$('toast');el.textContent=msg;el.className='notice'+(type?' '+type:'');el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2800)}
+function loadSampleData(){
+ if(!confirm('Replace the current browser-local demo data with a complete illustrative scenario? Export your current data first if you need to keep it.'))return;
+ const s=freshState(),date=today(),receivedAt=localDateTime();
+ s.bunchSizes={};
+ const supplierA={id:uid(),name:'Hyderabad Flower Market',category:'Flowers',active:true};
+ const supplierB={id:uid(),name:'Bloom Wholesale Co.',category:'Flowers',active:true};
+ s.suppliers=[supplierA,supplierB];s.date=date;
+ const receiptA={id:uid(),supplierId:supplierA.id,supplierName:supplierA.name,invoice:'INV-1042',invoiceTotal:4200,invoiceItemCount:3,receivedAt,freight:120,unloading:30,deliveryTotal:150,freightPerLine:50,attachmentName:'INV-1042-demo.pdf',status:'received',lines:[],lineCount:0,createdAt:receivedAt};
+ const receiptB={id:uid(),supplierId:supplierB.id,supplierName:supplierB.name,invoice:'INV-2051',invoiceTotal:1850,invoiceItemCount:1,receivedAt,freight:70,unloading:30,deliveryTotal:100,freightPerLine:100,attachmentName:'INV-2051-demo.pdf',status:'received',lines:[],lineCount:0,createdAt:receivedAt};
+ s.receipts=[receiptA,receiptB];
+ const specs=[
+  {flower:'Rose - Red',receipt:receiptA,billed:200,reject:10,cost:2400,freight:50,allocations:{'Narsingi':80,'Gachibowli':60,'Kokapet':50}},
+  {flower:'Carnation - Pink',receipt:receiptA,billed:100,reject:0,cost:1200,freight:50,allocations:{'Narsingi':40,'Gachibowli':30,'Kokapet':30}},
+  {flower:'Sunflower - Yellow',receipt:receiptB,billed:100,reject:0,cost:1850,freight:100,allocations:{'Narsingi':40,'Gachibowli':30,'Kokapet':30}}
+ ];
+ const items=[],receiptLines=[];
+ for(const x of specs){
+  const f=s.flowers.find(f=>f.name===x.flower)||{id:uid(),name:x.flower,category:x.flower.split(' - ')[0],type:'flower',unit:'stem',active:true};
+  if(!s.flowers.some(y=>y.id===f.id))s.flowers.push(f);
+  const usableStems=x.billed-x.reject,expected=usableStems,unitCost=(x.cost+x.freight)/expected;
+  const p={id:uid(),flower:x.flower,unit:f.unit||'stem',supplier:x.receipt.supplierName,invoice:x.receipt.invoice,receiptId:x.receipt.id,receiptItemNumber:items.filter(it=>it.receiptId===x.receipt.id).length+1,receiptInvoiceItemCount:x.receipt.invoiceItemCount,store:'All stores',billed:x.billed,reject:x.reject,usableStems,expected,cost:x.cost,freight:x.freight,waste:0,unitCost,prices:[.4,.5,.6].map(m=>({margin:m,price:unitCost/(1-m)})),date,savedAt:receivedAt};
+  s.prices.push(p);items.push({key:p.id,priceRecordId:p.id,flower:x.flower,flowerId:f.id,qty:usableStems,cost:x.cost+x.freight,unitCost,allocations:x.allocations});
+  for(const store of STORES){const qty=x.allocations[store];if(!qty)continue;let stock=s.stock.find(t=>t.store===store&&t.flowerId===f.id);if(!stock){stock={id:uid(),store,flowerId:f.id,received:0,rejected:0,waste:0,sold:0,transferIn:0,transferOut:0,purchaseSpend:0,avgCost:0,opening:0};s.stock.push(stock);}const itemUnitCost=(x.cost+x.freight)/usableStems;stock.received+=qty;stock.purchaseSpend+=qty*itemUnitCost;stock.avgCost=stock.purchaseSpend/stock.received;receiptLines.push({id:uid(),store,flowerId:f.id,flower:x.flower,qty,baseCost:qty*itemUnitCost,confirmed:true,receivedQty:qty,transportExpense:0,confirmedAt:receivedAt});}
+ }
+ const storeSummary=STORES.map(store=>`${store}: ${items.reduce((n,it)=>n+Number(it.allocations[store]||0),0)}`).join(' · ');
+ s.allotments=[{id:uid(),date,invoice:'2 invoices',transport:0,plannedTransport:0,items,receiptLines,storeTransport:{},lineCount:receiptLines.length,storeSummary,totalCost:items.reduce((n,it)=>n+it.cost,0),appliedToStock:true,updatedAt:receivedAt}];
+ const addMove=(store,flowerNameValue,type,qty,note)=>{const f=s.flowers.find(x=>x.name===flowerNameValue),stock=s.stock.find(x=>x.store===store&&x.flowerId===f.id);const typeLabels={sold:'Sold / used',waste:'Discarded / wilted'};if(stock)stock[type]+=qty;s.movements.push({id:uid(),date,store,flowerId:f.id,type,typeLabel:typeLabels[type],qty,note});};
+ addMove('Narsingi','Rose - Red','sold',12,'Sample bouquet sales');addMove('Narsingi','Rose - Red','waste',3,'Sample end-of-day discard');addMove('Gachibowli','Carnation - Pink','sold',8,'Sample bouquet sales');addMove('Kokapet','Sunflower - Yellow','sold',6,'Sample bouquet sales');
+ s.payments=[
+  {id:uid(),store:'Narsingi',date,cash:3200,upi:7850,card:1250,other:0,total:12300,notes:'Sample closing totals',updatedAt:receivedAt},
+  {id:uid(),store:'Gachibowli',date,cash:2150,upi:6120,card:700,other:0,total:8970,notes:'Sample closing totals',updatedAt:receivedAt},
+  {id:uid(),store:'Kokapet',date,cash:1800,upi:4550,card:350,other:0,total:6700,notes:'Sample closing totals',updatedAt:receivedAt}
+ ];
+ s.dailySales=s.payments.map(p=>({id:uid(),store:p.store,date,revenue:p.total}));
+ for(const f of s.flowers){if(f.active&&!s.bunchSizes[f.id])s.bunchSizes[f.id]=20;} // Illustrative sample bunch sizes to keep the demo dashboard clean.
+ const requestFlower=s.flowers.find(f=>f.name==='Rose - Aqua');
+ s.requests=[{id:uid(),store:'Gachibowli',flowerId:requestFlower.id,qty:60,date, note:'Expected weekend demand',status:'pending',created:date,planType:orderPlanType(date),plannedBunches:plannedBunches('Gachibowli',requestFlower.name,date),plannedUnits:null,bunchSize:s.bunchSizes[requestFlower.id]||null,combinedStockAtRequest:0,overAllocation:false,allocationReason:null,managerJustification:null,supplier:''}];
+ state=s;
+ clearDemoForms();
+ if(!persist()){toast('Sample data is ready in memory but could not be saved. Export it or check browser storage settings.','error');return;}
+ toast('Sample data loaded. Explore the manager dashboard, invoices, pricing, store inventory and florist daily records.');
+}
+function setDemoRole(role){document.body.classList.toggle("role-florist",role==="florist");
+ document.querySelectorAll('.tab').forEach(b=>{const allowed=b.dataset.role==='florist'?role==='florist':role==='manager';b.classList.toggle('hidden',!allowed)});
+ setView(role==='florist'?'florist':'manager');
+ const banner=document.querySelector('body > .notice.warn');
+ if(banner)banner.textContent=role==='florist'
+  ? 'Prototype mode: Florist view is a demo role switch, not a secure login. Data is stored in this browser only and does not sync across stores.'
+  : 'Prototype mode: changes are stored in this browser only. Export backups regularly; do not use this version as the sole record for live stock or financial decisions.';
+}
+function setView(name){
+ const role=$('demoRole')?.value||'manager';
+ if(name==='florist'&&role!=='florist')name='manager';
+ if(name!=='florist'&&role==='florist')name='florist';
+ document.querySelectorAll('.view').forEach(el=>el.classList.add('hidden'));
+ const target=$('view-'+name);if(target)target.classList.remove('hidden');
+ document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.view===name);b.setAttribute('aria-selected',b.dataset.view===name?'true':'false')});
+ renderAll();
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+function getFlower(name){return state.flowers.find(f=>f.name.toLowerCase()===String(name||'').trim().toLowerCase())}
+function ensureFlower(name){let f=getFlower(name);if(!f&&name.trim()){f={id:uid(),name:name.trim(),category:name.split(' - ')[0],active:true};state.flowers.push(f)}return f}
+function stockRow(store,flower){return state.stock.find(s=>s.store===store&&s.flowerId===flower.id)}
+function ensureStock(store,flower){let s=stockRow(store,flower);if(!s){s={id:uid(),store,flowerId:flower.id,received:0,rejected:0,waste:0,sold:0,transferIn:0,transferOut:0,purchaseSpend:0,avgCost:0,opening:0};state.stock.push(s)}return s}
+function closing(s){return (s.opening||0)+(s.received||0)-(s.rejected||0)-(s.waste||0)-(s.sold||0)+(s.transferIn||0)-(s.transferOut||0)}
+function usable(s){return Math.max(0,(s.received||0)-(s.rejected||0))}
+function wasteCost(s){return (s.waste||0)*(s.avgCost||0)}
+function totalByStore(store){return state.stock.filter(s=>!store||s.store===store).reduce((a,s)=>{a.received+=s.received||0;a.rejected+=s.rejected||0;a.waste+=s.waste||0;a.sold+=s.sold||0;a.closing+=closing(s);a.spend+=s.purchaseSpend||0;a.wasteCost+=wasteCost(s);return a},{received:0,rejected:0,waste:0,sold:0,closing:0,spend:0,wasteCost:0})}
+function quantityUnit(unit,value){return Number(value)===1?unitSingular(unit):unitPlural(unit);}
+function formatQuantityBreakdown(store,field){const totals=new Map();(state.stock||[]).forEach(s=>{if(store&&s.store!==store)return;const f=getFlowerById(s.flowerId),unit=String(f?.unit||'stem').toLowerCase();let q=0;if(field==='transferNet')q=Number(s.transferIn||0)-Number(s.transferOut||0);else if(field==='closing')q=closing(s);else q=Number(s[field]||0);totals.set(unit,(totals.get(unit)||0)+q);});const parts=[...totals.entries()].filter(([,q])=>q!==0).sort((a,b)=>a[0].localeCompare(b[0])).map(([unit,q])=>`${q.toLocaleString('en-IN')} ${quantityUnit(unit,q)}`);if(parts.length)return parts.join(' · ');const defaultUnit=[...totals.keys()].sort()[0]||'unit';return `0 ${unitPlural(defaultUnit)}`;}
+function flowerName(id){return state.flowers.find(f=>f.id===id)?.name||'Unknown flower'}
+function getFlowerById(id){return state.flowers.find(f=>f.id===id)||null}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tableOrEmpty(headers,rows){if(!rows.length)return '<div class="empty">No records yet. Add a receipt, request or movement to see it here.</div>';return '<div class="tablewrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
+function renderAll(){renderDatalist();renderManager();renderActionCenter();renderStore();renderPayments();renderRequests();renderInventory();renderPricing();renderCatalogue();renderIntelProfit();renderDailyAllotment();renderBunchSizes();updateRequestStockCheck();renderStoreAllocations();renderReceiptSupplierOptions();renderReceiptHistory();if($('receiptLines')&&!$('receiptLines').children.length)addReceiptLine()}
+function renderDatalist(){$('flowerOptions').innerHTML=state.flowers.filter(f=>f.active).sort((a,b)=>a.name.localeCompare(b.name)).map(f=>`<option value="${escapeHtml(f.name)}"></option>`).join('')}
+function renderManager(){
+ const t=totalByStore();const pending=state.requests.filter(r=>r.status==='pending').length;const wastePct=t.spend?100*t.wasteCost/t.spend:0;
+ $('managerDate').value=state.date||today();
+ $('managerMetrics').innerHTML=[
+ ['Purchase spend',money(t.spend),'Total recorded flower cost'],
+ ['Sales / units used',formatQuantityBreakdown(null,'sold'),'Quantity recorded as sold/used'],
+ ['Waste cost',money(t.wasteCost),formatQuantityBreakdown(null,'waste')+' discarded'],
+ ['Closing stock',formatQuantityBreakdown(null,'closing'),'Available quantity grouped by catalogue unit']
+ ].map(x=>`<div class="card"><div class="metriclabel">${x[0]}</div><div class="metric">${x[1]}</div><div class="metricnote">${x[2]}</div></div>`).join('');
+ const reportDate=$('managerDate').value||today();
+ if($('storePerformance'))$('storePerformance').innerHTML=STORES.map(store=>{const a=totalByStore(store);const pct=a.spend?100*a.wasteCost/a.spend:0;const pay=state.payments.find(p=>p.store===store&&p.date===reportDate);const revenue=pay?(pay.total||0):0;const dayMoves=state.movements.filter(m=>m.store===store&&m.date===reportDate);const soldCost=dayMoves.filter(m=>m.type==='sold').reduce((sum,m)=>{const st=stockRow(store,getFlowerById(m.flowerId));return sum+m.qty*(st?.avgCost||0)},0);const dayWasteCost=dayMoves.filter(m=>m.type==='waste').reduce((sum,m)=>{const st=stockRow(store,getFlowerById(m.flowerId));return sum+m.qty*(st?.avgCost||0)},0);const totalCost=soldCost+dayWasteCost;const profit=revenue-totalCost;const profitPct=revenue>0?100*profit/revenue:0;return `<div class="storecard"><strong>${store}</strong><div class="metric stock-breakdown">${escapeHtml(formatQuantityBreakdown(store,'closing'))}</div><div class="metriclabel">Closing quantity by unit</div><div class="inline" style="justify-content:space-between;margin-top:10px"><span class="muted smalltext">Money received (${reportDate})</span><b>${money(revenue)}</b></div><div class="inline" style="justify-content:space-between;margin-top:5px"><span class="muted smalltext">Flower cost used + waste</span><b>${money(totalCost)}</b></div><div class="inline" style="justify-content:space-between;margin-top:5px"><span class="muted smalltext">Estimated profit</span><b style="color:${profit<0?'#c34f4f':'#2f8055'}">${money(profit)}</b></div><div class="bar"><span style="width:${Math.min(100,Math.max(0,profitPct))}%;background:${profit<0?'#c34f4f':'#6b9875'}"></span></div><div class="tiny">Profit percentage: ${profitPct.toFixed(1)}% of money received</div><div class="inline" style="justify-content:space-between;margin-top:9px"><span class="muted smalltext">Total flower purchase spend</span><b>${money(a.spend)}</b></div><div class="tiny" style="margin-top:6px">Waste-to-spend: ${pct.toFixed(1)}%</div></div>`}).join('');
+ if($('wasteRate'))$('wasteRate').textContent=wastePct.toFixed(1)+'%';if($('wasteBar'))$('wasteBar').style.width=Math.min(100,wastePct)+'%';if($('wasteHint'))$('wasteHint').textContent=wastePct<=10?'Within the 10% target.':'Above the 10% target — review receiving rejects and daily discard.';if($('wasteBadge'))$('wasteBadge').className='badge'+(wastePct>10?' pending':'');if($('pendingCount'))$('pendingCount').textContent=pending;
+ const alerts=state.stock.filter(s=>closing(s)<=10).length;$('alertCount').textContent=alerts;
+ const recent=state.movements.slice().reverse().slice(0,8);
+ if($('recentActivity'))$('recentActivity').innerHTML=tableOrEmpty(['Date','Store','Flower / item','Activity','Quantity','Note'],recent.map(m=>`<tr><td>${m.date}</td><td>${escapeHtml(m.store)}</td><td>${escapeHtml(flowerName(m.flowerId))}</td><td>${escapeHtml(m.typeLabel)}</td><td>${m.qty} ${escapeHtml(quantityUnit(getFlowerById(m.flowerId)?.unit||'stem',m.qty))}</td><td>${escapeHtml(m.note||'—')}</td></tr>`));
+}
+function renderActionCenter(){
+ const host=$('actionCenter');if(!host)return;
+ const pending=(state.requests||[]).filter(r=>r.status==='pending');
+ const low=(state.stock||[]).filter(s=>closing(s)<=10&&closing(s)>=0&&((s.received||0)+(s.opening||0)+(s.transferIn||0)>0));
+ const negative=(state.stock||[]).filter(s=>closing(s)<0);
+ const noBunch=(state.flowers||[]).filter(f=>f.active&&(f.unit||'stem')!=='bunch'&&plannedBunches('Narsingi',f.id,state.date)>0&&!state.bunchSizes?.[f.id]);
+ const missingSupplier=pending.filter(r=>!String(r.supplier||'').trim());
+ const items=[];
+ if(pending.length)items.push({level:'warn',title:`${pending.length} flower request${pending.length===1?'':'s'} awaiting decision`,detail:'Review quantity, combined stock and allocation before approving.',view:'manager'});
+ if(missingSupplier.length)items.push({level:'warn',title:`${missingSupplier.length} pending request${missingSupplier.length===1?'':'s'} without a supplier`,detail:'Assign an active supplier in the Flower request queue before generating supplier orders.',view:'manager'});
+ if(low.length)items.push({level:'warn',title:`${low.length} stock item${low.length===1?'':'s'} at or below 10 units`,detail:'Check store balances and transfer availability before placing a new order.',view:'inventory'});
+ if(negative.length)items.push({level:'error',title:`${negative.length} negative stock balance${negative.length===1?'':'s'}`,detail:'Reconcile receipts, sales, waste and transfers. Do not hide negative balances by resetting stock.',view:'inventory'});
+ if(noBunch.length)items.push({level:'warn',title:`${noBunch.length} flower${noBunch.length===1?'':'s'} missing bunch-size setup`,detail:'Configure stems per bunch for flowers in the standard plan before relying on bunch-to-stem comparisons.',view:'catalogue'});
+ const todayDate=state.date||today();
+ const storesMissing=STORES.filter(st=>!state.payments.some(p=>p.store===st&&p.date===todayDate));
+ if(storesMissing.length)items.push({level:'info',title:`Daily payment records missing for ${storesMissing.length} store${storesMissing.length===1?'':'s'}`,detail:storesMissing.join(', ')+'. Enter the daily cash, UPI, card and other totals before closing.',view:'florist'});
+ if(!items.length){host.innerHTML='<div class="notice">No automated exceptions found in the current demo data. Complete the daily closing checklist before finishing the day.</div>';return;}
+ host.innerHTML='<div class="grid two">'+items.map(it=>`<div class="notice ${it.level==='error'?'error':it.level==='warn'?'warn':''}" style="margin:0"><b>${escapeHtml(it.title)}</b><div class="smalltext" style="margin:5px 0 10px">${escapeHtml(it.detail)}</div><button class="secondary small" onclick="setView('${it.view}')">Open section →</button></div>`).join('')+'</div>';
+}
+$('managerDate').addEventListener('change',e=>{state.date=e.target.value||today();persist();renderManager()});
+
+function paymentAmounts(){
+ const fields=['cashAmount','upiAmount','cardAmount','otherAmount'];
+ return fields.map(id=>$(id).value===''?0:Number($(id).value));
+}
+function updatePaymentTotal(){
+ const [cash,upi,card,other]=paymentAmounts();
+ if([cash,upi,card,other].some(v=>!Number.isFinite(v)||v<0)){ $('paymentTotalPreview').textContent='Check amounts'; return; }
+ $('cashPreview').textContent=money(cash);
+ $('upiPreview').textContent=money(upi);
+ $('cardPreview').textContent=money(card);
+ $('paymentTotalPreview').textContent=money(cash+upi+card+other);
+}
+function loadPaymentForDate(){
+ const store=$('storeSelect').value||STORES[0],date=$('paymentDate').value||today();
+ const p=state.payments.find(x=>x.store===store&&x.date===date);
+ $('cashAmount').value=p?p.cash:0;
+ $('upiAmount').value=p?p.upi:0;
+ $('cardAmount').value=p?p.card:0;
+ $('otherAmount').value=p?p.other:0;
+ $('paymentNotes').value=p?(p.notes||''):'';
+ updatePaymentTotal();
+}
+function saveDailyPayments(){
+ const store=$('storeSelect').value||STORES[0],date=$('paymentDate').value||today();
+ const [cash,upi,card,other]=paymentAmounts();
+ if([cash,upi,card,other].some(v=>!Number.isFinite(v)||v<0))return toast('Enter valid amounts of zero or more.','error');
+ const snapshot=JSON.parse(JSON.stringify(state));
+ const total=cash+upi+card+other;
+ const existing=state.payments.find(x=>x.store===store&&x.date===date);
+ const record={id:existing?existing.id:uid(),store,date,cash,upi,card,other,total,notes:$('paymentNotes').value.trim(),updatedAt:new Date().toISOString()};
+ if(existing)Object.assign(existing,record);else state.payments.push(record);
+ // Treat cash + digital receipts as the recorded sales total too, so profit reporting does not stay at zero.
+ const sales=state.dailySales.find(x=>x.store===store&&x.date===date);
+ if(sales){sales.revenue=total;sales.updatedAt=record.updatedAt;}else state.dailySales.push({id:uid(),store,date,revenue:total,updatedAt:record.updatedAt});
+ if(!persist()){state=snapshot;renderAll();return;}
+ renderManager();renderIntelProfit();toast('Daily payments and sales total saved for '+store+'.');
+}
+function clearPaymentForm(){
+ ['cashAmount','upiAmount','cardAmount','otherAmount'].forEach(id=>$(id).value=0);
+ $('paymentNotes').value='';updatePaymentTotal();
+}
+function renderPayments(){
+ if(!$('paymentHistory'))return;
+ const store=$('storeSelect').value||STORES[0],date=$('paymentDate').value||today();
+ const selected=state.payments.find(x=>x.store===store&&x.date===date);
+ if(selected){
+  $('cashAmount').value=selected.cash||0;$('upiAmount').value=selected.upi||0;$('cardAmount').value=selected.card||0;$('otherAmount').value=selected.other||0;$('paymentNotes').value=selected.notes||'';
+ }
+ updatePaymentTotal();
+ const records=state.payments.filter(p=>p.store===store).slice().sort((a,b)=>b.date.localeCompare(a.date));
+ $('paymentHistory').innerHTML=tableOrEmpty(['Date','Cash','UPI','Card','Other','Total received','Notes','Action'],records.map(p=>`<tr><td>${escapeHtml(p.date)}</td><td>${money(p.cash)}</td><td>${money(p.upi)}</td><td>${money(p.card)}</td><td>${money(p.other)}</td><td><b>${money(p.total)}</b></td><td>${escapeHtml(p.notes||'—')}</td><td><button class="secondary small" onclick="editDailyPayment('${p.id}')">Edit</button></td></tr>`));
+}
+function editDailyPayment(id){
+ const p=state.payments.find(x=>x.id===id);if(!p)return;
+ $('paymentDate').value=p.date;$('storeSelect').value=p.store;
+ $('cashAmount').value=p.cash||0;$('upiAmount').value=p.upi||0;$('cardAmount').value=p.card||0;$('otherAmount').value=p.other||0;$('paymentNotes').value=p.notes||'';
+ renderStore();renderPayments();toast('Daily payment record loaded for editing.');
+}
+$('paymentDate').addEventListener('change',loadPaymentForDate);
+
+function renderStore(){
+ const store=$('storeSelect').value||STORES[0];const t=totalByStore(store);renderStorePricing();
+ $('storeMetrics').innerHTML=[['Received quantity',formatQuantityBreakdown(store,'received')],['Receiving rejects',formatQuantityBreakdown(store,'rejected')],['Discarded quantity',formatQuantityBreakdown(store,'waste')],['Closing quantity',formatQuantityBreakdown(store,'closing')]].map(x=>`<div class="card"><div class="metriclabel">${x[0]}</div><div class="metric stock-breakdown">${escapeHtml(x[1])}</div></div>`).join('');
+ const q=($('storeStockSearch').value||'').toLowerCase();
+ const rows=state.stock.filter(s=>s.store===store&&flowerName(s.flowerId).toLowerCase().includes(q)).map(s=>{const unit=getFlowerById(s.flowerId)?.unit||'stem';return `<tr><td>${escapeHtml(flowerName(s.flowerId))}</td><td>${escapeHtml(unit)}</td><td>${s.received}</td><td>${s.rejected}</td><td>${s.waste}</td><td>${s.sold}</td><td>${s.transferIn-s.transferOut}</td><td><b style="color:${closing(s)<0?'#b42318':'inherit'}">${closing(s)}</b>${closing(s)<0?'<div class="tiny" style="color:#b42318">Negative stock · reconcile</div>':''}</td><td>${money(s.avgCost)}</td></tr>`});
+ $('storeStockTable').innerHTML=tableOrEmpty(['Flower / item','Unit','Received qty','Rejected qty','Discarded qty','Sold / used qty','Net transfer','Closing qty','Avg cost / unit'],rows);
+}
+$('storeSelect').addEventListener('change',()=>{renderStore();loadPaymentForDate();renderPayments();if($('intelStore'))$('intelStore').value=$('storeSelect').value;renderIntelProfit()});
+function recordMovement(){
+ const name=$('movementFlower').value.trim(),qty=Number($('movementQty').value),type=$('movementType').value,note=$('movementNote').value.trim(),store=$('storeSelect').value;
+ const f=getFlower(name);if(!f)return toast('Choose a flower from the catalogue.','error');if(!Number.isInteger(qty)||qty<=0)return toast('Enter a positive whole-number quantity.','error');
+ const snapshot=JSON.parse(JSON.stringify(state));const current=stockRow(store,f);const available=current?closing(current):0;if(['waste','sold','transferOut'].includes(type)&&qty>available)return toast(`Not enough closing stock. Available: ${available} ${unitPlural(f.unit||'stem')}.`,'error');const s=ensureStock(store,f);
+ const map={waste:['waste','Discarded / wilted'],sold:['sold','Sold / used'],transferOut:['transferOut','Transfer out'],transferIn:['transferIn','Transfer in']};
+ s[map[type][0]]+=qty;state.movements.push({id:uid(),date:today(),store,flowerId:f.id,type,typeLabel:map[type][1],qty,note});
+ if(!persist()){state=snapshot;renderAll();return;} $('movementFlower').value='';$('movementNote').value='';toast(`${map[type][1]} movement recorded.`);
+}
+function submitRequest(){
+ const name=$('reqFlower').value.trim(),qty=+$('reqQty').value,store=$('reqStore').value,date=$('reqDate').value||today();
+ if(!name||!Number.isFinite(qty)||qty<=0)return toast('Choose a flower and enter a quantity greater than zero.','error');
+ const f=getFlower(name);if(!f)return toast('Choose an existing item from the Flower Catalogue. Add new items there before requesting stock.','error');const check=getFlowerRequestStatus(store,f.id,qty,date);
+ const bunchSize=state.bunchSizes?.[f.id]||null;
+ const planned=(f.unit||'stem')==='bunch'?check.plan:(bunchSize?check.plan*bunchSize:null);
+ const existing=state.requests.filter(r=>r.store===store&&r.flowerId===f.id&&r.date===date&&['pending','approved'].includes(r.status)).reduce((n,r)=>n+Number(r.qty||0),0);
+ const over=check.plannedUnits!==null&&check.plannedUnits!==undefined&&qty+existing>check.plannedUnits;
+ const combined=combinedStock(f.id);
+ const request={id:uid(),store,flowerId:f.id,qty,date,note:$('reqNote').value.trim(),status:'pending',created:today(),planType:orderPlanType(date),plannedBunches:check.plan,plannedUnits:planned,bunchSize,combinedStockAtRequest:combined,overAllocation:over,allocationReason:null,managerJustification:null};
+ const snapshot=JSON.parse(JSON.stringify(state));state.requests.push(request);if(!persist()){state=snapshot;renderAll();return;}
+ $('reqFlower').value='';$('reqNote').value='';
+ toast(over?'Request submitted with ABOVE-ALLOCATION ALERT for manager review.':'Flower request sent to manager for approval.');
+}
+function decideRequest(id,status){
+ const r=state.requests.find(x=>x.id===id);if(!r)return;const snapshot=JSON.parse(JSON.stringify(state));
+ if(status==='approved'){
+  if(r.overAllocation){
+   const reason=prompt('Optional manager justification for this above-allocation request (Cancel or leave blank to continue without one):');
+   r.managerJustification=reason?.trim()||'';
+  }else{
+   const reason=prompt('Optional manager note (Cancel or leave blank to continue without one):');
+   r.managerJustification=reason?.trim()||'';
+  }
+  r.status='approved';r.decided=today();r.decisionNote='Approved by manager'+(r.managerJustification?' — '+r.managerJustification:'');
+ }else{
+  const reason=prompt('Reason for rejecting this request:');
+  if(!reason||!reason.trim())return toast('Enter a rejection reason.','error');
+  r.status='rejected';r.decided=today();r.managerJustification=reason.trim();r.decisionNote='Rejected by manager — '+reason.trim();
+ }
+ if(!persist()){state=snapshot;renderAll();return;}toast('Flower request '+status+'.');
+}
+function saveBunchSize(){
+ const name=$('bunchFlower').value.trim(),unitCount=Number($('bunchStems').value),f=getFlower(name);
+ if(!f)return toast('Choose an existing item from the catalogue.','error');
+ if((f.unit||'stem')==='bunch')return toast('This item is counted directly in bunches; a conversion is not needed.','error');
+ if(!Number.isInteger(unitCount)||unitCount<=0)return toast('Enter a whole number of catalogue units per planned bunch.','error');
+ const snapshot=JSON.parse(JSON.stringify(state));if(!state.bunchSizes)state.bunchSizes={};state.bunchSizes[f.id]=unitCount;if(!persist()){state=snapshot;renderAll();return;}renderBunchSizes();updateRequestStockCheck();toast('Units per planned bunch saved.');
+}
+function renderBunchSizes(){
+ if(!$('bunchSizeTable'))return;
+ $('bunchSizeTable').innerHTML=tableOrEmpty(['Flower / item','Units per planned bunch'],Object.entries(state.bunchSizes||{}).map(([id,q])=>{const f=getFlowerById(id),u=f?.unit||'stem';return `<tr><td>${escapeHtml(flowerName(id))}</td><td>${q} ${escapeHtml(unitPlural(u))} per planned bunch</td></tr>`}));
+}
+function updateRequestStockCheck(){
+ const box=$('requestStockCheck');if(!box)return;
+ const f=getFlower($('reqFlower').value),store=$('reqStore').value,date=$('reqDate').value||today(),qty=Number($('reqQty').value||0);
+ if(!f){box.innerHTML='Select a flower to check the plan.';return}
+ const check=getFlowerRequestStatus(store,f.id,qty,date),bunch=state.bunchSizes?.[f.id],unit=f.unit||'stem';
+ const other=state.stock.filter(x=>x.flowerId===f.id&&x.store!==store).reduce((n,x)=>n+closing(x),0);
+ const planned=unit==='bunch'?check.plan:(bunch?check.plan*bunch:null);
+ const already=state.requests.filter(r=>r.store===store&&r.flowerId===f.id&&r.date===date&&['pending','approved'].includes(r.status)).reduce((n,r)=>n+Number(r.qty||0),0);
+ if(!bunch&&unit!=='bunch'&&check.plan>0){box.innerHTML=`<b>Bunch size required.</b> Planned baseline: ${check.plan} bunches for ${orderPlanType(date)}. Manager must configure stems per bunch before above-allocation checks can be calculated.`;return}
+ const requestedTotal=qty+already,over=planned!==null&&requestedTotal>planned;
+ const plannedLabel=planned===null?'No standard plan for this item/date':`${planned} ${unitPlural(unit)}`;box.innerHTML=`<b>${over?'⚠ Above planned allocation':'Planned baseline'}</b>: ${escapeHtml(plannedLabel)} · Existing requests for date: ${already} ${escapeHtml(unitPlural(unit))} · Combined stock: ${check.combined} ${escapeHtml(unitPlural(unit))} · Other stores: ${other} ${escapeHtml(unitPlural(unit))}. ${check.combined>0?'Check transfers before ordering.':'No recorded combined stock available.'}`;
+ box.className='notice'+(over?' warn':'');
+}
+function renderRequests(){
+ if(!$('requestFilter')||!$('requestTable'))return;
+ const filter=$('requestFilter').value;
+ const requests=state.requests.filter(r=>filter==='all'||r.status===filter).slice().reverse();
+ const activeSuppliers=state.suppliers.filter(s=>s.active).slice().sort((a,b)=>a.name.localeCompare(b.name));
+ const rows=requests.map(r=>{const assigned=String(r.supplier||'');const opts='<option value="">Assign supplier…</option>'+activeSuppliers.map(s=>`<option value="${escapeHtml(s.name)}" ${assigned===s.name?'selected':''}>${escapeHtml(s.name)} · ${escapeHtml(s.category)}</option>`).join('');return `<tr><td>${escapeHtml(r.created||'')}</td><td>${escapeHtml(r.store)}</td><td><strong>${escapeHtml(flowerName(r.flowerId))}</strong>${r.note?`<div class="tiny">Note: ${escapeHtml(r.note)}</div>`:''}${r.overAllocation?'<div class="badge pending">Above allocation</div>':''}</td><td>${r.qty} ${escapeHtml(quantityUnit(getFlowerById(r.flowerId)?.unit||'stem',r.qty))}</td><td>${escapeHtml(r.date)}</td><td><select class="supplier-assignment" aria-label="Supplier for ${escapeHtml(flowerName(r.flowerId))}" onchange="saveRequestSupplier('${r.id}',this.value)">${opts}</select></td><td><span class="badge ${r.status==='pending'?'pending':r.status==='rejected'?'rejected':''}">${escapeHtml(r.status)}</span></td><td>${r.status==='pending'?`<div class="actions"><button class="small" onclick="decideRequest('${r.id}','approved')">Approve</button><button class="small danger" onclick="decideRequest('${r.id}','rejected')">Reject</button></div>`:escapeHtml(r.decisionNote||'—')}${r.managerJustification?`<div class="tiny">Justification: ${escapeHtml(r.managerJustification)}</div>`:''}</td></tr>`});
+ $('requestTable').innerHTML=rows.length?'<div class="tablewrap"><table><thead><tr><th>Submitted</th><th>Store</th><th>Flower / alert</th><th>Requested quantity</th><th>Delivery</th><th>Assigned supplier</th><th>Status</th><th>Manager action</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<div class="empty">No flower requests yet. New requests will appear here.</div>';
+ const sel=$('supplierPdfSelect');if(sel){const current=sel.value;const suppliers=activeSuppliers.map(s=>s.name);sel.innerHTML=suppliers.length?'<option value="">Choose supplier…</option>'+activeSuppliers.map(s=>`<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} · ${escapeHtml(s.category)}</option>`).join(''):'<option value="">Create suppliers in Flower Catalogue first</option>';if(suppliers.includes(current))sel.value=current;}
+}
+function saveRequestSupplier(id,value){const r=state.requests.find(x=>x.id===id);if(!r)return;const clean=String(value||'').trim();if(r.supplier===clean)return;const snapshot=JSON.parse(JSON.stringify(state));r.supplier=clean;if(!persist()){state=snapshot;renderAll();return;}toast(clean?'Supplier assignment saved.':'Supplier assignment cleared.');}
+
+function checkOrderRule(){const f=getFlower($('ruleFlower').value);if(!f)return $('ruleResult').innerHTML='<div class="notice warn">Choose a flower from the catalogue.</div>';const store=$('ruleStore').value;const current=stockRow(store,f);const available=current?closing(current):0;const total=state.stock.filter(s=>s.flowerId===f.id&&s.store!==store).reduce((n,s)=>n+closing(s),0);const used=current?(current.sold||0)+(current.waste||0):0;const received=current?(current.received||0)-(current.rejected||0):0;const pct=received?100*used/received:0;const units=unitPlural(f.unit||'stem');let msg=pct>=60?'60%+ of received usable quantity has been used/discarded: replacement order may be considered.':`Only ${pct.toFixed(0)}% used/discarded: check stock in other stores before ordering.`;if(pct<60&&total>0)msg+=` Other stores have ${total} ${units} available for transfer.`;else if(pct<60)msg+=' No matching stock found in the other stores.';$('ruleResult').innerHTML=`<div class="notice ${pct>=60?'':'warn'}"><b>${escapeHtml(f.name)}</b><br>${msg}<br><span class="smalltext">Current store closing stock: ${available} ${units} · Other stores: ${total} ${units}</span></div>`}
+let receiptLineSequence=0;
+function renderReceiptSupplierOptions(){const sel=$('receiptSupplier');if(!sel)return;const old=sel.value;const active=(state.suppliers||[]).filter(s=>s.active).slice().sort((a,b)=>a.name.localeCompare(b.name));sel.innerHTML='<option value="">Choose existing supplier…</option>'+active.map(s=>`<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} · ${escapeHtml(s.category||'General')}</option>`).join('');if(active.some(s=>s.id===old))sel.value=old;}
+function addReceiptLine(){/* Item entry belongs in Pricing, not invoice capture. */}
+function removeReceiptLine(){/* No item rows on the invoice header form. */}
+function receiptLinesData(){return [];}
+function updateReceiptSummary(){const total=Math.max(0,Number($('receiptFreight')?.value)||0)+Math.max(0,Number($('receiptUnloading')?.value)||0);const count=Math.max(0,Number($('receiptTotalItems')?.value)||0);if($('receiptFreightTotal'))$('receiptFreightTotal').textContent=money(total);if($('receiptFreightPerLine'))$('receiptFreightPerLine').textContent=money(count?total/count:0);}
+function resetReceiptForm(){['receiptInvoiceNo','receiptInvoiceTotal','receiptTotalItems','receiptAttachment'].forEach(id=>{const el=$(id);if(el)el.value=''});$('receiptSupplier').value='';$('receiptFreight').value='0';$('receiptUnloading').value='0';$('receiptDateTime').value=localDateTime();$('receiptSaveMessage').innerHTML='';updateReceiptSummary();}
+function saveStockReceipt(){const supplierId=$('receiptSupplier').value;const supplier=state.suppliers.find(s=>s.id===supplierId&&s.active);const invoice=String($('receiptInvoiceNo').value||'').trim();const dt=$('receiptDateTime').value||localDateTime();const invoiceTotal=Number($('receiptInvoiceTotal').value);const invoiceItemCount=Number($('receiptTotalItems').value);const freightRaw=$('receiptFreight').value,unloadingRaw=$('receiptUnloading').value;const freight=Number(freightRaw||0),unloading=Number(unloadingRaw||0);const deliveryTotal=freight+unloading;if(!Number.isFinite(freight)||!Number.isFinite(unloading)||freight<0||unloading<0)return toast('Freight and unloading must be valid non-negative amounts.','error');if(!supplier)return toast('Choose a supplier from the existing Supplier Directory.','error');if(!invoice)return toast('Enter the supplier invoice number or reference.','error');if(!Number.isFinite(invoiceTotal)||invoiceTotal<=0||$('receiptInvoiceTotal').value==='')return toast('Enter a total invoice amount greater than zero.','error');if($('receiptTotalItems').value===''||!Number.isInteger(invoiceItemCount)||invoiceItemCount<1)return toast('Enter the total number of items manually from the supplier invoice.','error');if(state.receipts.some(r=>r.supplierId===supplierId&&String(r.invoice||'').toLowerCase()===invoice.toLowerCase()))return toast('This supplier invoice reference is already saved. Check Saved supplier receipts.','error');const record={id:uid(),supplierId,supplierName:supplier.name,invoice,invoiceTotal,invoiceItemCount,receivedAt:dt,freight,unloading,deliveryTotal,freightPerLine:deliveryTotal/invoiceItemCount,attachmentName:$('receiptAttachment').files?.[0]?.name||'',status:'received',lines:[],lineCount:0,createdAt:localDateTime()};state.receipts.push(record);if(!persist()){state.receipts=state.receipts.filter(r=>r.id!==record.id);renderReceiptHistory();return;}$('receiptSaveMessage').innerHTML=`<div class="notice">Invoice <b>${escapeHtml(invoice)}</b> saved for ${escapeHtml(supplier.name)}. Invoice total ${money(invoiceTotal)}; invoice item count ${invoiceItemCount} (entered manually); delivery cost ${money(deliveryTotal)}; freight allocation per item ${money(record.freightPerLine)}. Now open Pricing to enter each flower/item line separately.</div>`;resetReceiptForm();renderReceiptHistory();renderPricing();toast('Supplier invoice details saved. Add its items in Pricing.');}
+function renderReceiptHistory(){const host=$('receiptHistory');if(!host)return;const records=(state.receipts||[]).slice().reverse();host.innerHTML=records.length?tableOrEmpty(['Received at','Supplier','Invoice','Invoice item count','Freight + unloading','Freight per item','Uploaded file'],records.map(r=>`<tr><td>${escapeHtml((r.receivedAt||'').replace('T',' '))}</td><td>${escapeHtml(r.supplierName)}</td><td><b>${escapeHtml(r.invoice)}</b></td><td>${r.invoiceItemCount??'—'}</td><td>${money(r.deliveryTotal)}</td><td>${money(r.freightPerLine)}</td><td>${escapeHtml(r.attachmentName||'—')}</td></tr>`)):'<div class="empty">No supplier invoices saved yet. Start by entering invoice details above, then add the item lines in Pricing.</div>';}
+function renderInventory(){
+ const store=$('inventoryStore').value,q=($('inventorySearch').value||'').toLowerCase();
+ const rows=state.stock.filter(s=>(store==='All stores'||s.store===store)&&flowerName(s.flowerId).toLowerCase().includes(q)).map(s=>`<tr><td>${escapeHtml(s.store)}</td><td>${escapeHtml(flowerName(s.flowerId))}</td><td>${escapeHtml(unitLabel(getFlowerById(s.flowerId)?.unit||'stem'))}</td><td>${s.received}</td><td>${s.rejected}</td><td>${s.waste}</td><td>${s.sold}</td><td>${s.transferIn-s.transferOut}</td><td><b style="color:${closing(s)<0?'#b42318':'inherit'}">${closing(s)}</b>${closing(s)<0?'<div class="tiny" style="color:#b42318">Negative stock · reconcile</div>':''}</td><td>${money(s.purchaseSpend)}</td><td>${money(wasteCost(s))}</td></tr>`);
+ $('inventoryTable').innerHTML=tableOrEmpty(['Store','Flower / item','Unit','Received qty','Rejected qty','Discarded qty','Sold / used qty','Net transfer','Closing qty','Purchase spend','Waste cost'],rows);
+ $('movementHistory').innerHTML=tableOrEmpty(['Date','Store','Flower / item','Activity','Quantity','Note'],state.movements.slice().reverse().map(m=>`<tr><td>${m.date}</td><td>${escapeHtml(m.store)}</td><td>${escapeHtml(flowerName(m.flowerId))}</td><td>${escapeHtml(m.typeLabel)}</td><td>${m.qty} ${escapeHtml(quantityUnit(getFlowerById(m.flowerId)?.unit||'stem',m.qty))}</td><td>${escapeHtml(m.note||'—')}</td></tr>`))
+}
+function getSelectedReceipt(){const id=$('priceReceipt')?.value||'';return (state.receipts||[]).find(r=>r.id===id)||null;}
+function countPricedItems(receiptId){return (state.prices||[]).filter(p=>p.receiptId===receiptId).length;}
+function receiptPricingQueue(){return (state.receipts||[]).map(r=>({receipt:r,priced:countPricedItems(r.id),total:Number(r.invoiceItemCount)||0,remaining:Math.max(0,(Number(r.invoiceItemCount)||0)-countPricedItems(r.id))}));}
+function selectPricingReceipt(){
+ const r=getSelectedReceipt();
+ lastPricingReceiptId=r?.id||'';
+ if(!r){$('priceSupplier').value='';$('priceInvoice').value='';$('priceFreight').value='0';$('receiptPricingCurrent').innerHTML='';renderReceiptPricingProgress();updatePricingActionState();return;}
+ $('priceSupplier').value=r.supplierName||'';$('priceInvoice').value=r.invoice||'';$('priceFreight').value=Number(r.freightPerLine)||0;
+ const q=countPricedItems(r.id),total=Number(r.invoiceItemCount)||0;
+ $('receiptPricingCurrent').innerHTML=`<div class="notice">Selected invoice <b>${escapeHtml(r.invoice)}</b> from <b>${escapeHtml(r.supplierName)}</b>. Item entries saved: <b>${q} of ${total}</b>. Freight allocated per invoice item: <b>${money(r.freightPerLine)}</b>. Enter and save one item line at a time.</div>`;
+ renderReceiptPricingProgress();updatePricingActionState();
+}
+function calculatePrice(){
+ // Always invalidate the previous calculation before validating the current form.
+ lastPriceCalc=null;
+ if($('priceResult'))$('priceResult').innerHTML='';
+ const flower=$('priceFlower').value.trim();
+ const receiptId=$('priceReceipt').value||'';
+ const receipt=(state.receipts||[]).find(r=>r.id===receiptId);
+ const billedRaw=$('priceBilled').value,rejectRaw=$('priceReject').value,costRaw=$('priceCost').value,freightRaw=$('priceFreight').value,wasteRaw=$('priceWaste').value,expectedRaw=$('priceExpected').value;
+ const billed=Number(billedRaw),reject=Number(rejectRaw||0),cost=Number(costRaw),freight=Number(freightRaw||0),waste=Number(wasteRaw||0);
+ if(!receipt){return pricingValidationError('Choose a saved supplier invoice before calculating prices.');}
+ const already=countPricedItems(receipt.id),limit=Number(receipt.invoiceItemCount)||0;
+ if(already>=limit){return pricingValidationError(`All ${limit} item entries for invoice ${receipt.invoice} have been priced. Choose another invoice.`);}
+ if(!flower){return pricingValidationError('Enter the flower or item name before calculating prices.');}
+ const catalogueItem=getFlower(flower);
+ if(!catalogueItem){return pricingValidationError('Choose an existing item from the Flower Catalogue. If it is new, add it to the catalogue first.');}
+ if(billedRaw===''||!Number.isInteger(billed)||billed<=0){return pricingValidationError('Enter a whole-number billed quantity greater than zero.');}
+ if(!Number.isInteger(reject)||reject<0||reject>=billed){return pricingValidationError('Rejected quantity must be a whole number from zero up to (but not including) billed quantity.');}
+ if(costRaw===''||!Number.isFinite(cost)||cost<=0||![freight,waste].every(v=>Number.isFinite(v)&&v>=0)){return pricingValidationError('Enter a positive item cost and valid non-negative freight and wastage amounts.');}
+ const usableStems=billed-reject;
+ const displayUnit=(catalogueItem.unit||'stem').toLowerCase();
+ let expected=expectedRaw===''?usableStems:Number(expectedRaw);
+ if(!Number.isInteger(expected)||expected<=0||expected>usableStems){lastPriceCalc=null;pricingValidationError(`Expected sellable quantity must be a whole number from 1 to ${usableStems} (billed less rejected).`);return false;}
+ if(expectedRaw==='')$('priceExpected').value=String(expected);
+ const unitCost=(cost+freight+waste)/expected;
+ lastPriceCalc={flower:catalogueItem.name,unit:displayUnit,supplier:$('priceSupplier').value.trim()||receipt.supplierName||'',invoice:$('priceInvoice').value.trim()||receipt.invoice||'',store:$('priceStore').value,billed,reject,usableStems,expected,cost,freight,waste,unitCost,prices:[.4,.5,.6].map(m=>({margin:m,price:unitCost/(1-m)})),date:today()};
+ $('priceResult').innerHTML=`<div class="notice">Ready to save <b>${escapeHtml(flower)}</b> · Invoice <b>${escapeHtml(lastPriceCalc.invoice)}</b> · Supplier <b>${escapeHtml(lastPriceCalc.supplier)}</b>. Usable ${escapeHtml(usableStems===1?unitSingular(displayUnit):unitPlural(displayUnit))} at receipt: <b>${usableStems}</b> of ${billed}. Pricing cost is allocated across ${expected} expected sellable ${escapeHtml(expected===1?unitSingular(displayUnit):unitPlural(displayUnit))}.</div><div class="grid three">${lastPriceCalc.prices.map(p=>`<div class="storecard"><div class="metriclabel">${p.margin*100}% gross margin</div><div class="metric">${money(p.price)}</div><div class="tiny">per ${escapeHtml(displayUnit)} · rounded display</div></div>`).join('')}</div><p class="smalltext muted">Calculated cost per expected sellable unit (${escapeHtml(displayUnit)}): <b>${money(unitCost)}</b>. Includes this item's invoice cost, freight allocation and any wastage recovery entered.</p>`;
+ return true;
+}
+function renderReceiptPricingProgress(){
+ const el=$('receiptPricingProgress');const select=$('priceReceipt');
+ if(select){const current=select.value;select.innerHTML='<option value="">Choose a saved supplier invoice…</option>'+(state.receipts||[]).map(r=>`<option value="${escapeHtml(r.id)}">${escapeHtml(r.supplierName)} · ${escapeHtml(r.invoice)} · ${escapeHtml(r.receivedAt||'')}</option>`).join('');if((state.receipts||[]).some(r=>r.id===current))select.value=current;}
+ const selected=getSelectedReceipt();
+ if(!selected){if($('priceSupplier'))$('priceSupplier').value='';if($('priceInvoice'))$('priceInvoice').value='';if($('priceFreight'))$('priceFreight').value='0';}
+ if(el){if(selected){const q=countPricedItems(selected.id),total=Number(selected.invoiceItemCount)||0;el.textContent=`Selected invoice: ${selected.invoice} · ${q} of ${total} item entries saved · ${Math.max(0,total-q)} remaining.`;}else{const q=receiptPricingQueue();el.textContent=q.length?`${q.reduce((n,x)=>n+x.remaining,0)} item entries remaining across ${q.length} saved invoice(s). Choose an invoice to begin.`:'No supplier invoices yet. Save invoice details in Record stock received first.';}}
+ updatePricingActionState();
+}
+function loadNextReceiptPricing(){
+ const hasDraft=!!($('priceFlower')?.value.trim()||$('priceBilled')?.value||$('priceCost')?.value||$('priceExpected')?.value||Number($('priceWaste')?.value||0)>0||lastPriceCalc);
+ if(hasDraft&&!confirm('Loading the next item clears the current unsaved item details. Continue?'))return;
+ let r=getSelectedReceipt();
+ if(r&&countPricedItems(r.id)>=(Number(r.invoiceItemCount)||0)){
+  const next=receiptPricingQueue().find(x=>x.remaining>0&&x.receipt.id!==r.id)?.receipt;
+  if(!next){toast('All saved invoices have been priced. Record another invoice to continue.');return;}
+  r=next;$('priceReceipt').value=r.id;selectPricingReceipt();
+ }
+ if(!r){r=receiptPricingQueue().find(x=>x.remaining>0)?.receipt;if(!r){toast('No invoice with unpriced item entries is available. Record an invoice first.','error');return;}$('priceReceipt').value=r.id;selectPricingReceipt();}
+ const q=countPricedItems(r.id),total=Number(r.invoiceItemCount)||0;
+ if(q>=total){toast(`All ${total} item entries for ${r.invoice} are priced.`, 'error');return;}
+ resetPriceLineInputs();updatePricingActionState();
+ $('priceSupplier').value=r.supplierName||'';$('priceInvoice').value=r.invoice||'';$('priceFreight').value=Number(r.freightPerLine)||0;
+ $('receiptPricingCurrent').innerHTML=`<div class="notice">Ready for item <b>${q+1} of ${total}</b> on invoice <b>${escapeHtml(r.invoice)}</b> from <b>${escapeHtml(r.supplierName)}</b>. Freight allocation: ${money(r.freightPerLine)}. All saved items remain in Pricing history.</div>`;
+ $('priceFlower').focus();
+}
+function savePriceRecord(){
+ if(!calculatePrice())return;
+ const receipt=getSelectedReceipt();
+ if(!receipt){lastPriceCalc=null;return toast('Choose a saved supplier invoice before saving item pricing.','error');}
+ const currentCount=countPricedItems(receipt.id),limit=Number(receipt.invoiceItemCount)||0;
+ if(currentCount>=limit){lastPriceCalc=null;return toast(`This invoice already has ${limit} saved item pricing entries.`, 'error');}
+ const record={id:uid(),...lastPriceCalc,receiptId:receipt.id,receiptItemNumber:currentCount+1,receiptInvoiceItemCount:limit,receiptLineIndex:currentCount,savedAt:localDateTime()};
+ if(!Array.isArray(state.prices))state.prices=[];
+ state.prices.push(record);
+ const saved=persist();
+ if(!saved){state.prices=state.prices.filter(p=>p.id!==record.id);renderPricing();lastPriceCalc=null;return;}
+ renderPricing();renderStorePricing();renderReceiptPricingProgress();
+ const count=countPricedItems(receipt.id),remaining=Math.max(0,limit-count);
+ $('receiptPricingCurrent').innerHTML=`<div class="notice"><b>Pricing saved successfully.</b> Item ${count} of ${limit}: ${escapeHtml(record.flower)} · ${escapeHtml(record.supplier)} · invoice ${escapeHtml(record.invoice)}. ${remaining?`${remaining} item entry/entries remain on this invoice.`:'All item entries for this invoice are priced.'}</div>`;
+ resetPriceLineInputs();updatePricingActionState();
+ toast(`Pricing saved for ${record.flower}. ${remaining?remaining+' invoice item(s) remain.':'Invoice pricing is complete.'}`);
+}
+function saveIntelSales(){
+ const store=$('intelStore').value||STORES[0],date=$('intelDate').value||today(),revenue=Number($('intelRevenueInput').value);
+ if(!Number.isFinite(revenue)||revenue<0)return toast('Enter a valid sales amount.','error');
+ const existing=state.dailySales.find(x=>x.store===store&&x.date===date);
+ if(existing)existing.revenue=revenue;else state.dailySales.push({id:uid(),store,date,revenue});
+ persist();renderIntelProfit();toast('Daily sales revenue saved.');
+}
+function renderIntelProfit(){
+ if(!$('intelDate')||!$('intelStore'))return;
+ const store=$('intelStore').value||STORES[0],date=$('intelDate').value||today();
+ const salesRecord=state.dailySales.find(x=>x.store===store&&x.date===date);
+ const revenue=salesRecord?Number(salesRecord.revenue||0):0;
+ $('intelRevenueInput').value=revenue;
+ const dailyMovements=state.movements.filter(m=>m.store===store&&m.date===date);
+ const allReceipts=state.movements.filter(m=>m.store===store&&m.date<=date&&m.type==='receipt');
+ const costByFlower={};
+ allReceipts.forEach(m=>{
+  const key=flowerName(m.flowerId).toLowerCase();
+  if(!costByFlower[key])costByFlower[key]={qty:0,cost:0};
+  costByFlower[key].qty+=Math.max(0,Number(m.qty||0)-Number(m.rejected||0));
+  costByFlower[key].cost+=Number(m.cost||0);
+ });
+ const avgCost=(flowerId)=>{
+  const key=flowerName(flowerId).toLowerCase(),v=costByFlower[key];
+  if(v&&v.qty>0)return v.cost/v.qty;
+  const s=state.stock.find(x=>x.store===store&&x.flowerId===flowerId);
+  return s?Number(s.avgCost||0):0;
+ };
+ const soldCost=dailyMovements.filter(m=>m.type==='sold').reduce((n,m)=>n+Number(m.qty||0)*avgCost(m.flowerId),0);
+ const wasteCostValue=dailyMovements.filter(m=>m.type==='waste').reduce((n,m)=>n+Number(m.qty||0)*avgCost(m.flowerId),0);
+ const purchases=dailyMovements.filter(m=>m.type==='receipt').reduce((n,m)=>n+Number(m.cost||0),0);
+ const grossProfit=revenue-soldCost-wasteCostValue,margin=revenue>0?100*grossProfit/revenue:0;
+ const stockValue=state.stock.filter(s=>s.store===store).reduce((n,s)=>n+Math.max(0,closing(s))*Number(s.avgCost||0),0);
+ $('intelRevenue').textContent=money(revenue);$('intelSoldCost').textContent=money(soldCost);
+ $('intelWasteCost').textContent=money(wasteCostValue);$('intelGrossProfit').textContent=money(grossProfit);
+ $('intelMargin').textContent=(Number.isFinite(margin)?margin.toFixed(1):'0.0')+'% gross margin';
+ $('intelPurchases').textContent=money(purchases);$('intelStockValue').textContent=money(stockValue);
+ const batches=state.movements.filter(m=>m.store===store&&m.type==='receipt'&&m.date<=date).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const consume=state.movements.filter(m=>m.store===store&&m.date<=date&&['sold','waste','rejected','transferOut'].includes(m.type)).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const byFlower={};
+ batches.forEach(m=>{
+  const key=String(m.flowerId),qty=Math.max(0,Number(m.qty||0)-Number(m.rejected||0));
+  if(!byFlower[key])byFlower[key]=[];
+  byFlower[key].push({flowerId:m.flowerId,date:m.date,qty,cost:Number(m.unitCost||0),batch:m.batch||m.note||''});
+ });
+ consume.forEach(m=>{
+  let left=Number(m.qty||0),list=byFlower[String(m.flowerId)]||[];
+  for(const b of list){if(left<=0)break;const used=Math.min(b.qty,left);b.qty-=used;left-=used;}
+ });
+ const buckets={'0–1 days':{qty:0,value:0},'2 days':{qty:0,value:0},'3+ days — check/clear':{qty:0,value:0}};
+ const agingRows=[];
+ Object.values(byFlower).flat().forEach(b=>{
+  if(b.qty<=0)return;
+  const age=Math.max(0,Math.floor((new Date(date+'T12:00:00')-new Date(b.date+'T12:00:00'))/86400000));
+  const bucket=age<=1?'0–1 days':age===2?'2 days':'3+ days — check/clear';
+  const value=b.qty*b.cost;buckets[bucket].qty+=b.qty;buckets[bucket].value+=value;
+  agingRows.push({flower:flowerName(b.flowerId),date:b.date,age,qty:b.qty,value,batch:b.batch});
+ });
+ $('intelAging').innerHTML='<div class="grid three">'+Object.entries(buckets).map(([label,v])=>`<div class="storecard"><div class="metriclabel">${label}</div><div class="metric">${v.qty} stems</div><div class="tiny">Estimated value ${money(v.value)}</div></div>`).join('')+'</div>'+
+ '<div class="section tablewrap"><table><thead><tr><th>Flower</th><th>Received date</th><th>Age</th><th>Stems remaining</th><th>Estimated value</th></tr></thead><tbody>'+
+ (agingRows.length?agingRows.map(b=>`<tr><td>${escapeHtml(b.flower)}</td><td>${escapeHtml(b.date)}</td><td>${b.age} day(s)</td><td>${b.qty}</td><td>${money(b.value)}</td></tr>`).join(''):'<tr><td colspan="5">No receipt batches recorded for this date.</td></tr>')+
+ '</tbody></table></div>';
+}
+function renderStorePricing(){
+ const target=$('storeDailyPricing');if(!target)return;
+ const store=$('storeSelect')?.value||STORES[0],todayDate=today();
+ const search=String($('storePriceSearch')?.value||'').trim().toLocaleLowerCase();
+ const count=$('storePriceResultCount');
+ const todays=state.prices.filter(p=>(p.store===store||p.store==='All stores')&&p.date===todayDate)
+  .sort((a,b)=>((a.store===store?1:0)-(b.store===store?1:0))||String(a.savedAt||'').localeCompare(String(b.savedAt||'')));
+ // Shared prices are visible to every store; a store-specific saved price overrides the shared price.
+ const latestByFlower=new Map();
+ todays.forEach(p=>latestByFlower.set((p.flower||'').trim().toLowerCase(),p));
+ const rows=[...latestByFlower.values()].sort((a,b)=>(a.flower||'').localeCompare(b.flower||''));
+ if(!rows.length){
+  if(count)count.textContent='0 flowers';
+  target.innerHTML='<div class="empty">No flower prices saved for this store today yet. Open Pricing, calculate the flower price, select this store, and save pricing.</div>';
+  return;
+ }
+ const filtered=search?rows.filter(p=>String(p.flower||'').toLocaleLowerCase().includes(search)):rows;
+ if(count)count.textContent=search?`Showing ${filtered.length} of ${rows.length} flowers`:`Showing ${rows.length} ${rows.length===1?'flower':'flowers'}`;
+ if(!filtered.length){
+  target.innerHTML=`<div class="empty">No flower matches “${escapeHtml(String($('storePriceSearch')?.value||'').trim())}”. Try another name or clear the search.</div>`;
+  return;
+ }
+ target.innerHTML='<div class="tablewrap"><table><thead><tr><th>Flower</th><th>Cost per unit</th><th>Suggested price · 40% margin</th><th>Suggested price · 50% margin</th><th>Suggested price · 60% margin</th><th>Invoice reference</th></tr></thead><tbody>'+ 
+ filtered.map(p=>`<tr><td data-label="Flower"><b>${escapeHtml(p.flower||'Flower not named')}</b></td><td data-label="Cost per unit">${money(p.unitCost)} / ${escapeHtml(p.unit||'stem')}</td><td data-label="Suggested price · 40% margin">${money(p.prices?.[0]?.price||0)}</td><td data-label="Suggested price · 50% margin"><b>${money(p.prices?.[1]?.price||0)}</b></td><td data-label="Suggested price · 60% margin">${money(p.prices?.[2]?.price||0)}</td><td data-label="Invoice reference">${escapeHtml(p.invoice||'—')}</td></tr>`).join('')+
+ '</tbody></table></div><p class="tiny">These are suggested selling prices, not fixed prices. Confirm the store and flower before quoting a customer.</p>';
+}
+function clearStorePriceSearch(){const input=$('storePriceSearch');if(input)input.value='';renderStorePricing();input?.focus();}
+function renderPricing(){renderReceiptPricingProgress();if($('marginExplainer'))$('marginExplainer').innerHTML=[['40%',.4],['50%',.5],['60%',.6]].map(([l,m])=>`<div class="storecard"><strong>${l} margin</strong><div class="metric">${(m/(1-m)*100).toFixed(0)}%</div><div class="tiny">markup on cost</div></div>`).join('');const history=(state.prices||[]).slice().reverse().slice(0,20);$('pricingHistory').innerHTML=history.length?history.map(p=>{const ps=Array.isArray(p.prices)?p.prices:[];const priceFor=m=>{const found=ps.find(x=>Number(x.margin)===m);return found?money(found.price):'—'};return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${escapeHtml(p.flower||'Flower not named')}</b><div class="tiny">${escapeHtml(p.date||'')} · ${escapeHtml(p.store||'No store')} · ${escapeHtml(p.supplier||'No supplier')} · ${escapeHtml(p.invoice||'No invoice ref')}</div><div class="smalltext">Cost per sellable unit (${escapeHtml(p.unit||'stem')}) ${money(p.unitCost||0)} · 40% ${priceFor(.4)} · 50% ${priceFor(.5)} · 60% ${priceFor(.6)}</div></div>`}).join(''):'<div class="empty">No pricing records saved yet. Calculate an item, then select Save pricing history.</div>'; }
+
+
+function renderStoreAllocations(){
+ const host=$('storeAllocations'); if(!host)return;
+ const store=$('storeSelect')?.value||'Narsingi';
+ const rows=[];
+ (state.allotments||[]).slice().reverse().forEach(a=>{
+  (a.receiptLines||[]).forEach(line=>{
+   if(line.store!==store)return;
+   rows.push({date:a.date||'',invoice:a.invoice||'—',flower:line.flower||flowerName(line.flowerId),qty:Number(line.qty)||0,unit:getFlowerById(line.flowerId)?.unit||'stem'});
+  });
+ });
+ host.innerHTML=rows.length?tableOrEmpty(['Allocation date','Invoice / batch','Flower / item','Allocated quantity'],rows.map(r=>`<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.invoice)}</td><td><strong>${escapeHtml(r.flower)}</strong></td><td><strong>${r.qty} ${escapeHtml(quantityUnit(r.unit,r.qty))}</strong></td></tr>`)):'<div class="empty">No stock has been allocated to this store yet. The manager’s next saved allocation will appear here.</div>';
+}
+function renderDailyAllotment(){
+ const wrap=$('allotmentRows');if(!wrap)return;
+ if(!$('allotDate').value)$('allotDate').value=today();
+ const date=$('allotDate').value||today();
+ const records=state.prices.filter(p=>p.date===date);
+ const saved=state.allotments.find(a=>a.date===date);
+ const incompleteReceipts=(state.receipts||[]).filter(r=>state.prices.some(p=>p.receiptId===r.id&&p.date===date)&&countPricedItems(r.id)<(Number(r.invoiceItemCount)||0));
+ const incompleteNotice=incompleteReceipts.length?`<div class="notice warn" role="status" style="margin:0 0 12px"><b>Pricing is incomplete.</b> Finish all manual invoice line entries for ${incompleteReceipts.map(r=>escapeHtml(r.invoice)).join(', ')} before finalizing today’s allotment. Only fully priced stock should be allocated to stores.</div>`:'';
+ if(!records.length){wrap.innerHTML=incompleteNotice+'<div class="empty">Save at least one invoice item in Pricing first. It will appear here for allocation.</div>';$('allotItemCount').textContent='0';$('allotQtySummary').textContent='0 / 0';$('allotTransportSummary').textContent=money(0);$('allotmentHistory').innerHTML=state.allotments.length?'<h4>Recent allotments</h4>'+tableOrEmpty(['Date','Invoices','Items','Purchase cost','Stores'],state.allotments.slice().reverse().slice(0,10).map(a=>`<tr><td>${escapeHtml(a.date)}</td><td>${escapeHtml(a.invoice||'—')}</td><td>${(a.items||[]).length}</td><td>${money(a.totalCost||0)}</td><td>${escapeHtml(a.storeSummary||'—')}</td></tr>`)):'';return;}
+ wrap.innerHTML=incompleteNotice+records.map(p=>{
+  const key=p.id;
+  const prev=saved?.items?.find(x=>x.key===key);
+  const qty=Math.max(0,Number(p.usableStems)||Math.max(0,Number(p.billed||0)-Number(p.reject||0)));
+  const allocations=prev?.allocations||{'Narsingi':0,'Gachibowli':0,'Kokapet':0};
+  const costs=Number(p.cost||0)+Number(p.freight||0);
+  const itemUnit=p.unit||getFlower(p.flower)?.unit||'stem';const priceStore=p.store||'All stores';
+  return `<div class="tablewrap" style="margin-bottom:12px"><table><thead><tr><th colspan="7">${escapeHtml(p.flower)} <span class="tiny">· ${escapeHtml(p.supplier||'Supplier')} · ${escapeHtml(p.invoice||'No invoice ref')} · available quantity ${qty} ${escapeHtml(quantityUnit(itemUnit,qty))}</span></th></tr><tr><th>Usable quantity</th><th>Item purchase cost + freight</th><th>Narsingi qty</th><th>Gachibowli qty</th><th>Kokapet qty</th><th>Allocated</th><th>Remaining</th></tr></thead><tbody><tr data-allot-key="${escapeHtml(key)}" data-allot-flower="${escapeHtml(p.flower)}" data-allot-flowerid="${escapeHtml((getFlower(p.flower)||{}).id||'')}" data-allot-qty="${qty}" data-allot-unit="${escapeHtml(itemUnit)}" data-allot-store="${escapeHtml(priceStore)}" data-allot-cost="${costs}" data-allot-unitcost="${qty?costs/qty:0}"><td>${qty} ${escapeHtml(quantityUnit(itemUnit,qty))}</td><td>${money(costs)}</td>${STORES.map(st=>{const allowed=priceStore==='All stores'||priceStore===st;return `<td><input class="allot-qty" data-store="${st}" aria-label="${st} allocation for ${escapeHtml(p.flower)} in ${escapeHtml(unitPlural(itemUnit))}" type="number" min="0" max="${qty}" step="1" value="${Number(allocations[st]||0)}" style="width:90px" ${allowed?'':`disabled title="Only ${escapeHtml(priceStore)} can receive this store-specific price"`} oninput="updateAllotmentTotals()"></td>`}).join('')}<td class="allot-sum">0</td><td class="allot-remain">${qty}</td></tr></tbody></table></div>`;
+ }).join('');
+ $('allotItemCount').textContent=records.length;
+ updateAllotmentTotals();
+ $('allotmentHistory').innerHTML=state.allotments.length?'<h4>Recent allotments</h4>'+tableOrEmpty(['Date','Invoices','Items','Purchase cost','Stores'],state.allotments.slice().reverse().slice(0,10).map(a=>`<tr><td>${escapeHtml(a.date)}</td><td>${escapeHtml(a.invoice||'—')}</td><td>${(a.items||[]).length}</td><td>${money(a.totalCost||0)}</td><td>${escapeHtml(a.storeSummary||'—')}</td></tr>`)):'';
+}
+function updateAllotmentTotals(){
+ const wrap=$('allotmentRows');if(!wrap)return;const allocatedByUnit=new Map(),totalByUnit=new Map();let valid=true;
+ wrap.querySelectorAll('tr[data-allot-key]').forEach(row=>{
+  const cap=Number(row.dataset.allotQty||0),unit=row.dataset.allotUnit||'stem';totalByUnit.set(unit,(totalByUnit.get(unit)||0)+cap);
+  const inputs=[...row.querySelectorAll('.allot-qty')];
+  const vals=inputs.map(el=>el.value===''?0:Number(el.value));
+  const sum=vals.reduce((a,b)=>a+b,0);allocatedByUnit.set(unit,(allocatedByUnit.get(unit)||0)+sum);
+  row.querySelector('.allot-sum').textContent=sum;
+  row.querySelector('.allot-remain').textContent=cap-sum;
+  row.querySelector('.allot-remain').style.color=sum>cap?'#b42318':sum<cap?'#805a12':'#245b37';
+  if(sum!==cap||vals.some(v=>!Number.isInteger(v)||v<0)||sum>cap)valid=false;
+ });
+ const units=[...new Set([...totalByUnit.keys(),...allocatedByUnit.keys()])];$('allotQtySummary').textContent=units.length?units.map(u=>`${(allocatedByUnit.get(u)||0).toLocaleString('en-IN')} / ${(totalByUnit.get(u)||0).toLocaleString('en-IN')} ${unitPlural(u)}`).join(' · '):'0 units';
+ $('allotQtySummary').style.color=valid?'#245b37':'#805a12';
+ $('allotTransportSummary').textContent=money(0);
+ return valid;
+}
+function saveDailyAllotment(){
+ const date=$('allotDate').value||today();
+ const incomplete=(state.receipts||[]).filter(r=>state.prices.some(p=>p.receiptId===r.id&&p.date===date)&&countPricedItems(r.id)<(Number(r.invoiceItemCount)||0));if(incomplete.length)return toast(`Complete pricing for all invoice items before finalizing this allotment: ${incomplete.map(r=>r.invoice).join(', ')}.`,'error');
+ const rows=[...$('allotmentRows').querySelectorAll('tr[data-allot-key]')];
+ if(!rows.length)return toast('Save invoice items in Pricing first.','error');
+ const items=rows.map(row=>{
+  const allocations={};row.querySelectorAll('.allot-qty').forEach(el=>allocations[el.dataset.store]=Number(el.value||0));
+  const flowerNameValue=row.dataset.allotFlower;
+  const fl=getFlower(flowerNameValue)||ensureFlower(flowerNameValue);
+  return {key:row.dataset.allotKey,priceRecordId:row.dataset.allotKey,flower:flowerNameValue,flowerId:fl.id,priceStore:row.dataset.allotStore||'All stores',qty:Number(row.dataset.allotQty),cost:Number(row.dataset.allotCost),unitCost:Number(row.dataset.allotUnitcost||0),allocations};
+ });
+ for(const it of items){const sum=STORES.reduce((a,st)=>a+it.allocations[st],0);if(Object.values(it.allocations).some(v=>!Number.isInteger(v)||v<0)||sum>it.qty)return toast(`Allocation for ${it.flower} must be whole numbers and cannot exceed available quantity (${it.qty}).`,'error');if(it.priceStore&&it.priceStore!=='All stores'&&STORES.some(st=>st!==it.priceStore&&Number(it.allocations[st]||0)>0))return toast(`${it.flower} has a price for ${it.priceStore} only. Allocate it only to that store.`,'error');if(sum<it.qty)return toast(`Allocate all ${it.qty} usable ${unitPlural(getFlower(it.flower)?.unit||'stem')} of ${it.flower}. There is no central warehouse balance in this demo.`,'error');}
+ const prior=state.allotments.find(a=>a.date===date);
+ const snapshot=JSON.parse(JSON.stringify(state));
+ // Preserve a single editable allotment per date, and update only the change in each store's allocated quantity.
+ const priorItems=prior?.appliedToStock?(prior.items||[]):[];
+ const oldByKey=new Map(priorItems.map(it=>[it.key,it]));
+ const newByKey=new Map(items.map(it=>[it.key,it]));
+ const changes=[];
+ const allKeys=new Set([...oldByKey.keys(),...newByKey.keys()]);
+ for(const key of allKeys){
+  const old=oldByKey.get(key),next=newByKey.get(key),sample=next||old;
+  for(const store of STORES){
+   const oldQty=Number(old?.allocations?.[store]||0),newQty=Number(next?.allocations?.[store]||0),delta=newQty-oldQty;
+   if(delta===0)continue;
+   const flower=state.flowers.find(f=>f.id===sample.flowerId)||getFlower(sample.flower)||ensureFlower(sample.flower);
+   const stock=stockRow(store,flower);
+   if(delta<0&&stock&&closing(stock)<Math.abs(delta))return toast(`Cannot reduce ${sample.flower} allocation at ${store}: ${Math.abs(delta)} ${unitPlural(getFlowerById(sample.flowerId)?.unit||'stem')} have already been used or discarded.`, 'error');
+   changes.push({store,flower,delta,unitCost:Number(sample.unitCost||0)});
+  }
+ }
+ changes.forEach(ch=>{
+  const stock=ensureStock(ch.store,ch.flower);
+  const oldReceived=Number(stock.received||0),oldSpend=Number(stock.purchaseSpend||0);
+  stock.received=Math.max(0,oldReceived+ch.delta);
+  stock.purchaseSpend=Math.max(0,oldSpend+ch.delta*ch.unitCost);
+  stock.avgCost=stock.received>0?stock.purchaseSpend/stock.received:0;
+ });
+ const receiptLines=[];
+ items.forEach(it=>STORES.forEach(store=>{const qty=Number(it.allocations[store]||0);if(qty>0)receiptLines.push({id:uid(),store,flowerId:it.flowerId,flower:it.flower,qty,baseCost:qty*it.unitCost,confirmed:true,receivedQty:qty,transportExpense:0,confirmedAt:localDateTime()});}));
+ const invoices=[...new Set(items.map(it=>state.prices.find(p=>p.id===it.priceRecordId)?.invoice||'').filter(Boolean))];
+ const totalCost=items.reduce((n,it)=>n+it.cost,0);
+ const storeSummary=STORES.map(store=>`${store}: ${items.reduce((n,it)=>n+Number(it.allocations[store]||0),0)}`).join(' · ');
+ const record={id:prior?.id||uid(),date,invoice:invoices.length===1?invoices[0]:invoices.length?`${invoices.length} invoices`:'',transport:0,plannedTransport:0,items,receiptLines,storeTransport:{},lineCount:receiptLines.length,storeSummary,totalCost,appliedToStock:true,updatedAt:localDateTime()};
+ if(prior){const i=state.allotments.findIndex(a=>a.id===prior.id);state.allotments[i]=record;}else state.allotments.push(record);
+ const saved=persist();
+ if(!saved){state=snapshot;renderAll();return;}
+ renderDailyAllotment();renderStoreAllocations();renderInventory();renderManager();toast(`Daily allotment saved for ${date}. Store inventory has been updated.`);
+}
+$('allotDate')?.addEventListener('change',renderDailyAllotment);
+function saveFlower(){
+ const name=$('catalogueName').value.trim(),category=$('catalogueCategory').value.trim()||name.split(' - ')[0],type=$('catalogueType').value||'flower',unit=$('catalogueUnit').value||'stem',id=$('catalogueEditId').value;
+ if(!name)return toast('Enter an item name.','error');
+ const duplicate=state.flowers.find(f=>f.name.toLowerCase()===name.toLowerCase()&&f.id!==id);if(duplicate)return toast('That item already exists.','error');
+ const existing=id?state.flowers.find(f=>f.id===id):null;
+ if(existing&&(existing.unit||'stem')!==unit){
+  const oldName=existing.name,hasHistory=(state.stock||[]).some(x=>x.flowerId===id)||(state.movements||[]).some(x=>x.flowerId===id)||(state.requests||[]).some(x=>x.flowerId===id)||(state.prices||[]).some(x=>x.flower===oldName)||(state.allotments||[]).some(a=>(a.items||[]).some(it=>it.flowerId===id||it.flower===oldName)||(a.receiptLines||[]).some(it=>it.flowerId===id||it.flower===oldName));
+  if(hasHistory)return toast('Stock unit is locked after transactions exist. Create a new catalogue item with the correct unit so past stock and prices are not reinterpreted.','error');
+ }
+ const snapshot=JSON.parse(JSON.stringify(state));
+ if(id){const f=state.flowers.find(f=>f.id===id);if(f){const oldName=f.name;f.name=name;f.category=category;f.type=type;f.unit=unit;if(oldName!==name){(state.prices||[]).forEach(p=>{if(p.flower===oldName)p.flower=name});(state.allotments||[]).forEach(a=>{(a.items||[]).forEach(it=>{if(it.flowerId===id||it.flower===oldName)it.flower=name});(a.receiptLines||[]).forEach(it=>{if(it.flowerId===id||it.flower===oldName)it.flower=name})});}if(snapshot.bunchSizes&&snapshot.bunchSizes[id]&&(snapshot.flowers.find(x=>x.id===id)?.unit||'stem')!==unit)delete state.bunchSizes[id];}}
+ else state.flowers.push({id:uid(),name,category,type,unit,active:true});
+ if(!persist()){state=snapshot;renderAll();return;}clearFlowerForm();toast('Catalogue item saved. Supplier assignment is handled by the manager on the request day.');
+}
+function clearFlowerForm(){$('catalogueEditId').value='';$('catalogueName').value='';$('catalogueCategory').value='';if($('catalogueType'))$('catalogueType').value='flower';if($('catalogueUnit'))$('catalogueUnit').value='stem';}
+function editFlower(id){const f=state.flowers.find(f=>f.id===id);if(!f)return;$('catalogueEditId').value=f.id;$('catalogueName').value=f.name;$('catalogueCategory').value=f.category;$('catalogueType').value=f.type||'flower';$('catalogueUnit').value=f.unit||'stem';window.scrollTo({top:0,behavior:'smooth'})}
+function toggleFlower(id){const f=state.flowers.find(f=>f.id===id);if(f){const snapshot=JSON.parse(JSON.stringify(state)),next=!f.active;f.active=next;if(!persist()){state=snapshot;renderAll();return;}toast(next?'Flower restored.':'Flower deactivated.')}}
+
+function parseCatalogueRows(text){
+ const firstLine=(text.split(/\r?\n/)[0]||'');
+ const delimiter=firstLine.includes('\t')?'\t':',';
+ const rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i],next=text[i+1];
+  if(ch==='"'&&quoted&&next==='"'){cell+='"';i++;}
+  else if(ch==='"'){quoted=!quoted;}
+  else if(ch===delimiter&&!quoted){row.push(cell.trim());cell='';}
+  else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&next==='\n')i++;row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);row=[];cell='';}
+  else cell+=ch;
+ }
+ row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);
+ if(!rows.length)return [];
+ const normalize=s=>String(s||'').trim().toLowerCase().replace(/[\s_-]+/g,'');
+ const header=rows[0].map(normalize);
+ const hasHeader=header.some(x=>['name','item','itemname','flower','flowername','category','type','itemtype'].includes(x));
+ let nameIdx=0,catIdx=1,typeIdx=2,start=0;
+ if(hasHeader){
+  start=1;
+  nameIdx=header.findIndex(x=>['name','item','itemname','flower','flowername'].includes(x));
+  catIdx=header.findIndex(x=>x==='category');
+  typeIdx=header.findIndex(x=>['type','itemtype'].includes(x));
+  if(nameIdx<0)nameIdx=0;
+ }
+ return rows.slice(start).map(r=>{
+  const name=(r[nameIdx]||'').trim(),category=(catIdx>=0?(r[catIdx]||'').trim():'')||name.split(' - ')[0];
+  let rawType=typeIdx>=0?(r[typeIdx]||'').trim().toLowerCase():'';
+  let type='flower';
+  if(['nonflower','non-flower','supply','supplies','shop supply','shop supplies','item'].includes(rawType))type='non-flower';
+  else if(['onetime','one-time','one time','onetimepurchase','one-time purchase','asset','tool'].includes(rawType))type='one-time';
+  else if(rawType==='flower'||rawType==='flowers')type='flower';
+  else if(!rawType && /(stapler|scissor|scissors|tape|ribbon|wrapping|paper|wire|foam|bucket|tool|suppl|bag|box|sleeve|pin|glue)/i.test(name))type='non-flower';
+  return {name,category,type};
+ }).filter(r=>r.name);
+}
+function bulkImportCatalogue(){
+ const text=$('catalogueBulkText').value.trim();
+ if(!text)return toast('Paste rows from Excel or upload a CSV first.','error');
+ const snapshot=JSON.parse(JSON.stringify(state));const rows=parseCatalogueRows(text);let added=0,skipped=0;
+ rows.forEach(r=>{
+  const duplicate=state.flowers.some(f=>f.name.trim().toLowerCase()===r.name.toLowerCase());
+  if(duplicate){skipped++;return;}
+  state.flowers.push({id:uid(),name:r.name,category:r.category||r.name.split(' - ')[0],type:r.type,unit:'stem',active:true});added++;
+ });
+ if(!persist()){state=snapshot;renderAll();return;}
+ $('catalogueBulkStatus').textContent=`Import complete: ${added} item(s) added; ${skipped} duplicate(s) skipped.`;
+ toast(`Imported ${added} catalogue item(s); skipped ${skipped} duplicate(s).`);
+}
+function clearCatalogueBulk(){$('catalogueBulkText').value='';$('catalogueBulkStatus').textContent='';$('catalogueCsvFile').value=''}
+$('catalogueCsvFile').addEventListener('change',async function(){
+ const file=this.files&&this.files[0];if(!file)return;
+ try{$('catalogueBulkText').value=await file.text();$('catalogueBulkStatus').textContent='CSV loaded. Review the rows, then click Import items.';}
+ catch(e){toast('Could not read that CSV file.','error');}
+});
+function saveSupplier(){const name=$('supplierNameInput').value.trim(),category=$('supplierCategoryInput').value;if(!name)return toast('Enter a supplier name.','error');if(state.suppliers.some(s=>s.name.toLowerCase()===name.toLowerCase()))return toast('Supplier already exists.','error');const snapshot=JSON.parse(JSON.stringify(state));state.suppliers.push({id:uid(),name,category,active:true});if(!persist()){state=snapshot;renderAll();return;}$('supplierNameInput').value='';renderCatalogue();toast('Supplier added to directory.')}
+function toggleSupplier(id){const s=state.suppliers.find(x=>x.id===id);if(s){const snapshot=JSON.parse(JSON.stringify(state)),next=!s.active;s.active=next;if(!persist()){state=snapshot;renderAll();return;}renderCatalogue();}}
+function renderCatalogue(){const q=($('catalogueSearch').value||'').toLowerCase(),status=$('catalogueStatus').value;const fs=state.flowers.filter(f=>(status==='all'||(status==='active'?f.active:!f.active))&&(f.name+' '+f.category+' '+(f.type||'flower')+' '+(state.suppliers.find(s=>s.id===f.supplierId)?.name||'')).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));$('activeFlowerCount').textContent=state.flowers.filter(f=>f.active).length;$('inactiveFlowerCount').textContent=state.flowers.filter(f=>!f.active).length;$('catalogueTable').innerHTML=tableOrEmpty(['Item name','Item category','Type','Stock unit','Status','Actions'],fs.map(f=>`<tr><td><b>${escapeHtml(f.name)}</b></td><td>${escapeHtml(f.category)}</td><td>${escapeHtml(({'flower':'Flower','non-flower':'Non-flower item','one-time':'One-time purchase'})[f.type||'flower']||f.type||'Flower')}</td><td>${escapeHtml(unitLabel(f.unit||'stem'))}</td><td><span class="badge ${f.active?'':'rejected'}">${f.active?'Active':'Inactive'}</span></td><td><div class="actions"><button class="secondary small" onclick="editFlower('${f.id}')">Edit</button><button class="secondary small" onclick="toggleFlower('${f.id}')">${f.active?'Deactivate':'Restore'}</button></div></td></tr>`));$('supplierDirectoryTable').innerHTML=tableOrEmpty(['Supplier','Category','Status','Actions'],state.suppliers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<tr><td><b>${escapeHtml(s.name)}</b></td><td>${escapeHtml(s.category)}</td><td>${s.active?'Active':'Inactive'}</td><td><button class="secondary small" onclick="toggleSupplier('${s.id}')">${s.active?'Deactivate':'Restore'}</button></td></tr>`))}
+$('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='bloom-inventory-demo-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Export file created.')});
+$('importFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const previousState=state;try{const data=JSON.parse(await file.text());if(!data||typeof data!=='object'||!Array.isArray(data.flowers))throw new Error('Invalid file structure');state=data;// Defensive migration for older imported demo data.
+if(!Array.isArray(state.flowers))throw new Error('Missing catalogue list');
+for(const key of ['receipts','suppliers','stock','requests','movements','prices','payments','dailySales','allotments'])if(!Array.isArray(state[key]))state[key]=[];
+if(!state.bunchSizes||typeof state.bunchSizes!=='object')state.bunchSizes={};if(!state.date)state.date=today();
+state.flowers.forEach(f=>{if(f.supplierId==null)f.supplierId='';if(!f.unit)f.unit='stem';if(!f.category)f.category=String(f.name||'').split(' - ')[0];if(f.active==null)f.active=true;});
+// Data compatibility: migrate older prototype stock records into the canonical inventory fields.
+if(!Array.isArray(state.stock))state.stock=[];
+state.stock.forEach(s=>{
+ if(s.received==null)s.received=Number(s.qty)||0;
+ if(s.rejected==null)s.rejected=0;
+ if(s.waste==null)s.waste=0;
+ if(s.sold==null)s.sold=0;
+ if(s.transferIn==null)s.transferIn=0;
+ if(s.transferOut==null)s.transferOut=0;
+ if(s.purchaseSpend==null)s.purchaseSpend=0;
+ if(s.avgCost==null)s.avgCost=Number(s.unitCost)||0;
+ if(s.opening==null)s.opening=0;
+});
+if(!Array.isArray(state.movements))state.movements=[];
+if(!Array.isArray(state.payments))state.payments=[];if(!Array.isArray(state.dailySales))state.dailySales=[];if(!persist()){state=previousState;renderAll();return;}toast('Demo data imported.')}catch(err){state=previousState;renderAll();toast('Could not import this JSON file.','error')}e.target.value=''});
+function clearDemoForms(){
+ const blanks=['catalogueEditId','catalogueName','catalogueCategory','catalogueBulkText','supplierNameInput','bunchFlower','bunchStems','receiptInvoiceNo','receiptInvoiceTotal','receiptTotalItems','priceFlower','priceSupplier','priceInvoice','priceBilled','priceCost','priceExpected','movementFlower','movementQty','movementNote','reqFlower','reqQty','reqNote','ruleFlower','intelRevenueInput','inventorySearch','storeStockSearch','storePriceSearch','catalogueSearch','fieldGuideSearch','paymentNotes'];
+ blanks.forEach(id=>{const el=$(id);if(el)el.value='';});
+ ['receiptAttachment','catalogueCsvFile'].forEach(id=>{const el=$(id);if(el)el.value='';});
+ ['receiptSupplier','priceReceipt','supplierPdfSelect'].forEach(id=>{const el=$(id);if(el)el.value='';});
+ ['receiptFreight','receiptUnloading','priceReject','priceWaste','cashAmount','upiAmount','cardAmount','otherAmount'].forEach(id=>{const el=$(id);if(el)el.value='0';});
+ const defaults={catalogueType:'flower',catalogueUnit:'stem',catalogueStatus:'active',priceStore:'All stores',movementType:'waste',reqStore:STORES[0],storeSelect:STORES[0],inventoryStore:'All stores',requestFilter:'all'};
+ Object.entries(defaults).forEach(([id,value])=>{const el=$(id);if(el)el.value=value;});
+ ['receiptDateTime'].forEach(id=>{const el=$(id);if(el)el.value=localDateTime();});
+ ['reqDate','managerDate','paymentDate','intelDate','allotDate'].forEach(id=>{const el=$(id);if(el)el.value=today();});
+ ['receiptSaveMessage','priceResult','catalogueBulkStatus','ruleResult'].forEach(id=>{const el=$(id);if(el)el.innerHTML='';});
+ lastPriceCalc=null;lastPricingReceiptId='';updatePaymentTotal();updateReceiptSummary();
+}
+$('resetBtn').addEventListener('click',()=>{
+ if(!confirm('Reset all browser-local demo data? This cannot be undone unless you exported a backup.'))return;
+ const previousState=state;state=freshState();
+ if(!persist()){state=previousState;renderAll();return;}
+ clearDemoForms();renderAll();toast('Demo data reset. Start fresh or load sample data.');
+});
+if($('reqDate'))$('reqDate').value=today();if($('managerDate'))$('managerDate').value=state.date||today();if($('paymentDate'))$('paymentDate').value=today();if($('intelDate'))$('intelDate').value=today();
+['reqFlower','reqStore','reqQty','reqDate'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',updateRequestStockCheck);if(el&&id==='reqStore')el.addEventListener('change',updateRequestStockCheck)});
+
+function enhanceMobileTables(){
+ document.querySelectorAll('.tablewrap table').forEach(table=>{
+  const heads=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+  if(!heads.length)return;
+  table.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(td.tagName==='TD'&&!td.hasAttribute('data-label')&&heads[i])td.setAttribute('data-label',heads[i]);}));
+ });
+}
+const mobileTableObserver=new MutationObserver(()=>{enhanceMobileTables();addFriendlyHelp();});
+mobileTableObserver.observe(document.body,{childList:true,subtree:true});
+
+
+
+// Searchable, plain-language guide for the fields people use in the demo.
+const FIELD_GUIDE = [
+ {group:'Start here & navigation',fields:[
+  ['demoRole','Demo role','Switch between Manager and Florist presentation screens. This is a demo switch, not secure login.'],
+  ['managerDate','Business date','Sets the date used by manager store-performance figures and the daily close review.'],
+  ['requestFilter','Request status filter','Limits the request queue to pending, approved, rejected, or all requests.'],
+  ['supplierPdfSelect','Supplier order PDF','Choose the supplier whose assigned requests should appear on the printable order sheet.'],
+  ['requestSupplierAssignment','Assigned supplier (request queue)','For each florist request, choose the active supplier who should fulfil it. This is saved on the request; it does not create an order until the supplier PDF is generated.'],
+  ['demoSampleData','Load sample data','Replaces the current browser-local demo with example suppliers, invoices, pricing, stock, sales and one pending request. Export first if you need to preserve your current demo.'],
+  ['demoExportImport','Export / import data','Export downloads a JSON backup. Import restores a backup in this browser; use backups to move data between devices.'],
+  ['demoReset','Reset demo','Clears the local demo state and forms. It cannot be undone unless you have an exported backup.'],
+  ['storeSelect','Active store','Chooses which store the Florist screen displays and which store receives daily entries.'],
+  ['storePriceSearch','Search flower','Filters today’s saved selling prices by flower or item name as you type.'],
+  ['storeStockSearch','Search current stock','Filters the selected store’s stock list by item name.']
+ ]},
+ {group:'Catalogue & suppliers',fields:[
+  ['catalogueName','Item name','The exact name staff select elsewhere. Use clear, consistent names such as Rose - Red or Ribbon - Satin.'],
+  ['catalogueCategory','Item category','Groups items for easier searching, such as Rose, Greenery, Wrapping supplies or Tools.'],
+  ['catalogueType','Item type','Classifies the entry as a flower, non-flower item or one-time purchase.'],
+  ['catalogueUnit','Stock unit','Defines how quantity is counted: per stem, bunch or piece. Stock, pricing, sales and allotment screens use this unit.'],
+  ['supplierNameInput','Supplier name','Adds a supplier to the directory so their name can be linked to receipts and requests.'],
+  ['supplierCategoryInput','Supplier category','Classifies what the supplier provides, such as flowers, wraps, ribbons, dried flowers or essentials.'],
+  ['bunchFlower','Flower variety','Selects the variety whose standard bunch size is being configured.'],
+  ['bunchStems','Units per planned bunch','Converts a bunch-based standard plan into the catalogue unit used for stock requests; not needed when the item itself is counted in bunches.'],
+  ['catalogueCsvFile','Upload CSV file','Loads a CSV into the bulk-import text area. Review it before importing.'],
+  ['catalogueBulkText','Bulk item rows','Pastes comma-separated rows with name, category and optional type. Duplicate names are skipped.'],
+  ['catalogueSearch','Catalogue search','Filters catalogue entries by name, category, type or supplier.'],
+  ['catalogueStatus','Catalogue status','Shows active items, inactive items, or both.']
+ ]},
+ {group:'Inventory · Record stock received',fields:[
+  ['receiptSupplier','Supplier','Links this receipt to an active supplier from the Supplier Directory.'],
+  ['receiptDateTime','Date & time received','The device-local date and time captured for the delivery record; it is not editable.'],
+  ['receiptInvoiceNo','Invoice number / reference','The supplier’s invoice identifier. Together with supplier, it prevents duplicate receipt records.'],
+  ['receiptInvoiceTotal','Total invoice amount','The amount shown on the supplier invoice. Enter delivery charges separately only when they are not already included.'],
+  ['receiptTotalItems','Total number of items','A manual count of item lines on the supplier invoice. The uploaded file is not read or parsed; this number divides delivery costs across invoice line items.'],
+  ['receiptFreight','Freight / transportation','Transport charge allocated across the manually entered invoice item count.'],
+  ['receiptUnloading','Unloading charges','Unloading fee added to freight before the per-item delivery allocation is calculated.'],
+  ['receiptAttachment','Upload supplier invoice','Select the source PDF or image for reference. The local demo saves its filename only; file contents are not uploaded or parsed.'],
+  ['inventoryStore','Inventory store filter','Shows stock balances for all stores or one selected store.'],
+  ['inventorySearch','Inventory item search','Filters the inventory ledger by item name.']
+ ]},
+ {group:'Pricing · One item at a time',fields:[
+  ['priceReceipt','Supplier invoice','Choose the saved receipt that this item belongs to. Supplier, invoice number and allocated delivery cost are filled from it.'],
+  ['priceFlower','Flower / item','Choose an exact item name from the catalogue so inventory, units and prices stay consistent.'],
+  ['priceSupplier','Supplier (auto-filled)','Read-only supplier name from the selected receipt.'],
+  ['priceInvoice','Invoice reference (auto-filled)','Read-only invoice number from the selected receipt.'],
+  ['priceStore','Price applies to','Choose All stores for a shared price or a specific store for a store-only price.'],
+  ['priceBilled','Quantity billed','The item quantity stated on this invoice line, counted in the catalogue unit (stem, bunch or piece).'],
+  ['priceReject','Rejected / damaged quantity','Units from the billed quantity that cannot be sold because they arrived damaged or unusable.'],
+  ['priceCost','Supplier item cost','The total supplier cost for this item line before delivery cost allocation.'],
+  ['priceFreight','Allocated freight / other cost','The invoice’s freight plus unloading allocation per item line. Edit only to correct the allocation.'],
+  ['priceWaste','Unrecovered prior wastage to recover','Optional extra amount to recover from this item’s saleable units. Enter zero when not applicable.'],
+  ['priceExpected','Expected usable quantity','The number of billed catalogue units across which total cost is spread. Leave blank to use billed quantity minus rejected quantity; reduce only when there is a justified expected loss.'],
+  ['allotDate','Allotment date','The business date for allocating today’s priced items to Narsingi, Gachibowli and Kokapet.'],
+  ['allotmentQuantityFields','Store allocation quantities','Enter the number of available item units each store receives. The sum must equal the usable invoice-line quantity, and no store may receive a negative quantity or more than is available.']
+ ]},
+ {group:'Florist · Daily records',fields:[
+  ['movementFlower','Flower / item','Select the existing catalogue item affected by a daily stock movement.'],
+  ['movementType','Movement','Choose sold/used, discarded/wilted, transfer out or transfer in. For transfers, record the matching movement at the destination store too.'],
+  ['movementQty','Quantity','How many catalogue units (stems, bunches or pieces) were sold, used, discarded or transferred. Negative quantities are not allowed.'],
+  ['movementNote','Note','Optional reason, event name or transfer destination for the activity log.'],
+  ['paymentDate','Business date','The date whose closing payment totals are being recorded or edited.'],
+  ['cashAmount','Cash received','Cash counted/received for the selected store and date.'],
+  ['upiAmount','UPI received','UPI payments received for the selected store and date.'],
+  ['cardAmount','Card received','Card payments received for the selected store and date.'],
+  ['otherAmount','Other payments','Other payment types not captured by cash, UPI or card.'],
+  ['paymentNotes','Payment notes','Optional explanation for refunds, discrepancies or unusual totals.'],
+  ['reqStore','Requesting store','The store requesting additional flower stock.'],
+  ['reqFlower','Requested flower / item','Choose an existing catalogue item to request.'],
+  ['reqQty','Requested quantity','The number of catalogue units (stems, bunches or pieces) requested for the selected delivery date.'],
+  ['reqDate','Delivery date','The date the store needs the requested item.'],
+  ['reqNote','Reason / notes','Optional business reason such as weekend demand, a confirmed event or an unusually large order.'],
+  ['ruleFlower','Flower to check','Select the item for the order recommendation / stock-rule check.'],
+  ['ruleStore','Store to check','Select the store whose usage and closing stock should be compared with other stores.']
+ ]}
+];
+function toggleFieldGuide(force){
+ const panel=$('fieldGuidePanel'),button=$('guideBtn');if(!panel)return;
+ const show=typeof force==='boolean'?force:panel.classList.contains('hidden');
+ panel.classList.toggle('hidden',!show);if(button)button.setAttribute('aria-expanded',show?'true':'false');
+ if(show){renderFieldGuide();setTimeout(()=> $('fieldGuideSearch')?.focus(),0);}
+}
+function openGuideDestination(view,anchorId){toggleFieldGuide(false);if($('demoRole')?.value==='florist'&&view!=='florist')$('demoRole').value='manager';setDemoRole($('demoRole')?.value||'manager');setView(view);requestAnimationFrame(()=>{const target=anchorId?$(anchorId):null;if(target)target.scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});});}
+function renderFieldGuide(){
+ const host=$('fieldGuideContent');if(!host)return;const q=String($('fieldGuideSearch')?.value||'').trim().toLocaleLowerCase();let total=0;
+ const groups=FIELD_GUIDE.map(g=>{const fields=g.fields.filter(f=>!q||(f[1]+' '+f[2]+' '+g.group).toLocaleLowerCase().includes(q));if(!fields.length)return '';total+=fields.length;return `<section class="guide-group"><h3>${escapeHtml(g.group)}</h3><div class="guide-field-grid">${fields.map(f=>`<article class="guide-field" id="guide-${f[0]}"><h4>${escapeHtml(f[1])}</h4><p>${escapeHtml(f[2])}</p></article>`).join('')}</div></section>`}).join('');
+ host.innerHTML=groups||'<div class="empty">No fields matched that search. Try a shorter term, such as “price” or “store”.</div>';
+ const count=$('fieldGuideCount');if(count)count.textContent=`${total} field${total===1?'':'s'} shown`;
+}
+const PRICING_ITEM_FIELD_IDS=['priceFlower','priceStore','priceBilled','priceReject','priceCost','priceFreight','priceWaste','priceExpected'];
+function updatePricingActionState(){
+ const r=getSelectedReceipt(),limit=Number(r?.invoiceItemCount)||0,complete=!!r&&countPricedItems(r.id)>=limit,ready=!!r&&!complete;
+ PRICING_ITEM_FIELD_IDS.forEach(id=>{const el=$(id);if(el)el.disabled=!ready;});
+ ['btnCalculatePricing','btnSavePricingHistory'].forEach(id=>{const el=$(id);if(el)el.disabled=!ready;});
+ const next=$('btnLoadNextPricingItem');if(next){next.disabled=!(state.receipts||[]).some(x=>countPricedItems(x.id)<(Number(x.invoiceItemCount)||0));next.textContent=complete?'Load next unpriced item':'Load / clear item';}
+ const help=$('priceEntryAvailability');
+ if(help){help.classList.toggle('warn',!ready);help.textContent=!r?'Choose a saved supplier invoice to begin.':complete?`This invoice is complete (${countPricedItems(r.id)} of ${limit} items priced). Choose another invoice or load the next unpriced item.`:`Ready to price item ${countPricedItems(r.id)+1} of ${limit}. Save each item before moving on.`;}
+}
+function resetPriceLineInputs(){
+ ['priceFlower','priceBilled','priceCost','priceExpected'].forEach(id=>{const el=$(id);if(el)el.value='';});
+ ['priceReject','priceWaste'].forEach(id=>{const el=$(id);if(el)el.value='0';});
+ if($('priceResult'))$('priceResult').innerHTML='';lastPriceCalc=null;
+}
+function handlePricingReceiptChange(){
+ const nextId=$('priceReceipt')?.value||'', previousId=lastPricingReceiptId;
+ const hasDraft=!!($('priceFlower')?.value.trim()||$('priceBilled')?.value||$('priceCost')?.value||$('priceExpected')?.value||Number($('priceWaste')?.value||0)>0);
+ if(previousId&&nextId!==previousId&&hasDraft&&!confirm('Switching invoices clears the unsaved item details in this form. Continue?')){$('priceReceipt').value=previousId;return;}
+ resetPriceLineInputs();selectPricingReceipt();
+}
+function pricingValidationError(msg){if($('priceResult'))$('priceResult').innerHTML=`<div class="notice error" role="alert"><b>Check the item details.</b> ${escapeHtml(msg)}</div>`;toast(msg,'error');return false;}
+
+// Friendly navigation: add plain-language help to key controls and a persistent help button.
+function addFriendlyHelp(){
+ const navTips={manager:'Your daily overview: stock, sales, waste, requests and approvals.',florist:'A simple store view for allocated stock, daily records and flower requests.',inventory:'See stock across stores and review transfers or adjustments.',pricing:'Enter invoice and supplier pricing information.',catalogue:'Manage flower names, item types, units and supplier directory.'};
+ document.querySelectorAll('nav.tabs .tab').forEach(b=>{const k=b.dataset.view;if(navTips[k])b.title=navTips[k];});
+ const buttonTips={
+  'Export data':'Save a backup file of this demo’s data to your device.','Import data':'Restore data from a backup file previously exported from this app.','Reset demo':'Clear this browser’s demo data. Export a backup first if you need it.',
+  'Save bunch size':'Save how many catalogue units are in one planned bunch for this item.','Generate supplier PDF':'Create a supplier-specific order sheet that you can print or save as PDF.',
+  'Add supplier':'Add a supplier to the directory.','Save flower':'Save this flower or item to the catalogue.','Submit request':'Send this flower request to the manager for review.',
+  'Save daily record':'Save the daily quantities and payment details entered here.'
+ };
+ document.querySelectorAll('button').forEach(b=>{const label=(b.innerText||b.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ');if(buttonTips[label]&&!b.title)b.title=buttonTips[label];});
+ document.querySelectorAll('.field').forEach(w=>{const control=w.querySelector('input[id],select[id],textarea[id]'),label=w.querySelector('label');if(control&&label&&!label.htmlFor)label.htmlFor=control.id;});
+ document.querySelectorAll('input,select,textarea').forEach(el=>{if(el.type==='hidden'||el.type==='file')return;let label='';if(el.id){const l=document.querySelector(`label[for="${el.id}"]`);if(l)label=l.innerText.trim();}if(!label){const wrap=el.closest('.field');label=wrap?.querySelector('label')?.innerText.trim()||'';}if(label){const guideItem=FIELD_GUIDE.flatMap(g=>g.fields).find(f=>f[0]===el.id);if(guideItem)el.title=guideItem[2];else if(!el.title)el.title='Enter or choose: '+label.replace(/\s+/g,' ')+'.';}});
+ if(!$('quickHelp')){const b=document.createElement('button');b.id='quickHelp';b.type='button';b.title='Open simple step-by-step help';b.setAttribute('aria-label','Open simple help');b.textContent='?';document.body.appendChild(b);const panel=document.createElement('section');panel.id='quickHelpPanel';panel.className='hidden';panel.setAttribute('aria-live','polite');panel.innerHTML='<button class="secondary help-close" type="button" aria-label="Close help">Close</button><h3>How can we help?</h3><p><b>1. Choose your area.</b> Use the tabs at the top. Each tab has a short help tip when you point to it or focus on it.</p><p><b>2. Florist view.</b> Choose your store, then use <b>Stock & Prices</b>, <b>Daily Records</b>, or <b>Flower Requests</b>.</p><p><b>3. Take it one step at a time.</b> Read the small labels above each box. Required information should be entered before saving.</p><p><b>4. Need to go back?</b> Choose another tab at the top. Your demo changes are saved in this browser.</p><p class="smalltext">This is a demo, not yet shared live inventory. Ask your manager before relying on stock or profit figures.</p>';document.body.appendChild(panel);b.addEventListener('click',()=>panel.classList.toggle('hidden'));panel.querySelector('.help-close').addEventListener('click',()=>panel.classList.add('hidden'));}
+}
+
+setDemoRole($('demoRole')?.value||'manager');setupFloristTabs();renderAll();renderFieldGuide();addFriendlyHelp();if($('intelDate'))$('intelDate').addEventListener('change',renderIntelProfit);if($('intelStore'))$('intelStore').addEventListener('change',renderIntelProfit);if(loadedLocalDemo){const badge=$('localSaveStatus');if(badge){badge.textContent='● Local data loaded';badge.title='Previously saved demo data was loaded from this browser.';badge.style.background='#e6f3e8';badge.style.color='#245b37'}}
+
+
+function setupFloristTabs(){
+ const root=$('view-florist'); if(!root||$('floristSubTabs'))return;
+ const metrics=$('storeMetrics');
+ const tabbar=document.createElement('div');tabbar.id='floristSubTabs';tabbar.className='subtabs';tabbar.setAttribute('role','tablist');tabbar.setAttribute('aria-label','Florist sections');
+ const configs=[
+  {id:'stock',label:'Stock & Prices',match:["today's flower selling prices",'current store stock','stock allocated to this store']},
+  {id:'daily',label:'Daily Records',match:['record daily discard','daily cash and digital payment total','saved daily payment totals']},
+  {id:'requests',label:'Flower Requests',match:['request flowers']}
+ ];
+ const panels={};
+ configs.forEach((c,i)=>{
+  const b=document.createElement('button');b.type='button';b.className='subtab'+(i===0?' active':'');b.setAttribute('role','tab');b.setAttribute('aria-selected',i===0?'true':'false');b.textContent=c.label;b.dataset.panel=c.id;
+  b.addEventListener('click',()=>{Object.keys(panels).forEach(k=>{panels[k].classList.toggle('hidden',k!==c.id);const btn=tabbar.querySelector(`[data-panel="${k}"]`);btn.classList.toggle('active',k===c.id);btn.setAttribute('aria-selected',k===c.id?'true':'false')})});
+  tabbar.appendChild(b);
+  const p=document.createElement('div');p.id='florist-panel-'+c.id;p.className='florist-tab-panel'+(i===0?'':' hidden');p.setAttribute('role','tabpanel');panels[c.id]=p;
+ });
+ const css=document.createElement('style');css.textContent='.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 14px;padding:6px;background:#edf2ec;border-radius:12px}.subtab{flex:1;min-width:120px;border:0;border-radius:8px;padding:13px 16px;background:transparent;color:#52645a;font-weight:750;cursor:pointer}.subtab.active{background:#fff;color:#234d3b;box-shadow:0 1px 4px #203b2c18}.subtab:focus-visible{outline:3px solid #8bb69a;outline-offset:2}.florist-tab-panel{display:flex;flex-direction:column;gap:14px}.florist-tab-panel>.section{margin:0}@media(max-width:560px){.subtab{padding:11px 8px;font-size:13px}}';
+ document.head.appendChild(css);
+ if(metrics)metrics.insertAdjacentElement('afterend',tabbar);else root.insertBefore(tabbar,root.firstChild);
+ Object.values(panels).forEach(p=>tabbar.insertAdjacentElement('afterend',p));
+ const children=[...root.children];
+ children.forEach(el=>{
+  if(el===tabbar||Object.values(panels).includes(el)||el===metrics||el.classList.contains('pagehead'))return;
+  if(!el.classList.contains('section'))return;
+  const h=(el.querySelector('h3')?.textContent||'').trim().toLowerCase();
+  let target='stock';
+  if(h.includes('record daily discard')||h.includes('record daily stock movement')||h.includes('daily cash and digital payment total')||h.includes('saved daily payment totals'))target='daily';
+  if(h.includes('request flowers'))target='requests';
+  // Keep other operational sections visible under the most relevant tab.
+  if(h.includes('ordering recommendation'))target='requests';
+  panels[target].appendChild(el);
+ });
+}
+
+function printSupplierRequests(){
+ const supplier=($('supplierPdfSelect')?.value||'').trim();
+ if(!supplier){toast('Choose a supplier. Assign a supplier to requests first.','error');return;}
+ const requests=state.requests.filter(r=>(r.supplier||'').trim()===supplier&&r.status!=='rejected').slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.store||'').localeCompare(String(b.store||'')));
+ if(!requests.length){toast('No requests assigned to this supplier.','error');return;}
+ const billToStore=store=>({'Narsingi':'Financial Dist','Financial District':'Financial Dist','Financial Dist':'Financial Dist','Gachibowli':'Gachibowli','Kokapet':'Kokapet'}[String(store||'').trim()]||String(store||'').trim());
+ const nextDay=placed=>{const base=/^\d{4}-\d{2}-\d{2}$/.test(String(placed||''))?new Date(String(placed)+'T12:00:00'):new Date();if(Number.isNaN(base.getTime()))return '';base.setDate(base.getDate()+1);return base.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});};
+ const requestedTotals=new Map();requests.forEach(r=>{const unit=getFlowerById(r.flowerId)?.unit||'stem';requestedTotals.set(unit,(requestedTotals.get(unit)||0)+(Number(r.qty)||0));});
+ const requestedSummary=[...requestedTotals.entries()].map(([unit,qty])=>`${qty.toLocaleString('en-IN')} ${unitPlural(unit)}`).join(' · ')||'0 units';
+ const rows=requests.map((r,i)=>{const placed=r.created||today(),unit=getFlowerById(r.flowerId)?.unit||'stem';return `<tr><td class="num">${String(i+1).padStart(2,'0')}</td><td><strong>${escapeHtml(flowerName(r.flowerId))}</strong></td><td>${escapeHtml(billToStore(r.store))}</td><td class="qty">${Number(r.qty)||0}<small> ${escapeHtml(quantityUnit(unit,Number(r.qty)||0))}</small></td><td>${escapeHtml(nextDay(placed))}</td><td><span class="status ${r.status==='approved'?'approved':r.status==='rejected'?'rejected':'pending'}">${escapeHtml(r.status||'pending')}</span></td></tr>`}).join('');
+ const w=window.open('','_blank','width=1000,height=800');if(!w){toast('Allow pop-ups to generate the supplier PDF.','error');return;}
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>BrightDay Florals — ${escapeHtml(supplier)} Order</title><style>
+ :root{--green:#234d3b;--sage:#e8efe8;--ink:#26332c;--muted:#69766e;--line:#dce4dd;--cream:#fbfaf6}*{box-sizing:border-box}body{margin:0;background:var(--cream);font:13px Arial,sans-serif;color:var(--ink)}.sheet{max-width:1050px;margin:0 auto;padding:34px}.brand{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--green);padding-bottom:18px}.logo{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--green);font-weight:bold}.tag{color:var(--muted);font-size:11px}.hero{padding:28px 0 20px}.eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#728577;font-weight:bold}.hero h1{font:normal 34px Georgia,serif;margin:8px 0;color:var(--green)}.hero p{margin:0;color:var(--muted)}.summary{display:flex;gap:12px;margin:18px 0 24px}.pill{background:#edf2ec;border-radius:10px;padding:12px 16px;flex:1}.pill span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}.pill strong{display:block;font-size:17px;margin-top:5px;color:var(--green)}table{width:100%;border-collapse:collapse;background:white;border-radius:10px;overflow:hidden}th{background:var(--green);color:white;text-align:left;font-size:10px;letter-spacing:.8px;text-transform:uppercase;padding:13px 12px}td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}tbody tr:nth-child(even){background:#f7f9f6}.num{color:#89968d;width:40px}.qty{font-weight:bold;font-size:15px;white-space:nowrap}.qty small{font-weight:normal;font-size:10px;color:var(--muted)}.status{display:inline-block;border-radius:20px;padding:5px 9px;font-size:10px;text-transform:capitalize;background:#f3f0e7;color:#85652d}.approved{background:#e4f3e8;color:#22663b}.rejected{background:#fae8e6;color:#a52d26}.footer{margin-top:30px;border-top:1px solid var(--line);padding-top:14px;display:flex;justify-content:space-between;color:var(--muted);font-size:10px}.actions{text-align:center;margin:20px}.actions button{border:0;border-radius:8px;background:var(--green);color:white;padding:12px 20px;font-weight:bold;cursor:pointer}@page{size:A4 portrait;margin:10mm}@media print{body{background:white}.sheet{padding:0}.actions{display:none}.pill{print-color-adjust:exact;-webkit-print-color-adjust:exact}th{print-color-adjust:exact;-webkit-print-color-adjust:exact}tbody tr:nth-child(even){print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+ </style>
+<style id="brightday-mongo-styles">
+.mongo-gate{position:fixed;inset:0;z-index:99999;background:rgba(20,34,26,.68);backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;overflow:auto}
+.mongo-gate[hidden],.mongo-workspace-bar[hidden],.mongo-modal[hidden]{display:none!important}
+.mongo-gate-card{width:min(560px,100%);background:#fffdf8;border:1px solid #e2e9df;border-radius:24px;box-shadow:0 28px 90px #10281e42;padding:clamp(22px,5vw,34px);color:#25382c}
+.mongo-gate-card .mongo-eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#6f8975;font-weight:800}
+.mongo-gate-card h2{font:normal clamp(25px,4vw,34px)/1.16 Georgia,serif;color:#244d38;margin:9px 0 10px}
+.mongo-gate-card p{line-height:1.55;color:#617064;font-size:14px}
+.mongo-gate-card label{display:block;font-size:12px;font-weight:750;margin:13px 0 6px;color:#354b3c}
+.mongo-gate-card input,.mongo-modal input,.mongo-modal select{width:100%;padding:12px 13px;border:1px solid #d7e1d7;border-radius:10px;font:inherit;background:#fff;color:#27372c;box-sizing:border-box}
+.mongo-gate-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.mongo-gate-actions button{flex:1;min-width:150px}
+.mongo-primary{background:#28563e!important;color:white!important;border:1px solid #28563e!important}.mongo-secondary{background:#fff!important;color:#2d563f!important;border:1px solid #d4dfd4!important}
+.mongo-status-msg{padding:11px 13px;border-radius:11px;background:#edf4ec;border:1px solid #dce9dc;color:#355843;font-size:13px;margin:13px 0}
+.mongo-status-msg.error{background:#fff0ee;border-color:#f2d0ca;color:#953f32}.mongo-status-msg.warn{background:#fff6e1;border-color:#f0dfae;color:#7e6124}
+.mongo-workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px clamp(16px,4vw,44px);padding:10px 13px;border:1px solid #dce7dc;border-radius:13px;background:#f5f8f2;color:#304e3a;font-size:12px}
+.mongo-workspace-bar .mongo-actions{display:flex;gap:8px;flex-wrap:wrap}.mongo-workspace-bar button{font-size:12px!important;padding:7px 10px!important}
+body.mongo-connected #demoRoleWrap,body.mongo-connected #sampleBtn,body.mongo-connected #resetBtn{display:none!important}
+body.mongo-connected #localModeNotice{display:none!important}
+body.mongo-connected.role-florist #exportBtn,body.mongo-connected.role-florist .filelabel{display:none!important}
+body.mongo-connected .topright{align-items:center}
+.mongo-modal{position:fixed;inset:0;z-index:100000;background:rgba(20,34,26,.58);display:grid;place-items:center;padding:18px;overflow:auto}
+.mongo-modal-card{width:min(780px,100%);max-height:90vh;overflow:auto;background:#fffdf8;border-radius:20px;padding:24px;border:1px solid #e2e9df;box-shadow:0 20px 70px #10281e40}
+.mongo-modal-head{display:flex;align-items:start;justify-content:space-between;gap:14px}.mongo-modal h2{font:normal 28px Georgia,serif;color:#244d38;margin:0 0 8px}.mongo-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mongo-users-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}.mongo-users-table th,.mongo-users-table td{padding:10px;border-bottom:1px solid #e2e9df;text-align:left}.mongo-users-table th{font-size:11px;text-transform:uppercase;color:#617064}
+.mongo-readonly-note{font-size:12px;color:#6c7d70;line-height:1.5}
+@media(max-width:560px){.mongo-form-grid{grid-template-columns:1fr}.mongo-workspace-bar{align-items:flex-start}.mongo-workspace-bar .mongo-actions{width:100%}.mongo-workspace-bar .mongo-actions button{flex:1}}
+</style>
+
+</head><body><main class="sheet"><header class="brand"><div><div class="logo">BrightDay Florals</div><div class="tag">Thoughtfully sourced · Beautifully arranged</div></div><div class="tag">SUPPLIER ORDER SHEET</div></header><section class="hero"><div class="eyebrow">Purchase coordination</div><h1>${escapeHtml(supplier)}</h1><p>Flower request summary · Please confirm availability and quantities. Delivery is required the day after the order is placed.</p></section><section class="summary"><div class="pill"><span>Order lines</span><strong>${requests.length}</strong></div><div class="pill"><span>Total requested quantity</span><strong>${escapeHtml(requestedSummary)}</strong></div><div class="pill"><span>Generated on</span><strong>${new Date().toLocaleDateString('en-IN')}</strong></div></section><table><thead><tr><th>#</th><th>Flower / item</th><th>Bill to</th><th>Quantity</th><th>Need by (next day)</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table><footer class="footer"><span>BrightDay Florals · Supplier coordination copy</span><span>Generated ${new Date().toLocaleString('en-IN')}</span></footer><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div></main><script>window.onload=()=>setTimeout(()=>window.print(),250);<\/script></body></html>`);w.document.close();
+}
+
+</script>
+<script src="/connector.js" defer></script>
+</body>
+</html>

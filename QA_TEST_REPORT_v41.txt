@@ -1,0 +1,72 @@
+BRIGHTDAY FLORALS — QA REGRESSION SUMMARY
+
+PASS | Initial load has manager view and no JS errors
+PASS | Field guide search returns freight field guidance
+PASS | Sample loader includes 2 suppliers, 2 invoices and a pending request | (2, 2, 1)
+PASS | Sample leaves one item to price on invoice INV-1042
+PASS | Allotment warns and blocks while an invoice has unpriced line items
+PASS | Local-save failure rolls back catalogue entry
+PASS | Navigation tab inventory
+PASS | Navigation tab pricing
+PASS | Navigation tab catalogue
+PASS | Navigation tab manager
+PASS | Invoice selection auto-fills supplier, invoice and freight
+PASS | 40/50/60 margin calculation yields expected values
+PASS | Invalid recalculation clears stale valid result
+PASS | Invalid pricing cannot save old calculation
+PASS | Pricing rejects item not in catalogue
+PASS | Expected quantity cannot exceed billed less rejected
+PASS | Valid price saves once and refreshes pricing history
+PASS | Fully priced invoice disables calculate and save
+PASS | Catalogue item persists with piece unit
+PASS | Catalogue displays piece unit clearly
+PASS | Catalogue prevents unit changes after transactions exist
+PASS | Duplicate catalogue names are rejected
+PASS | Zero invoice total is rejected
+PASS | Freight preview sums delivery cost and divides by manual count
+PASS | Receipt header saves manual count and filename without parsing item lines
+PASS | Duplicate supplier+invoice is blocked
+PASS | Second receipt autoloads exact supplier and line freight
+PASS | Piece-wise calculation labels and margins correct | Ready to save Ribbon - Satin · Invoice AUDIT-02 · Supplier Hyderabad Flower Market. Usable pieces at receipt: 50 of 50. Pricing cost is allocated across 50 expected sellable pieces.
+40% gross margin
+₹
+PASS | Piece-wise pricing history saves with store-specific scope
+PASS | Receipt queue shows second item remains
+PASS | Second item saves and invoice queue completes
+PASS | Daily allotment displays all saved prices | 6
+PASS | Incomplete allocation rejected before stock updates
+PASS | Store-specific item limits allotment to its priced store | Narsingi
+PASS | Store-specific item limits allotment to its priced store | Narsingi
+PASS | Complete allotment saves and records date | 570 / 570 stems · 50 / 50 pieces
+PASS | Store-specific price allocates all units only to Narsingi | {'Narsingi': 50, 'Gachibowli': 0, 'Kokapet': 0}
+PASS | Re-saving same allotment does not double count stock | ({'Narsingi': 50, 'Gachibowli': 0, 'Kokapet': 0}, {'Narsingi': 50, 'Gachibowli': 0, 'Kokapet': 0})
+PASS | Florist role shows store view and tabs
+PASS | Florist search filters prices case-insensitively
+PASS | Florist search handles no results
+PASS | Florist Daily Records tab displays payments and movement form
+PASS | Payment preview sums all methods to ₹335
+PASS | Daily payments save and update revenue total
+PASS | Resaving same store/date payment updates one row
+PASS | Excess sold quantity rejected without movement
+PASS | Valid stock movement records in activity history
+PASS | Rejected movement on unstocked item creates no phantom stock row
+PASS | Bunch-counted request guidance uses bunch quantity not stem conversion
+PASS | Above-allocation request saved and flagged for manager | {'id': 'jcqv7fwn', 'store': 'Gachibowli', 'flowerId': '1x0vkzb5', 'qty': 999, 'date': '2026-10-15', 'note': 'QA over allocation', 'status': 'pending', 'created': '2026-10-15', 'planType': 'weekday', 'plannedBunches': 3, 'plannedUnits': 3, 'bunchSize': None, 'combinedStockAtRequest': 0, 'overAllocation': True, 'allocationReason': None, 'managerJustification': None}
+PASS | Supplier assignment saved to request
+PASS | Manager approval changes request state
+PASS | Supplier-specific PDF/print sheet opens and names supplier | BrightDay Florals — Bloom Wholesale Co. Order
+PASS | Export data action gives success status
+PASS | Pre-import mutation applied
+PASS | JSON backup import restores previous data
+PASS | Invalid backup is rejected without corrupting saved data
+PASS | Mobile layout has no horizontal page overflow | {'scroll': 390, 'client': 390}
+PASS | Mobile field guide has no horizontal page overflow | {'scroll': 390, 'client': 390}
+PASS | Reset clears business records but restores catalogue seeds
+PASS | No JavaScript exceptions during regression run
+PASS | No browser console errors during regression run
+
+Result: 62/62 checks passed.
+JavaScript exceptions: 0
+Browser console errors: 0
+
+Test notes: Ran in a headless Chromium browser harness with an in-memory localStorage-compatible shim because this environment blocks direct file navigation. It exercises DOM behavior and local state logic but does not verify persistent writes in an end user's actual browser or live Supabase.
