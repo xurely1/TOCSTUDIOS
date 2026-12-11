@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateLandedPurchase, calculateCpqQuote } from '../lib/commerce-domain.js';
+test('allocates transport equally per invoice line and reconciles rounding',()=>{const x=calculateLandedPurchase({inboundTransport:100,lines:[{name:'Rose',quantity:10,unit:'bunch',unitRate:20,usableUnits:90},{name:'Lily',quantity:5,unit:'bunch',unitRate:40,usableUnits:45},{name:'Carnation',quantity:4,unit:'bunch',unitRate:30,usableUnits:36}]});assert.equal(x.allocatedTransport,100);assert.equal(x.lines.reduce((s,l)=>s+l.allocatedTransport,0),100);assert.equal(x.lines[0].costPerUsableUnit,2.5556);assert.equal(x.lines[0].discardQty,10);});
+test('rejects usable quantity greater than purchased quantity',()=>assert.throws(()=>calculateLandedPurchase({lines:[{name:'Rose',quantity:2,unitRate:10,usableUnits:3}]}),{code:'INVALID_PURCHASE_LINE'}));
+test('calculates CPQ price using target gross margin',()=>{const q=calculateCpqQuote({components:[{name:'Pink rose',quantity:20,unit:'stem',unitCost:10},{name:'Wrapping',quantity:1,unit:'piece',unitCost:80}],labour:50,otherCosts:20,delivery:60,targetMargin:.5});assert.equal(q.productCost,350);assert.equal(q.recommendedProductPrice,700);assert.equal(q.quoteTotal,760);assert.equal(q.grossProfit,350);});
+test('rejects invalid gross margin',()=>assert.throws(()=>calculateCpqQuote({components:[{name:'Rose',quantity:1,unitCost:10}],targetMargin:1}),{code:'INVALID_MARGIN'}));
