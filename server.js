@@ -18,6 +18,7 @@ const DB_NAME = process.env.MONGODB_DB?.trim() || 'brightday_florals';
 const COOKIE_NAME = 'brightday_session';
 const SESSION_MS = 8 * 60 * 60 * 1000;
 import { STORES, MAP, ARRAY_KEYS, FLOIST_WRITABLE, HttpError, clone, emailKey, isEmail, stableStringify, deepEqual, emptyState, normalizeState, filterStateForUser, validateFloristChanges } from './lib/state-rules.js';
+import { registerOrderRoutes } from './lib/order-domain.js';
 const MONGO_CONFIGURED = Boolean(process.env.MONGODB_URI?.trim());
 const JWT_CONFIGURED = Boolean(process.env.JWT_SECRET && process.env.JWT_SECRET.length >= 32);
 
@@ -329,6 +330,8 @@ app.get('/api/audit', requireUser, requireManager, async (req, res, next) => {
     res.json({ logs: logs.map(({ _id, ...rest }) => rest) });
   } catch (error) { next(error); }
 });
+
+registerOrderRoutes(app, { getDb: () => db, requireUser, requireManager, audit, stores: STORES });
 
 app.get('/api/health', async (_req, res) => {
   if (MONGO_CONFIGURED && !db) await connectMongo();
