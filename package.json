@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check:syntax": "node --check server.js && node --check lib/state-rules.js && node --check public/connector.js && node --check scripts/check-db.js && node --check scripts/create-jwt-secret.js && node scripts/check-syntax.js",
+    "check:syntax": "node --check server.js && node --check lib/commerce-domain.js && node --check lib/state-rules.js && node --check public/connector.js && node --check scripts/check-db.js && node --check scripts/create-jwt-secret.js && node scripts/check-syntax.js",
     "test:rules": "node --test tests/*.test.js",
     "check:db": "node scripts/check-db.js",
     "secret": "node scripts/create-jwt-secret.js"
