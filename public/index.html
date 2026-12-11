@@ -207,6 +207,7 @@ button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}bu
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-inventory" data-view="inventory">Inventory</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-pricing" data-view="pricing">Pricing</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-catalogue" data-view="catalogue">Flower catalogue</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-orders" data-view="orders">Order Desk</button>
 </nav>
 <main>
 <div id="toast" class="notice hidden"></div>
@@ -384,6 +385,21 @@ button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}bu
   <div class="section card"><div class="sectionhead"><h3>All catalogue items</h3><div class="searchrow"><input id="catalogueSearch" placeholder="Search by item or category…" oninput="renderCatalogue()"><select id="catalogueStatus" onchange="renderCatalogue()" style="width:auto"><option value="active">Active only</option><option value="all">All</option><option value="inactive">Inactive only</option></select></div></div><div id="catalogueTable"></div></div>
 </section>
 <datalist id="flowerOptions"></datalist>
+<section id="view-orders" class="view hidden">
+ <div class="pagehead"><div><h2>Order Desk</h2><p>Review customer orders separately from inventory. Approval does not send a WhatsApp message.</p></div><button class="secondary" type="button" onclick="loadOrders()">Refresh orders</button></div>
+ <div class="section card"><div class="sectionhead"><h3>Order inbox</h3><span class="badge" id="orderDeskCount">Not loaded</span></div><div id="orderDeskMessage" class="notice" role="status">Refresh to load orders.</div><div id="orderDeskList"></div></div>
+ <div class="section card"><h3>Create manual test order</h3><form id="manualOrderForm" class="grid two" onsubmit="submitManualOrder(event)">
+ <div class="field"><label for="orderCustomerName">Customer name</label><input id="orderCustomerName" required maxlength="120"></div>
+ <div class="field"><label for="orderCustomerPhone">Phone</label><input id="orderCustomerPhone" required maxlength="30"></div>
+ <div class="field"><label for="orderStore">Store</label><select id="orderStore"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div>
+ <div class="field"><label for="orderItemName">Item</label><input id="orderItemName" required maxlength="160"></div>
+ <div class="field"><label for="orderQuantity">Quantity</label><input id="orderQuantity" type="number" min="1" value="1" required></div>
+ <div class="field"><label for="orderUnitPrice">Unit price (₹)</label><input id="orderUnitPrice" type="number" min="0" step="0.01" value="0" required></div>
+ <div class="field"><label for="orderAdvance">Advance (₹)</label><input id="orderAdvance" type="number" min="0" step="0.01" value="0"></div>
+ <div class="field"><label for="orderDeliveryAddress">Delivery address</label><input id="orderDeliveryAddress" maxlength="1000"></div>
+ <div class="field"><button class="primary" type="submit">Create for review</button></div></form></div>
+ </section>
+
 </main>
 <div class="footer">BrightDay Florals · Product demo v41 · Data saved locally in this browser · Not connected to production systems</div>
 <script>
@@ -520,6 +536,15 @@ function setDemoRole(role){document.body.classList.toggle("role-florist",role===
   ? 'Prototype mode: Florist view is a demo role switch, not a secure login. Data is stored in this browser only and does not sync across stores.'
   : 'Prototype mode: changes are stored in this browser only. Export backups regularly; do not use this version as the sole record for live stock or financial decisions.';
 }
+async function loadOrders(){
+ const host=$('orderDeskList'),msg=$('orderDeskMessage'),count=$('orderDeskCount');if(!host||!msg)return;msg.textContent='Loading…';host.innerHTML='';
+ try{const r=await fetch('/api/orders',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Unable to load orders');const rows=d.orders||[];count.textContent=rows.length+' orders';msg.textContent=rows.length?'Order records are separate from inventory.':'No orders yet.';
+ host.innerHTML=rows.length?'<div class="tablewrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Store</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>'+rows.map(o=>'<tr><td>'+escapeHtml(o.orderId)+'</td><td>'+escapeHtml(o.customer?.name||'')+'<div class="tiny">'+escapeHtml(o.customer?.phone||'')+'</div></td><td>'+escapeHtml(o.store)+'</td><td>₹'+Number(o.amounts?.total||0).toFixed(2)+'</td><td>'+escapeHtml(o.status)+'</td><td>'+(o.status==='needs_review'?'<button class="secondary small" onclick="approveOrder(\''+escapeHtml(o.orderId)+'\')">Approve</button>':'')+'</td></tr>').join('')+'</tbody></table></div>':'';
+ }catch(e){msg.textContent=e.message;count.textContent='Unavailable';}
+}
+async function approveOrder(id){if(!confirm('Approve '+id+'? No WhatsApp message will be sent.'))return;try{const r=await fetch('/api/orders/'+encodeURIComponent(id)+'/approve',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Approval failed');toast('Order approved. Publishing is not enabled.');loadOrders();}catch(e){toast(e.message,'error');}}
+async function submitManualOrder(event){event.preventDefault();const body={source:'manual',store:$('orderStore').value,customer:{name:$('orderCustomerName').value,phone:$('orderCustomerPhone').value},delivery:{address:$('orderDeliveryAddress').value},items:[{name:$('orderItemName').value,quantity:Number($('orderQuantity').value),unit:'unit',unitPrice:Number($('orderUnitPrice').value)}],amounts:{advance:Number($('orderAdvance').value||0)}};
+ try{const r=await fetch('/api/orders',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Create failed');$('manualOrderForm').reset();toast('Order '+d.order.orderId+' created for review');loadOrders();}catch(e){toast(e.message,'error');}}
 function setView(name){
  const role=$('demoRole')?.value||'manager';
  if(name==='florist'&&role!=='florist')name='manager';
