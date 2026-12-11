@@ -208,6 +208,7 @@ button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}bu
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-pricing" data-view="pricing">Pricing</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-catalogue" data-view="catalogue">Flower catalogue</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-orders" data-view="orders">Order Desk</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-commerce" data-view="commerce">Procurement &amp; CPQ</button>
 </nav>
 <main>
 <div id="toast" class="notice hidden"></div>
@@ -385,6 +386,52 @@ button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}bu
   <div class="section card"><div class="sectionhead"><h3>All catalogue items</h3><div class="searchrow"><input id="catalogueSearch" placeholder="Search by item or category…" oninput="renderCatalogue()"><select id="catalogueStatus" onchange="renderCatalogue()" style="width:auto"><option value="active">Active only</option><option value="all">All</option><option value="inactive">Inactive only</option></select></div></div><div id="catalogueTable"></div></div>
 </section>
 <datalist id="flowerOptions"></datalist>
+<section id="view-commerce" class="view hidden">
+ <div class="pagehead"><div><h2>Procurement &amp; Product Costing</h2><p>Capture supplier invoices, calculate landed cost per usable stem and prepare customer quotations.</p></div><button class="secondary" type="button" onclick="loadCommerce()">Refresh data</button></div>
+ <div class="grid two section">
+  <div class="card"><h3>New supplier purchase</h3><p class="smalltext muted">Inbound transport is divided equally across invoice lines. Receipt verification does not update stock automatically.</p>
+   <form id="purchaseForm" class="grid two" onsubmit="submitPurchase(event)">
+    <div class="field"><label>Supplier</label><input id="purchaseSupplier" required maxlength="160"></div>
+    <div class="field"><label>Invoice number</label><input id="purchaseInvoice" required maxlength="100"></div>
+    <div class="field"><label>Invoice date</label><input id="purchaseDate" type="date" required></div>
+    <div class="field"><label>Receiving store</label><select id="purchaseStore"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div>
+    <div class="field"><label>Inbound transport total (₹)</label><input id="purchaseTransport" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><label>Invoice source</label><select id="purchaseSource"><option value="manual">Manual</option><option value="whatsapp">WhatsApp (manual capture)</option><option value="email">Email (manual capture)</option></select></div>
+    <div class="field"><label>Flower / material</label><input id="purchaseLineName" required maxlength="160"></div>
+    <div class="field"><label>Purchased quantity (bunches / units)</label><input id="purchaseQty" type="number" min="0.0001" step="0.0001" required></div>
+    <div class="field"><label>Purchase rate per unit (₹)</label><input id="purchaseRate" type="number" min="0" step="0.01" required></div>
+    <div class="field"><label>Usable quantity (stems / units)</label><input id="purchaseUsable" type="number" min="0.0001" step="0.0001" required></div>
+    <div class="field"><label>Unit</label><input id="purchaseUnit" value="bunch" maxlength="30"></div>
+    <div class="field"><label>Notes</label><input id="purchaseNotes" maxlength="1000"></div>
+    <div class="field"><button type="submit">Save purchase record</button></div>
+   </form><div id="purchasePreview" class="notice hidden" role="status"></div>
+  </div>
+  <div class="card"><h3>CPQ quotation calculator</h3><p class="smalltext muted">Cost-based estimate. Enter recipe/component quantities and current unit costs.</p>
+   <form id="cpqForm" class="grid two" onsubmit="previewCpq(event)">
+    <div class="field"><label>Customer name</label><input id="cpqCustomer" maxlength="120"></div>
+    <div class="field"><label>Customer phone</label><input id="cpqPhone" maxlength="30"></div>
+    <div class="field"><label>Bouquet / product name</label><input id="cpqProduct" required maxlength="160"></div>
+    <div class="field"><label>Quantity</label><input id="cpqQty" type="number" min="1" value="1" required></div>
+    <div class="field"><label>Component unit cost (₹)</label><input id="cpqUnitCost" type="number" min="0" step="0.01" value="0" required></div>
+    <div class="field"><label>Components per product</label><input id="cpqComponentQty" type="number" min="0.0001" step="0.0001" value="1" required></div>
+    <div class="field"><label>Labour (₹)</label><input id="cpqLabour" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><label>Other costs (₹)</label><input id="cpqOther" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><label>Delivery (₹)</label><input id="cpqDelivery" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><label>Target gross margin (%)</label><input id="cpqMargin" type="number" min="0" max="94" step="1" value="50"></div>
+    <div class="field"><label>Discount (₹)</label><input id="cpqDiscount" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><button type="submit">Calculate quotation</button></div>
+    <div class="field"><button class="secondary" type="button" onclick="saveCpqQuote()">Save draft quote</button></div>
+   </form><div id="cpqResult" class="notice hidden" role="status">Enter product details and calculate.</div>
+  </div>
+ </div>
+ <div class="section card"><div class="sectionhead"><h3>Supplier purchase register</h3><span class="badge" id="purchaseCount">Not loaded</span></div><div id="purchaseList" class="empty">Refresh to load purchase records.</div></div>
+ <div class="section card"><div class="sectionhead"><h3>Saved quotations</h3><span class="badge" id="quoteCount">Not loaded</span></div><div id="quoteList" class="empty">Refresh to load quotations.</div></div>
+ <div class="section card"><h3>Record wastage</h3><form id="wasteForm" class="grid four" onsubmit="submitWastage(event)">
+  <div class="field"><label>Product / flower</label><input id="wasteProduct" required></div><div class="field"><label>Quantity</label><input id="wasteQty" type="number" min="0.0001" step="0.0001" required></div>
+  <div class="field"><label>Unit</label><input id="wasteUnit" value="stem"></div><div class="field"><label>Stage</label><select id="wasteStage"><option value="arrival">Arrival / central receiving</option><option value="store">At store</option></select></div>
+  <div class="field"><label>Store</label><select id="wasteStore"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div><div class="field"><label>Reason</label><input id="wasteReason" required></div><div class="field"><button type="submit">Record wastage</button></div>
+ </form><div id="wasteList" class="section"></div></div>
+ </section>
 <section id="view-orders" class="view hidden">
  <div class="pagehead"><div><h2>Order Desk</h2><p>Review customer orders separately from inventory. Approval does not send a WhatsApp message.</p></div><button class="secondary" type="button" onclick="loadOrders()">Refresh orders</button></div>
  <div class="section card"><div class="sectionhead"><h3>Order inbox</h3><span class="badge" id="orderDeskCount">Not loaded</span></div><div id="orderDeskMessage" class="notice" role="status">Refresh to load orders.</div><div id="orderDeskList"></div></div>
@@ -545,6 +592,28 @@ async function loadOrders(){
 async function approveOrder(id){if(!confirm('Approve '+id+'? No WhatsApp message will be sent.'))return;try{const r=await fetch('/api/orders/'+encodeURIComponent(id)+'/approve',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Approval failed');toast('Order approved. Publishing is not enabled.');loadOrders();}catch(e){toast(e.message,'error');}}
 async function submitManualOrder(event){event.preventDefault();const body={source:'manual',store:$('orderStore').value,customer:{name:$('orderCustomerName').value,phone:$('orderCustomerPhone').value},delivery:{address:$('orderDeliveryAddress').value},items:[{name:$('orderItemName').value,quantity:Number($('orderQuantity').value),unit:'unit',unitPrice:Number($('orderUnitPrice').value)}],amounts:{advance:Number($('orderAdvance').value||0)}};
  try{const r=await fetch('/api/orders',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Create failed');$('manualOrderForm').reset();toast('Order '+d.order.orderId+' created for review');loadOrders();}catch(e){toast(e.message,'error');}}
+
+let lastCpqPayload=null,lastCpqResult=null;
+function commerceMoney(v){return '₹'+Number(v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+async function commerceRequest(path,options={}){const r=await fetch(path,{credentials:'same-origin',cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Request failed');return d}
+async function loadCommerce(){
+ const pl=$('purchaseList'),ql=$('quoteList'),wl=$('wasteList');if(!pl)return;
+ try{const [p,q,w]=await Promise.all([commerceRequest('/api/commerce/purchases'),commerceRequest('/api/commerce/quotes'),commerceRequest('/api/commerce/wastage')]);
+ $('purchaseCount').textContent=(p.purchases||[]).length+' records';pl.innerHTML=(p.purchases||[]).length?tableOrEmpty(['Invoice','Supplier','Date','Landed cost','Status'],p.purchases.map(x=>'<tr><td>'+escapeHtml(x.invoiceNo)+'</td><td>'+escapeHtml(x.supplierName)+'</td><td>'+escapeHtml(x.invoiceDate)+'</td><td>'+commerceMoney(x.costing?.landedTotal)+'</td><td>'+escapeHtml(x.status)+'</td></tr>')):'<div class="empty">No supplier purchases recorded.</div>';
+ $('quoteCount').textContent=(q.quotes||[]).length+' drafts';ql.innerHTML=(q.quotes||[]).length?tableOrEmpty(['Quote','Customer','Created','Total','Status'],q.quotes.map(x=>'<tr><td>'+escapeHtml(x.quoteId)+'</td><td>'+escapeHtml(x.customer?.name||'')+'</td><td>'+escapeHtml((x.createdAt||'').slice(0,10))+'</td><td>'+commerceMoney(x.quote?.quoteTotal)+'</td><td>'+escapeHtml(x.status)+'</td></tr>')):'<div class="empty">No quotations saved.</div>';
+ wl.innerHTML=(w.wastage||[]).length?tableOrEmpty(['Product','Qty','Stage','Store','Reason'],w.wastage.map(x=>'<tr><td>'+escapeHtml(x.productName)+'</td><td>'+escapeHtml(x.quantity+' '+x.unit)+'</td><td>'+escapeHtml(x.stage)+'</td><td>'+escapeHtml(x.store)+'</td><td>'+escapeHtml(x.reason)+'</td></tr>')):'<div class="empty">No wastage records yet.</div>';
+ }catch(e){pl.innerHTML='<div class="notice warn">'+escapeHtml(e.message)+'</div>';}
+}
+async function submitPurchase(e){e.preventDefault();const body={supplierName:$('purchaseSupplier').value,invoiceNo:$('purchaseInvoice').value,invoiceDate:$('purchaseDate').value,receivingStore:$('purchaseStore').value,inboundTransport:Number($('purchaseTransport').value||0),source:$('purchaseSource').value,notes:$('purchaseNotes').value,lines:[{name:$('purchaseLineName').value,quantity:Number($('purchaseQty').value),unit:$('purchaseUnit').value,unitRate:Number($('purchaseRate').value),usableUnits:Number($('purchaseUsable').value)}]};
+ try{const preview=await commerceRequest('/api/commerce/purchases/preview',{method:'POST',body:JSON.stringify(body)});$('purchasePreview').classList.remove('hidden');$('purchasePreview').textContent='Landed total '+commerceMoney(preview.landedTotal)+' · Cost per usable unit '+commerceMoney(preview.lines[0].costPerUsableUnit)+' · Discard '+preview.lines[0].discardQty+' '+preview.lines[0].unit;
+ if(!confirm('Save this purchase record? It will be pending receipt verification and will not update stock automatically.'))return;
+ await commerceRequest('/api/commerce/purchases',{method:'POST',body:JSON.stringify(body)});$('purchaseForm').reset();toast('Purchase saved for receipt verification');loadCommerce();
+ }catch(err){toast(err.message,'error');}}
+function cpqPayload(){const name=$('cpqProduct').value,quantity=Number($('cpqQty').value),unitCost=Number($('cpqUnitCost').value),componentQty=Number($('cpqComponentQty').value);return {customer:{name:$('cpqCustomer').value,phone:$('cpqPhone').value},components:[{name,quantity:quantity*componentQty,unit:'unit',unitCost}],labour:Number($('cpqLabour').value||0)*quantity,otherCosts:Number($('cpqOther').value||0)*quantity,delivery:Number($('cpqDelivery').value||0),targetMargin:Number($('cpqMargin').value||0)/100,discount:Number($('cpqDiscount').value||0)}}
+async function previewCpq(e){e.preventDefault();try{lastCpqPayload=cpqPayload();const d=await commerceRequest('/api/commerce/quotes/preview',{method:'POST',body:JSON.stringify(lastCpqPayload)});lastCpqResult=d.quote;$('cpqResult').classList.remove('hidden');$('cpqResult').innerHTML='<b>Indicative quote: '+commerceMoney(d.quote.quoteTotal)+'</b><div>Product cost: '+commerceMoney(d.quote.productCost)+' · Recommended product price: '+commerceMoney(d.quote.recommendedProductPrice)+' · Gross profit: '+commerceMoney(d.quote.grossProfit)+'</div><div class="tiny">'+escapeHtml(d.quote.note)+'</div>';}catch(err){toast(err.message,'error');}}
+async function saveCpqQuote(){if(!lastCpqResult||!lastCpqPayload){toast('Calculate the quotation first.','error');return;}try{await commerceRequest('/api/commerce/quotes',{method:'POST',body:JSON.stringify({...lastCpqPayload,store:'Narsingi',source:'manual'})});toast('Draft quotation saved');loadCommerce();}catch(e){toast(e.message,'error');}}
+async function submitWastage(e){e.preventDefault();const body={productName:$('wasteProduct').value,quantity:Number($('wasteQty').value),unit:$('wasteUnit').value,stage:$('wasteStage').value,store:$('wasteStore').value,reason:$('wasteReason').value};try{await commerceRequest('/api/commerce/wastage',{method:'POST',body:JSON.stringify(body)});$('wasteForm').reset();toast('Wastage recorded');loadCommerce();}catch(err){toast(err.message,'error');}}
+
 function setView(name){
  const role=$('demoRole')?.value||'manager';
  if(name==='florist'&&role!=='florist')name='manager';
@@ -553,6 +622,8 @@ function setView(name){
  const target=$('view-'+name);if(target)target.classList.remove('hidden');
  document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.view===name);b.setAttribute('aria-selected',b.dataset.view===name?'true':'false')});
  renderAll();
+ if(name==='commerce')loadCommerce();
+ if(name==='orders')loadOrders();
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 function getFlower(name){return state.flowers.find(f=>f.name.toLowerCase()===String(name||'').trim().toLowerCase())}
