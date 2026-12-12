@@ -146,6 +146,186 @@ button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}bu
 @media(max-width:1120px){.crm-layout{grid-template-columns:240px minmax(320px,1fr)}.crm-profile{grid-column:1/-1;border-left:0;border-top:1px solid var(--crm-line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.crm-profile h3{grid-column:1/-1}.crm-profile hr{display:none}}
 @media(max-width:720px){.crm-layout{grid-template-columns:1fr;overflow:visible}.crm-inbox{border-right:0;border-bottom:1px solid var(--crm-line)}.crm-thread{min-height:570px}.crm-profile{display:block}.crm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.crm-workspace>.pagehead{align-items:flex-start;flex-direction:column}}
 @media(max-width:430px){.crm-metrics{gap:7px}.crm-metrics .metric{padding:11px}.crm-metrics .metric strong{font-size:22px}.crm-lead{padding:9px 5px}}
+
+/* v42: premium studio theme + workflow-first navigation */
+:root{
+  --ink:#263348;
+  --muted:#687588;
+  --green:#354f6d;
+  --green2:#e8eef4;
+  --cream:#f6f3ee;
+  --line:#e2ddd5;
+  --white:#fffdfa;
+  --amber:#fff1d9;
+  --red:#fbe9e6;
+  --shadow:0 10px 28px rgba(36,48,65,.075);
+  --brand-accent:#bd765f;
+}
+body{
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 92% 0%,rgba(189,118,95,.09),transparent 26rem),
+    linear-gradient(180deg,#f8f5f0 0,#f6f3ee 320px);
+}
+.top{
+  background:rgba(255,253,250,.97);
+  border-bottom:1px solid var(--line);
+  box-shadow:0 5px 22px rgba(36,48,65,.055);
+}
+.brand .logo{
+  color:#fff;
+  background:linear-gradient(145deg,#496481,#293f5b);
+  box-shadow:0 5px 14px rgba(41,63,91,.2),inset 0 0 0 1px rgba(255,255,255,.13);
+}
+.brand h1{color:#263348}
+.brand p{color:#788294}
+.pill{
+  color:#435d79;
+  background:#edf1f5;
+  border:1px solid #dce4ec;
+}
+button{
+  color:#fff;
+  background:linear-gradient(135deg,#405d7b,#2e4662);
+  border:1px solid #334d69;
+  box-shadow:0 3px 8px rgba(40,62,88,.14);
+}
+button:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 5px 13px rgba(40,62,88,.18)}
+button.secondary{
+  color:#3b536e;
+  background:#f0f3f6;
+  border:1px solid #dce3e9;
+  box-shadow:none;
+}
+button.secondary:hover:not(:disabled){color:#2d4662;background:#e7edf2;border-color:#cbd7e1}
+button.danger{background:#a64f48;border-color:#a64f48}
+.tabs{
+  display:flex;
+  flex-wrap:nowrap;
+  gap:7px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  white-space:nowrap;
+  padding:12px clamp(16px,4vw,48px);
+  background:rgba(248,246,242,.96);
+  border-bottom:1px solid #e2ddd5;
+  box-shadow:0 5px 15px rgba(36,48,65,.045);
+  scrollbar-width:thin;
+  scrollbar-color:#c9b8ad transparent;
+}
+.tabs::-webkit-scrollbar{height:5px}
+.tabs::-webkit-scrollbar-thumb{background:#c9b8ad;border-radius:99px}
+.tab{
+  position:relative;
+  flex:0 0 auto;
+  padding:10px 14px;
+  color:#667286;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:11px;
+  box-shadow:none;
+  font-size:13px;
+  font-weight:750;
+  transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.tab:hover:not(.active){color:#334b66;background:#edf0f2;border-color:#e0e5e8}
+.tab.active{
+  color:#fff;
+  background:#354f6d;
+  border-color:#354f6d;
+  box-shadow:0 4px 12px rgba(39,63,91,.18);
+}
+.tab.active::after{
+  content:"";
+  position:absolute;
+  left:13px;
+  right:13px;
+  bottom:-3px;
+  height:3px;
+  border-radius:4px;
+  background:#d59a7d;
+}
+main{padding-top:24px}
+.pagehead h2{color:#263348}
+.card{
+  background:#fffdfa;
+  border-color:#e4ded6;
+  box-shadow:0 6px 22px rgba(36,48,65,.05);
+}
+.card:hover{box-shadow:0 9px 26px rgba(36,48,65,.075)}
+.sectionhead h3,.card h3{color:#304057}
+input,select,textarea{
+  color:#263348;
+  background:#fffdfa;
+  border-color:#d9dfe4;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:#bd816c;
+  box-shadow:0 0 0 3px rgba(189,118,95,.15);
+}
+label{color:#5e6b7c}
+.notice{color:#3e654f;background:#edf3ed;border-color:#d8e5d8}
+.notice.warn{color:#85632d;background:#fff4df;border-color:#efdfbd}
+.notice.error{color:#98463f;background:#fbecea;border-color:#efcfca}
+.badge{color:#45634f;background:#eaf1e9}
+.badge.pending{color:#84632b;background:#fff1d9}
+.badge.rejected{color:#99463f;background:#fbe9e6}
+.bar{background:#ece9e3}
+.bar span{background:#8a9b87}
+.tablewrap{border-color:#e4ded6}
+th{color:#5e6b7c;background:#f2f0eb}
+td{border-bottom-color:#eee9e2}
+tr:last-child td{border-bottom:0}
+.help-panel,.field-guide{
+  color:#263348;
+  background:#fffdfa;
+  border-color:#e3ddd5;
+  box-shadow:0 8px 24px rgba(36,48,65,.055);
+}
+.help-panel summary,.help-panel summary:hover{color:#405d7b}
+.eyebrow{color:#a66b59}
+.tip-hint{color:#8d5b4b;background:#f5e9e4}
+:focus-visible{outline-color:#bd816c}
+.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d49a80;outline-offset:2px}
+#quickHelp{
+  color:#fff;
+  background:linear-gradient(145deg,#496481,#293f5b);
+  border-color:#fff;
+}
+#quickHelpPanel{border-color:#e2d8d0;box-shadow:0 14px 40px rgba(36,48,65,.2)}
+#quickHelpPanel h3{color:#304057}
+.crm-ai-draft{background:#f0f2f7;border-color:#dfe4ed}
+.crm-ai-draft b{color:#49617e}
+.crm-ai-draft p{color:#536176}
+.crm-bubble.out{background:#e9eff4;color:#334c68}
+.crm-thread-head,.crm-composer{border-color:#e5ded6}
+.crm-inbox,.crm-profile{background:#fffdfa}
+.crm-lead.active{background:#f0f3f6;border-color:#cbd7e1}
+.crm-footnote,.crm-workspace>.tiny{color:#7c8795}
+.mongo-gate{background:rgba(31,43,59,.68)}
+.mongo-gate-card,.mongo-modal-card{
+  background:#fffdfa;
+  border-color:#e2ddd5;
+  color:#263348;
+}
+.mongo-gate-card .mongo-eyebrow{color:#a66b59}
+.mongo-gate-card h2,.mongo-modal h2{color:#304e6c}
+.mongo-gate-card p,.mongo-readonly-note{color:#687588}
+.mongo-gate-card label{color:#435267}
+.mongo-gate-card input,.mongo-modal input,.mongo-modal select{
+  border-color:#d9dfe4;background:#fffdfa;color:#263348;
+}
+.mongo-primary{background:#354f6d!important;border-color:#354f6d!important;color:#fff!important}
+.mongo-secondary{background:#f0f3f6!important;border-color:#dce3e9!important;color:#3b536e!important}
+.mongo-status-msg{background:#edf3ed;border-color:#d8e5d8;color:#3e654f}
+.mongo-status-msg.error{background:#fbecea;border-color:#efcfca;color:#98463f}
+.mongo-status-msg.warn{background:#fff4df;border-color:#efdfbd;color:#85632d}
+.mongo-workspace-bar{background:#f0f3f6;border-color:#dce3e9;color:#40556f}
+@media(max-width:560px){
+  .tabs{padding:9px 12px;gap:5px}
+  .tab{padding:10px 12px;font-size:12px}
+  .top{background:#fffdfa}
+}
 </style>
 </head>
 <body>
@@ -222,14 +402,14 @@ button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}bu
   <div class="guide-note"><b>Demo reminder:</b> this version saves in the browser on this device only. The role selector is not secure login. Invoice attachments retain filenames only; they are not uploaded or parsed. Export a JSON backup before resetting or changing devices.</div>
 </section>
 <nav class="tabs" role="tablist" aria-label="Main app sections">
-  <button class="tab active" role="tab" aria-selected="true" aria-controls="view-manager" data-view="manager">Manager</button>
-  <button class="tab" role="tab" aria-selected="false" aria-controls="view-florist" data-view="florist" data-role="florist">Florist / Store &amp; Flower Request</button>
-  <button class="tab" role="tab" aria-selected="false" aria-controls="view-inventory" data-view="inventory">Inventory</button>
-  <button class="tab" role="tab" aria-selected="false" aria-controls="view-pricing" data-view="pricing">Pricing</button>
-  <button class="tab" role="tab" aria-selected="false" aria-controls="view-catalogue" data-view="catalogue">Flower catalogue</button>
-  <button class="tab" role="tab" aria-selected="false" aria-controls="view-orders" data-view="orders">Order Desk</button>
-  <button class="tab" role="tab" aria-selected="false" aria-controls="view-commerce" data-view="commerce">Procurement &amp; CPQ</button>
-  <button class="tab" role="tab" aria-selected="false" aria-controls="view-crm" data-view="crm">CRM &amp; Conversations</button>
+  <button class="tab active" role="tab" aria-selected="true" aria-controls="view-manager" data-view="manager" title="Daily business overview">Overview</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-crm" data-view="crm" title="Customer enquiries, follow-ups and conversions">CRM &amp; Conversations</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-orders" data-view="orders" title="Confirmed orders and order review">Order Desk</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-commerce" data-view="commerce" title="Supplier purchases, landed cost and quotations">Procurement &amp; Costing</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-inventory" data-view="inventory" title="Receive stock and record supplier invoices">Stock Receiving</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-pricing" data-view="pricing" title="Calculate product costs and selling prices">Pricing</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-catalogue" data-view="catalogue" title="Maintain the flower and item master catalogue">Flower Catalogue</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-florist" data-view="florist" data-role="florist" title="Store-level operations for florist teams">Store Operations</button>
 </nav>
 <main>
 <div id="toast" class="notice hidden"></div>
