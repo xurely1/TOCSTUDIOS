@@ -26,6 +26,17 @@ let db = null;
 let connecting = null;
 let lastDbError = '';
 
+function publicUser(user) {
+  return {
+    id: String(user._id),
+    email: user.email,
+    displayName: user.displayName || '',
+    role: user.role,
+    store: user.store || null,
+    active: Boolean(user.active)
+  };
+}
+
 function requireReady() {
   if (!MONGO_CONFIGURED) throw new HttpError(503, 'MongoDB is not configured. This app is running in local demo mode.', 'MONGODB_NOT_CONFIGURED');
   if (!JWT_CONFIGURED) throw new HttpError(503, 'JWT_SECRET is missing or too short. Set a random secret of at least 32 characters in .env and restart the app.', 'JWT_NOT_CONFIGURED');
