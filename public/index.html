@@ -186,6 +186,28 @@ main{margin-left:226px;max-width:none;padding:30px clamp(22px,3vw,46px) 60px}
 @media(max-width:760px){.top{padding:12px 14px}.topright{width:auto}.topright button{flex:0 0 auto}#demoRoleWrap{display:none!important}.tabs{position:sticky;top:0;left:auto;bottom:auto;width:auto;flex-direction:row;overflow-x:auto;padding:8px 10px;gap:5px;border-right:0;border-bottom:1px solid var(--line);box-shadow:0 4px 12px rgba(25,54,39,.04)}.tabs:before{display:none}.tab{width:auto;flex:0 0 auto;white-space:nowrap;padding:10px 12px;font-size:11px}.nav-count{display:none}main{margin-left:0;padding:20px 13px 80px}.pagehead h2{font-size:25px}.chatdesk-layout{grid-template-columns:1fr;min-height:0}.chatdesk-sidebar{min-height:290px}.chatdesk-thread{min-height:320px}.chatdesk-details{grid-column:auto;display:block}.topright #guideBtn{display:none}}
 @media(max-width:460px){.topright{display:none}.brand h1{font-size:17px}.brand p{font-size:10px}.chatdesk-details{padding:15px}}
 
+
+/* OneTeam Digital multi-client workspace layer */
+:root{--otd-ink:#172b25;--otd-green:#176b4a;--otd-line:#e2eae5}
+.brand .logo{font-size:15px;font-weight:900;letter-spacing:-.08em;background:#172b25;color:#fff;border-radius:12px}
+.brand h1{font-size:18px}.brand p{font-size:11px}
+.client-context{color:#176b4a;font-weight:700}
+.nav-divider{height:1px;background:#e8eee9;margin:10px 8px}
+.profile-layout{display:grid;grid-template-columns:minmax(230px,.7fr) minmax(0,1.5fr);gap:16px;align-items:start}
+.profile-brand-card{text-align:center;padding:28px}
+.client-logo-preview{width:92px;height:92px;border-radius:22px;margin:8px auto 16px;background:#e8f3ec;color:#176b4a;display:grid;place-items:center;font-size:26px;font-weight:850;overflow:hidden}
+.client-logo-preview img{width:100%;height:100%;object-fit:contain;background:#fff}
+.upload-control{display:inline-flex;margin:12px auto 4px;padding:10px 14px;border:1px solid var(--otd-line);border-radius:10px;color:var(--otd-green);font-weight:750;cursor:pointer}
+.profile-actions{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.integration-status{display:flex;align-items:flex-start;gap:10px;padding:13px 0;border-bottom:1px solid var(--otd-line)}
+.integration-status:last-of-type{border-bottom:0;margin-bottom:12px}
+.integration-status>div{flex:1;min-width:0}.integration-status p{margin:4px 0 0}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#4d9b70;margin-top:5px;flex:0 0 auto}
+.status-dot.pending{background:#d5a34b}
+.chatdesk-details{display:flex;flex-direction:column;gap:12px}
+.chatdesk-details .setup-step{margin:0}
+@media(max-width:850px){.profile-layout,.settings-grid{grid-template-columns:1fr}}
 </style>
 
 <style id="mongo-workspace-styles">
@@ -262,7 +284,7 @@ body.mongo-connected .topright{align-items:center}
 </div>
 
 <header class="top">
-  <div class="brand"><div class="logo">✿</div><div><h1>BrightDay Florals</h1><p>Store inventory · receiving · flower requests</p></div></div>
+  <div class="brand"><div class="logo" aria-label="OneTeam Digital">OT</div><div><h1>OneTeam Digital</h1><p>Commercial workspace <span class="client-context">· BrightDay Florals</span></p></div></div>
   <div class="topright"><span class="pill" id="localSaveStatus" title="Demo entries are saved in this browser only">● Local demo · ready</span><button class="secondary" type="button" id="sampleBtn" onclick="loadSampleData()" title="Replace browser-local records with a complete illustrative scenario">Load sample data</button><button class="secondary" type="button" id="guideBtn" onclick="toggleFieldGuide()" aria-controls="fieldGuidePanel" aria-expanded="false">Navigation &amp; field guide</button><button class="secondary" id="exportBtn">Export data</button><label class="filelabel"><input id="importFile" type="file" accept="application/json" hidden> <button class="secondary" type="button" onclick="document.getElementById('importFile').click()">Import data</button></label><button class="secondary" id="resetBtn">Reset demo</button></div>
 <div id="demoRoleWrap" class="inline" style="margin-top:10px"><label for="demoRole">Demo role</label><select id="demoRole" style="width:auto" onchange="setDemoRole(this.value)"><option value="manager">Manager</option><option value="florist">Florist</option></select></div>
 </header>
@@ -299,6 +321,9 @@ body.mongo-connected .topright{align-items:center}
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-inventory" data-view="inventory">Inventory</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-pricing" data-view="pricing">Pricing</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-catalogue" data-view="catalogue">Flower catalogue</button>
+  <div class="nav-divider"></div>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-client" data-view="client">Client profile</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-settings" data-view="settings">Settings &amp; integrations</button>
 </nav>
 <main>
 <div id="toast" class="notice hidden"></div>
@@ -337,13 +362,48 @@ body.mongo-connected .topright{align-items:center}
       </div>
     </section>
     <aside class="chatdesk-details card">
-      <p class="eyebrow">WORKSPACE SETUP</p><h3>Connect WhatsApp</h3>
-      <p class="muted smalltext">Your RichAutomate account is connected on the provider side. The application still needs its API credentials and webhook configuration.</p>
-      <div class="setup-step"><span>01</span><div><b>Provider API access</b><p>Add the RichAutomate API key as a server-side Vercel environment variable.</p><em>Required</em></div></div>
-      <div class="setup-step"><span>02</span><div><b>Inbound webhook</b><p>Configure RichAutomate to deliver incoming messages and delivery events to the BrightDay endpoint.</p><em>Required</em></div></div>
-      <div class="setup-step"><span>03</span><div><b>Test a real conversation</b><p>Verify inbound, outbound, delivery status and duplicate-event handling.</p><em>Pending</em></div></div>
-      <div class="notice warn chatdesk-notice">No messages are being received or sent from this screen yet. It will only show live conversations after integration is verified.</div>
+      <p class="eyebrow">CUSTOMER CONTEXT</p><h3>Conversation workspace</h3>
+      <p class="muted smalltext">Customer details, order history, team assignment and fulfilment context will appear here when a conversation is selected.</p>
+      <div class="setup-step"><span>01</span><div><b>Customer profile</b><p>Keep contact details and preferences alongside the conversation.</p></div></div>
+      <div class="setup-step"><span>02</span><div><b>Enquiry to order</b><p>Convert a chat into a trackable order with items and delivery details.</p></div></div>
+      <div class="setup-step"><span>03</span><div><b>Team handoff</b><p>Assign conversations and preserve the customer history.</p></div></div>
+      <button class="secondary" type="button" onclick="setView('settings')">Open integrations &amp; settings</button>
+      <div class="notice warn chatdesk-notice">WhatsApp is not connected yet. Live conversations will appear after provider credentials and webhook verification.</div>
     </aside>
+  </div>
+</section>
+<section id="view-client" class="view hidden">
+  <div class="pagehead"><div><p class="eyebrow">WORKSPACE IDENTITY</p><h2>Client profile</h2><p>Manage the identity and business details shown inside this client workspace.</p></div></div>
+  <div class="profile-layout">
+    <section class="card profile-brand-card">
+      <p class="eyebrow">CLIENT BRANDING</p><div class="client-logo-preview" id="clientLogoPreview">BF</div>
+      <h3 id="clientBrandName">BrightDay Florals</h3><p class="muted smalltext">Client workspace · Retail floristry</p>
+      <label class="upload-control" for="clientLogoFile">Upload client logo</label><input id="clientLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+      <p class="tiny muted">PNG, JPG, WebP or SVG. Logo preview is currently saved in this browser only; shared profile storage is a pending backend capability.</p>
+    </section>
+    <section class="card">
+      <p class="eyebrow">BUSINESS DETAILS</p><div class="formgrid two">
+        <div class="field"><label for="clientBusinessName">Business name</label><input id="clientBusinessName" value="BrightDay Florals"></div>
+        <div class="field"><label for="clientBusinessType">Business type</label><input id="clientBusinessType" value="Florist &amp; event decor"></div>
+        <div class="field"><label for="clientContactEmail">Business email</label><input id="clientContactEmail" type="email" placeholder="hello@example.com"></div>
+        <div class="field"><label for="clientContactPhone">Business phone</label><input id="clientContactPhone" type="tel" placeholder="+91"></div>
+        <div class="field"><label for="clientWebsite">Website</label><input id="clientWebsite" type="url" placeholder="https://"></div>
+        <div class="field"><label for="clientTimezone">Workspace timezone</label><select id="clientTimezone"><option value="Asia/Kolkata">India Standard Time (IST)</option><option value="Asia/Dubai">Gulf Standard Time</option><option value="UTC">UTC</option></select></div>
+      </div><div class="profile-actions"><button class="primary" type="button" onclick="saveClientProfile()">Save profile on this device</button><span id="clientProfileStatus" class="tiny muted">Local preview only</span></div>
+    </section>
+  </div>
+</section>
+<section id="view-settings" class="view hidden">
+  <div class="pagehead"><div><p class="eyebrow">ADMINISTRATION</p><h2>Settings &amp; integrations</h2><p>Manage workspace connections, access and operational preferences.</p></div></div>
+  <div class="settings-grid">
+    <section class="card"><p class="eyebrow">MESSAGING</p><h3>WhatsApp · RichAutomate</h3><p class="muted smalltext">Connect the provider to enable outbound templates and, once the inbound contract is confirmed, incoming customer conversations.</p>
+      <div class="integration-status"><span class="status-dot pending"></span><div><b>Provider API access</b><p class="tiny muted">Server-side credential required. Never store the API token in the browser.</p></div><span class="badge pending">Required</span></div>
+      <div class="integration-status"><span class="status-dot pending"></span><div><b>Inbound webhook</b><p class="tiny muted">Endpoint and event verification still pending.</p></div><span class="badge pending">Pending</span></div>
+      <div class="integration-status"><span class="status-dot pending"></span><div><b>Live message test</b><p class="tiny muted">Verify template delivery and message status before enabling staff use.</p></div><span class="badge pending">Pending</span></div>
+    </section>
+    <section class="card"><p class="eyebrow">TEAM ACCESS</p><h3>Users &amp; roles</h3><p class="muted smalltext">Manager and store-level florist accounts are controlled by workspace authentication.</p><div class="integration-status"><span class="status-dot"></span><div><b>Role-based access</b><p class="tiny muted">Managers administer the workspace; florist accounts are restricted to assigned stores.</p></div></div><button class="secondary" type="button" onclick="document.getElementById('mongoUsersBtn')?.click()">Manage team accounts</button></section>
+    <section class="card"><p class="eyebrow">WORKSPACE</p><h3>Data &amp; sync status</h3><p class="muted smalltext">Review whether this session is connected to the shared workspace or running in local preview mode.</p><div class="integration-status"><span class="status-dot pending"></span><div><b>MongoDB workspace</b><p class="tiny muted">Shared workspace connection is not yet authenticated in this preview.</p></div><span class="badge pending">Verify</span></div></section>
+    <section class="card"><p class="eyebrow">PLATFORM</p><h3>OneTeam Digital</h3><p class="muted smalltext">Platform administration and client onboarding are managed by OneTeam Digital.</p><div class="integration-status"><span class="status-dot"></span><div><b>Client workspace</b><p class="tiny muted">BrightDay Florals · Initial client environment</p></div></div></section>
   </div>
 </section>
 <section id="view-florist" class="view hidden">
@@ -652,6 +712,20 @@ function setView(name){
  renderAll();
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+function saveClientProfile(){
+ const profile={name:$('clientBusinessName')?.value?.trim()||'BrightDay Florals',type:$('clientBusinessType')?.value||'',email:$('clientContactEmail')?.value||'',phone:$('clientContactPhone')?.value||'',website:$('clientWebsite')?.value||'',timezone:$('clientTimezone')?.value||'Asia/Kolkata'};
+ try{localStorage.setItem('otdClientProfile',JSON.stringify(profile));$('clientBrandName').textContent=profile.name;$('clientProfileStatus').textContent='Saved in this browser · shared profile sync not yet enabled';toast('Client profile saved locally.');}
+ catch(error){$('clientProfileStatus').textContent='Could not save in browser storage';}
+}
+$('clientLogoFile')?.addEventListener('change',async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ if(file.size>1500000){toast('Choose a logo smaller than 1.5 MB.','error');event.target.value='';return;}
+ if(!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)){toast('Use a PNG, JPG, WebP or SVG logo.','error');return;}
+ const reader=new FileReader();reader.onload=()=>{const host=$('clientLogoPreview');host.innerHTML='';const img=document.createElement('img');img.alt='Client logo preview';img.src=reader.result;host.appendChild(img);try{localStorage.setItem('otdClientLogoPreview',reader.result);$('clientProfileStatus').textContent='Logo preview saved in this browser only';}catch{$('clientProfileStatus').textContent='Logo too large for local browser storage';}};reader.readAsDataURL(file);
+});
+(function restoreClientProfile(){
+ try{const p=JSON.parse(localStorage.getItem('otdClientProfile')||'null');if(p){for(const [id,key] of [['clientBusinessName','name'],['clientBusinessType','type'],['clientContactEmail','email'],['clientContactPhone','phone'],['clientWebsite','website'],['clientTimezone','timezone']])if($(id)&&p[key]!==undefined)$(id).value=p[key];$('clientBrandName').textContent=p.name||'BrightDay Florals';}const logo=localStorage.getItem('otdClientLogoPreview');if(logo){const img=document.createElement('img');img.alt='Client logo preview';img.src=logo;$('clientLogoPreview').replaceChildren(img);}}catch{}
+})();
 function getFlower(name){return state.flowers.find(f=>f.name.toLowerCase()===String(name||'').trim().toLowerCase())}
 function ensureFlower(name){let f=getFlower(name);if(!f&&name.trim()){f={id:uid(),name:name.trim(),category:name.split(' - ')[0],active:true};state.flowers.push(f)}return f}
 function stockRow(store,flower){return state.stock.find(s=>s.store===store&&s.flowerId===flower.id)}
