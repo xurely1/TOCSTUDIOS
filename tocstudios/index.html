@@ -147,7 +147,46 @@ section>.wrap>.retail-sidekick{pointer-events:none}
 @media(prefers-reduced-motion:reduce){.quest-maya,.quest-props span,.guide-character,.maya-arm{animation:none!important}}
 
 </style>
-</head>
+<style>
+/* SaaS-style pricing cards */
+.pricing-section{background:linear-gradient(180deg,#faf9ff 0%,#fff 100%);border-top:1px solid #f0eef8}
+.pricing-heading{max-width:760px;margin-bottom:42px}
+.pricing-heading h2{letter-spacing:-1.8px}
+.pricing-heading p{max-width:640px;margin:0 auto}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.plan-card{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid #e8e7f1;border-radius:18px;padding:25px 24px 23px;box-shadow:0 12px 35px #302b6409;min-width:0}
+.plan-popular{border:2px solid #7568e8;box-shadow:0 18px 45px #7568e81c;transform:translateY(-8px)}
+.popular-ribbon{position:absolute;top:-13px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#7568e8;color:#fff;border-radius:99px;padding:5px 13px;font-size:9px;font-weight:900;letter-spacing:.9px}
+.plan-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.plan-name{font-size:10px;letter-spacing:1.1px;font-weight:900;color:#7568e8}
+.plan-fit{font-size:10px;color:#727990;background:#f4f3fa;border-radius:99px;padding:5px 9px;font-weight:700}
+.plan-card h3,.enterprise-plan h3,.usage-copy h3{font:800 21px/1.2 'Plus Jakarta Sans','DM Sans',sans-serif;color:#282b49;margin:20px 0 6px;letter-spacing:-.6px}
+.plan-desc{color:#777e95;font-size:12px;min-height:38px;margin:0}
+.plan-price{display:flex;align-items:baseline;gap:7px;margin:20px 0 18px;padding-bottom:19px;border-bottom:1px solid #efedf5}
+.plan-price strong{font:800 34px/1 'Plus Jakarta Sans','DM Sans',sans-serif;letter-spacing:-1.5px;color:#282b49}
+.plan-price span{font-size:11px;color:#858ba0}
+.plan-button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border:1px solid #e5e3ef;border-radius:9px;color:#343957;font-size:12px;font-weight:800;transition:.2s}
+.plan-button:hover{border-color:#7568e8;background:#f8f7ff;transform:translateY(-1px)}
+.plan-button-primary{background:#7568e8;border-color:#7568e8;color:white}
+.plan-button-primary:hover{background:#6255d3;color:#fff}
+.plan-button span,.enterprise-link span{font-size:17px}
+.plan-includes{font-size:10px;font-weight:800;color:#555d76;margin:23px 0 10px}
+.plan-features{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.plan-features li{font-size:11px;color:#646c82;display:flex;gap:9px;align-items:flex-start}
+.plan-features li:before{content:'✓';color:#159b78;font-weight:900;font-size:13px;line-height:1.1}
+.enterprise-plan{margin-top:22px;padding:22px 25px;border:1px solid #e8e7f1;border-radius:16px;background:#282b49;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.enterprise-plan .plan-name{color:#bcb4ff}.enterprise-plan h3{color:#fff;margin:7px 0}.enterprise-plan p{color:#c6c8d8;font-size:12px;margin:0;max-width:650px}
+.enterprise-link{display:inline-flex;align-items:center;gap:16px;white-space:nowrap;background:#fff;color:#282b49;border-radius:9px;padding:12px 15px;font-size:11px;font-weight:800}
+.usage-plan{display:flex;align-items:flex-start;gap:17px;margin-top:17px;padding:22px 24px;border:1px solid #e8e7f1;border-radius:16px;background:#fff}
+.usage-icon{width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#f0edff;color:#7568e8;display:grid;place-items:center;font-size:20px}
+.usage-copy{flex:1}.usage-copy h3{font-size:17px;margin:5px 0}.usage-copy>p{font-size:11px;color:#777e95;margin:0}
+.wallet-packs{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.wallet-packs span{border:1px solid #eceaf4;border-radius:8px;padding:7px 11px;font-size:11px;font-weight:800;color:#343957}
+.wallet-packs small{font-size:9px;font-weight:600;color:#858ba0;margin-left:4px}
+.pricing-foot{max-width:850px;margin:14px auto 0;text-align:center;color:#9298a8;font-size:10px;line-height:1.6}
+@media(max-width:850px){.pricing-grid{grid-template-columns:1fr 1fr}.plan-popular{transform:none}.plan-card:last-child{grid-column:1/-1}}
+@media(max-width:600px){.pricing-grid{grid-template-columns:1fr;gap:14px}.plan-card:last-child{grid-column:auto}.plan-card{padding:22px}.enterprise-plan{display:block;padding:21px}.enterprise-link{margin-top:16px}.usage-plan{padding:18px}.pricing-heading{margin-bottom:30px}}
+</style></head>
 <body>
 <header><div class="wrap nav"><a class="logo" href="/" aria-label="RUVÉRA home"><img src="/assets/ruvera-logo.svg" alt="RUVÉRA"></a><nav class="links"><a href="#platform">Platform</a><a href="/use-cases/high-volume-retail-enquiries/">Use cases</a><details class="nav-more"><summary>Explore <span aria-hidden="true">⌄</span></summary><div class="nav-dropdown"><a href="#industries">Who it’s for</a><a href="#how">How it works</a><a href="#intelligence">Analytics</a><a href="#pricing">Pricing</a><a href="/insights/">Insights</a></div></details><a class="dashboard-link" href="/dashboard.html">RUVÉRA Dashboard</a><a class="btn btn-dark" href="#contact">Request a walkthrough</a></nav></div></header>
 <main>
@@ -263,7 +302,45 @@ section>.wrap>.retail-sidekick{pointer-events:none}
   <p class="cost-foot">Stock variance alerts are investigation signals, not proof of pilferage. Recommendation quality depends on accurate, timely sales, stock-count, purchase, transfer, return and wastage records. Actual savings depend on business data and actions taken.</p>
  </div>
 </section>
-<section class="section" id="pricing"><div class="wrap"><div class="center"><div class="kicker">PRICING WITHOUT THE PLOT TWIST</div><h2>Pick a plan. Leave the plot twists to Netflix.</h2><p>Choose by store count. AI processing and messaging use a separate prepaid credit wallet, so you can see usage and stay in control of top-ups.</p></div><div class="suite"><div class="feature"><div class="num">STARTER · 1 STORE</div><h3>For a focused store team</h3><p style="font-size:28px;font-weight:850;color:#17243d;margin:12px 0">₹1,499 <small style="font-size:12px;font-weight:600">/ month</small></p><p>Customer records, catalogue, quotations, orders and basic store workflows.</p></div><div class="feature"><div class="num">GROWTH · 2–3 STORES</div><h3>For growing retailers</h3><p style="font-size:28px;font-weight:850;color:#17243d;margin:12px 0">₹3,999 <small style="font-size:12px;font-weight:600">/ month</small></p><p>Shared customer and order visibility across branches, with store-level operations.</p></div><div class="feature"><div class="num">SCALE · 4–10 STORES</div><h3>For multi-store teams</h3><p style="font-size:28px;font-weight:850;color:#17243d;margin:12px 0">₹7,999 <small style="font-size:12px;font-weight:600">/ month</small></p><p>Central oversight, branch coordination and consolidated operational reporting.</p></div></div><div class="cost-card" style="max-width:850px;margin:20px auto 0"><div class="num">11+ STORES</div><h3 style="margin:6px 0;color:#17243d">Enterprise · Custom quote</h3><p class="cost-note">Pricing based on store count, team access, support requirements, integrations and expected usage.</p></div><div class="cost-card" style="max-width:850px;margin:14px auto 0"><h3 style="margin:0 0 8px;color:#17243d">Prepaid AI & messaging top-ups</h3><p class="cost-note">Add wallet balance whenever you need it. Suggested packs: <b>₹500</b> Starter top-up · <b>₹1,500</b> Team top-up · <b>₹5,000</b> Business top-up. Actual credit deductions depend on the provider, model and message type; the wallet shows usage and balance before you need to top up. No automatic top-up by default.</p><p class="cost-note" style="margin-top:10px">Platform subscriptions and usage wallet are separate. Unused wallet balance carries forward while the account remains active, subject to the service terms. GST and third-party pass-through charges, where applicable, are additional. Final rates and inclusions are confirmed in the proposal.</p></div><div style="text-align:center;margin-top:25px"><a class="btn btn-dark" href="#contact">Get a plan for your stores →</a></div></div></section>
+<section class="section pricing-section" id="pricing">
+ <div class="wrap">
+  <div class="center pricing-heading">
+   <div class="kicker">SIMPLE, TRANSPARENT PRICING</div>
+   <h2>One platform. A plan that grows with you.</h2>
+   <p>Choose the plan that matches your store footprint. Your subscription is separate from optional AI and messaging usage credits.</p>
+  </div>
+  <div class="pricing-grid">
+   <article class="plan-card">
+    <div class="plan-top"><span class="plan-name">STARTER</span><span class="plan-fit">1 store</span></div>
+    <h3>Get organised</h3><p class="plan-desc">The essentials for a focused store team.</p>
+    <div class="plan-price"><strong>₹1,499</strong><span>/ month</span></div>
+    <a class="plan-button" href="#contact">Get started <span>→</span></a>
+    <div class="plan-includes">What's included</div>
+    <ul class="plan-features"><li>Customer records</li><li>Product catalogue</li><li>Quotations and orders</li><li>Basic store workflows</li></ul>
+   </article>
+   <article class="plan-card plan-popular">
+    <div class="popular-ribbon">MOST POPULAR</div>
+    <div class="plan-top"><span class="plan-name">GROWTH</span><span class="plan-fit">2–3 stores</span></div>
+    <h3>Grow in sync</h3><p class="plan-desc">Shared visibility as your retail operation expands.</p>
+    <div class="plan-price"><strong>₹3,999</strong><span>/ month</span></div>
+    <a class="plan-button plan-button-primary" href="#contact">Choose Growth <span>→</span></a>
+    <div class="plan-includes">Everything in Starter, plus</div>
+    <ul class="plan-features"><li>Shared customer visibility</li><li>Shared order visibility</li><li>Store-level operations</li><li>Coordinate work across branches</li></ul>
+   </article>
+   <article class="plan-card">
+    <div class="plan-top"><span class="plan-name">SCALE</span><span class="plan-fit">4–10 stores</span></div>
+    <h3>Run at scale</h3><p class="plan-desc">A clearer view across a growing multi-store team.</p>
+    <div class="plan-price"><strong>₹7,999</strong><span>/ month</span></div>
+    <a class="plan-button" href="#contact">Choose Scale <span>→</span></a>
+    <div class="plan-includes">Everything in Growth, plus</div>
+    <ul class="plan-features"><li>Central oversight</li><li>Branch coordination</li><li>Consolidated operational reporting</li><li>Multi-store visibility</li></ul>
+   </article>
+  </div>
+  <div class="enterprise-plan"><div><span class="plan-name">ENTERPRISE · 11+ STORES</span><h3>Built around your operation.</h3><p>Custom pricing based on store count, team access, support requirements, integrations and expected usage.</p></div><a class="enterprise-link" href="#contact">Talk to our team <span>→</span></a></div>
+  <div class="usage-plan"><div class="usage-icon">✦</div><div class="usage-copy"><span class="plan-name">OPTIONAL USAGE WALLET</span><h3>AI & messaging credits, on your terms.</h3><p>Top up when you need it. No automatic top-up by default. Platform subscriptions and usage credits stay separate.</p><div class="wallet-packs"><span>₹500 <small>Starter</small></span><span>₹1,500 <small>Team</small></span><span>₹5,000 <small>Business</small></span></div></div></div>
+  <p class="pricing-foot">Actual credit deductions depend on the provider, model and message type. Unused wallet balance carries forward while the account remains active, subject to the service terms. GST and third-party pass-through charges, where applicable, are additional. Final rates and inclusions are confirmed in the proposal.</p>
+ </div>
+</section>
 <section class="section"><div class="wrap"><div class="cta"><div><h2>Ready to give the daily chaos its notice?</h2><p>One place for customer details, stock, orders and follow-ups. More time for the people who make your business.</p></div><a class="btn" href="#contact">Talk to our team →</a></div></div></section>
 
 <section class="section soft" id="contact"><div class="wrap"><div class="center"><div class="kicker">LET'S TALK</div><h2>Where does retail pinch? Tell us. We won't judge.</h2><p>Tell us a little about your store. We'll find the bits that are eating your time — and help tame them.</p></div>
