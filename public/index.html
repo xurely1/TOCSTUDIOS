@@ -126,6 +126,66 @@ button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}bu
 @media(max-width:560px){.topright button{flex:1 1 calc(50% - 8px);white-space:normal;font-size:12px;padding:8px 10px}.tabs{position:relative;padding-left:12px;padding-right:12px}.field-guide{margin:12px;padding:14px;border-radius:15px}.field-guide-head h2{font-size:22px}.guide-steps,.guide-field-grid{grid-template-columns:1fr}.guide-step{padding:11px}.field-guide-search{grid-template-columns:1fr}.field-guide-search span{padding-bottom:0}.pagehead{gap:9px}#toast{right:12px;bottom:12px}.topright #guideBtn{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+
+/* Commercial workspace refresh · BrightDay */
+:root{--ink:#172b25;--muted:#718078;--green:#176b4a;--green2:#e5f3eb;--cream:#f4f7f5;--line:#e2eae5;--shadow:0 14px 38px rgba(21,49,36,.07)}
+body{background:#f4f7f5;color:var(--ink);font-size:14px}
+.top{min-height:82px;padding:15px 30px 15px 28px;background:#fff;border-bottom:1px solid #e5ece7;box-shadow:0 3px 14px rgba(25,54,39,.035);position:relative;z-index:40}
+.brand .logo{width:46px;height:46px;border-radius:14px;background:#e9f4ed;color:#176b4a;font-size:25px}
+.brand h1{font-size:19px;font-weight:800;letter-spacing:-.04em}.brand p{font-size:12px;color:#718078}
+.topright{gap:7px}.topright button{font-size:12px;padding:9px 11px;min-height:36px}.topright #sampleBtn,.topright #resetBtn{display:none}
+#localSaveStatus{font-size:11px;padding:7px 10px}
+#demoRoleWrap{margin:0!important;padding:8px 12px;background:#f6f8f6;border:1px solid #e5ece7;border-radius:10px}
+#demoRoleWrap label{margin:0;font-size:11px}#demoRole{font-size:12px;padding:6px 28px 6px 9px}
+.tabs{position:fixed;z-index:30;left:0;top:82px;bottom:0;width:226px;overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:22px 13px;background:#fff;border-right:1px solid #e4ebe6;border-bottom:0;box-shadow:3px 0 18px rgba(25,54,39,.025);backdrop-filter:none}
+.tabs:before{content:"WORKSPACE";display:block;padding:0 12px 10px;color:#99a69f;font-size:10px;font-weight:850;letter-spacing:.15em}
+.tab{display:flex;align-items:center;gap:12px;width:100%;text-align:left;justify-content:flex-start;padding:12px 13px;border:0;border-radius:10px;background:transparent;color:#607168;font-size:13px;font-weight:700;box-shadow:none!important}
+.tab:hover{background:#f3f7f4;color:#254d38}.tab.active{background:#eaf4ed;color:#176b4a;border:0}
+.nav-icon{width:21px;height:21px;display:inline-grid;place-items:center;border-radius:7px;background:#f0f4f1;color:#557463;font-size:16px;flex:0 0 21px}
+.tab.active .nav-icon{background:#d7ebdd;color:#176b4a}
+.nav-count{margin-left:auto;font-size:9px;text-transform:uppercase;letter-spacing:.04em;padding:3px 6px;border-radius:99px;background:#fff0d6;color:#8a6527}
+main{margin-left:226px;max-width:none;padding:30px clamp(22px,3vw,46px) 60px}
+.pagehead{margin-bottom:24px}.pagehead h2{font-size:30px;font-weight:800;letter-spacing:-.05em}.pagehead p{font-size:13px;color:#77867d}
+.card{border:1px solid #e2eae5;border-radius:15px;box-shadow:0 5px 18px rgba(25,54,39,.035);padding:19px}
+.metric{font-size:27px}.metriclabel{font-size:11px;letter-spacing:.025em;text-transform:uppercase}
+.section{margin-top:16px}
+#view-manager>.grid.four>.card{position:relative;overflow:hidden}
+#view-manager>.grid.four>.card:after{content:"";position:absolute;right:-24px;top:-24px;width:88px;height:88px;border-radius:50%;background:#eef6f0}
+#view-manager .section.card{box-shadow:0 4px 16px rgba(25,54,39,.03)}
+/* WhatsApp workspace */
+.chatdesk-layout{display:grid;grid-template-columns:minmax(245px,.82fr) minmax(360px,1.45fr) minmax(255px,.88fr);gap:14px;min-height:590px}
+.chatdesk-sidebar,.chatdesk-thread,.chatdesk-details{min-width:0;padding:0;overflow:hidden}
+.chatdesk-sidebar{display:flex;flex-direction:column}
+.chatdesk-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:18px;border-bottom:1px solid var(--line)}
+.chatdesk-title h3,.chatdesk-details h3{margin:0;font-size:15px}.chatdesk-title p{margin:3px 0 0}
+.chatdesk-live{font-size:10px;color:#8a6a35;background:#fff5e3;border:1px solid #f0e2c5;border-radius:99px;padding:5px 8px;white-space:nowrap}
+.chatdesk-live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#d5a34b;margin-right:4px}
+.chatdesk-search{padding:13px 15px 8px}.chatdesk-search input{font-size:12px;background:#f7f9f7}
+.chatdesk-filters{display:flex;gap:5px;padding:5px 14px 13px;border-bottom:1px solid var(--line)}
+.chat-filter{background:transparent;color:#718078;box-shadow:none;font-size:10px;padding:6px 8px;border-radius:7px}
+.chat-filter.active{background:#eaf4ed;color:#176b4a}.chat-filter b{margin-left:4px}
+.chatdesk-empty{margin:auto;padding:28px 22px;text-align:center;max-width:250px}
+.chat-empty-icon{width:48px;height:48px;border-radius:16px;background:#eaf4ed;color:#176b4a;display:grid;place-items:center;font-size:27px;margin:0 auto 14px}
+.chatdesk-empty b{font-size:13px}.chatdesk-empty p{font-size:11px;line-height:1.6;color:#819087}
+.chatdesk-thread{display:grid;place-items:center;background:linear-gradient(145deg,#fbfdfb,#f4f8f5)}
+.chat-thread-placeholder{text-align:center;max-width:430px;padding:34px}
+.chat-thread-mark{width:66px;height:66px;border-radius:22px;background:#e3f1e7;color:#176b4a;display:grid;place-items:center;font-size:32px;margin:0 auto 20px}
+.chat-thread-placeholder h3{font-size:21px;line-height:1.25;letter-spacing:-.04em;margin:0 0 10px}
+.chat-thread-placeholder p{font-size:12px;color:#738279;line-height:1.7;margin:0 auto 18px}
+.chat-capabilities{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chat-capabilities span{background:#fff;border:1px solid #e3ebe5;color:#617269;border-radius:99px;padding:6px 9px;font-size:10px}
+.chatdesk-details{padding:19px}
+.chatdesk-details>.eyebrow{margin:0 0 7px}
+.chatdesk-details>p:not(.eyebrow){line-height:1.65}
+.setup-step{display:flex;gap:11px;padding:15px 0;border-bottom:1px solid #edf1ee}
+.setup-step>span{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:#edf5ef;color:#176b4a;font-size:10px;font-weight:850;flex:0 0 25px}
+.setup-step b{font-size:12px}.setup-step p{font-size:11px;line-height:1.55;color:#77867d;margin:4px 0}
+.setup-step em{font-style:normal;font-size:9px;color:#9b7438;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+.chatdesk-notice{font-size:10px;line-height:1.6;margin-top:16px;padding:10px}
+@media(max-width:1150px){.chatdesk-layout{grid-template-columns:minmax(220px,.8fr) minmax(320px,1.2fr)}.chatdesk-details{grid-column:1/-1}.chatdesk-details{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.chatdesk-details>.eyebrow,.chatdesk-details>h3,.chatdesk-details>p,.chatdesk-notice{grid-column:1/-1}}
+@media(max-width:760px){.top{padding:12px 14px}.topright{width:auto}.topright button{flex:0 0 auto}#demoRoleWrap{display:none!important}.tabs{position:sticky;top:0;left:auto;bottom:auto;width:auto;flex-direction:row;overflow-x:auto;padding:8px 10px;gap:5px;border-right:0;border-bottom:1px solid var(--line);box-shadow:0 4px 12px rgba(25,54,39,.04)}.tabs:before{display:none}.tab{width:auto;flex:0 0 auto;white-space:nowrap;padding:10px 12px;font-size:11px}.nav-count{display:none}main{margin-left:0;padding:20px 13px 80px}.pagehead h2{font-size:25px}.chatdesk-layout{grid-template-columns:1fr;min-height:0}.chatdesk-sidebar{min-height:290px}.chatdesk-thread{min-height:320px}.chatdesk-details{grid-column:auto;display:block}.topright #guideBtn{display:none}}
+@media(max-width:460px){.topright{display:none}.brand h1{font-size:17px}.brand p{font-size:10px}.chatdesk-details{padding:15px}}
+
 </style>
 </head>
 <body>
@@ -202,7 +262,8 @@ button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}bu
   <div class="guide-note"><b>Demo reminder:</b> this version saves in the browser on this device only. The role selector is not secure login. Invoice attachments retain filenames only; they are not uploaded or parsed. Export a JSON backup before resetting or changing devices.</div>
 </section>
 <nav class="tabs" role="tablist" aria-label="Main app sections">
-  <button class="tab active" role="tab" aria-selected="true" aria-controls="view-manager" data-view="manager">Manager</button>
+  <button class="tab active" role="tab" aria-selected="true" aria-controls="view-manager" data-view="manager"><span class="nav-icon">⌂</span><span>Overview</span></button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="view-chatdesk" data-view="chatdesk"><span class="nav-icon">◉</span><span>WhatsApp Desk</span><span class="nav-count">Setup</span></button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-florist" data-view="florist" data-role="florist">Florist / Store &amp; Flower Request</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-inventory" data-view="inventory">Inventory</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="view-pricing" data-view="pricing">Pricing</button>
@@ -223,6 +284,36 @@ button.secondary:hover:not(:disabled){background:#e9f1e8;border-color:#cbddcc}bu
   <div class="section card"><div class="sectionhead"><div><h3>Recent stock activity</h3><p class="smalltext muted">Most recently recorded movements across all stores.</p></div></div><div id="recentActivity"></div></div>
   <div class="section card supplier-orders"><div class="sectionhead"><div><h3>Flower request queue</h3><p class="smalltext muted" style="margin:4px 0 0">Assign a supplier to each request, then create a polished, supplier-specific order sheet.</p></div><div class="inline"><label for="requestFilter">Status</label><select id="requestFilter" onchange="renderRequests()" style="width:auto"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div></div><div class="supplier-export"><div class="field"><label for="supplierPdfSelect">Supplier order PDF</label><select id="supplierPdfSelect" style="min-width:220px"><option value="">Assign suppliers first</option></select></div><button class="primary" type="button" onclick="printSupplierRequests()">Generate supplier PDF</button><span class="tiny muted">Each PDF contains only that supplier’s assigned requests.</span></div><div id="requestTable"></div></div>
 
+</section>
+<section id="view-chatdesk" class="view hidden">
+  <div class="pagehead">
+    <div><p class="eyebrow">CUSTOMER OPERATIONS</p><h2>WhatsApp Desk</h2><p>One workspace for customer conversations, enquiries and flower orders.</p></div>
+    <div class="inline"><span class="badge pending">Provider connection required</span></div>
+  </div>
+  <div class="chatdesk-layout">
+    <aside class="chatdesk-sidebar card">
+      <div class="chatdesk-title"><div><h3>Inbox</h3><p class="muted smalltext">Customer conversations</p></div><span class="chatdesk-live"><i></i> Not connected</span></div>
+      <div class="chatdesk-search"><input type="search" placeholder="Search customers or messages" disabled aria-label="Search conversations"></div>
+      <div class="chatdesk-filters"><button class="chat-filter active" type="button">All <b>0</b></button><button class="chat-filter" type="button">Unread <b>0</b></button><button class="chat-filter" type="button">Assigned <b>0</b></button></div>
+      <div class="chatdesk-empty"><div class="chat-empty-icon">◌</div><b>No conversations yet</b><p>Incoming WhatsApp messages will appear here after the provider webhook is connected.</p></div>
+    </aside>
+    <section class="chatdesk-thread card">
+      <div class="chat-thread-placeholder">
+        <div class="chat-thread-mark">✿</div>
+        <h3>Your customer conversations, in one place.</h3>
+        <p>Connect RichAutomate to bring messages into BrightDay. Staff will be able to reply, assign enquiries and turn chats into flower orders without switching tools.</p>
+        <div class="chat-capabilities"><span>Customer profiles</span><span>Team assignment</span><span>Order handoff</span><span>Conversation history</span></div>
+      </div>
+    </section>
+    <aside class="chatdesk-details card">
+      <p class="eyebrow">WORKSPACE SETUP</p><h3>Connect WhatsApp</h3>
+      <p class="muted smalltext">Your RichAutomate account is connected on the provider side. The application still needs its API credentials and webhook configuration.</p>
+      <div class="setup-step"><span>01</span><div><b>Provider API access</b><p>Add the RichAutomate API key as a server-side Vercel environment variable.</p><em>Required</em></div></div>
+      <div class="setup-step"><span>02</span><div><b>Inbound webhook</b><p>Configure RichAutomate to deliver incoming messages and delivery events to the BrightDay endpoint.</p><em>Required</em></div></div>
+      <div class="setup-step"><span>03</span><div><b>Test a real conversation</b><p>Verify inbound, outbound, delivery status and duplicate-event handling.</p><em>Pending</em></div></div>
+      <div class="notice warn chatdesk-notice">No messages are being received or sent from this screen yet. It will only show live conversations after integration is verified.</div>
+    </aside>
+  </div>
 </section>
 <section id="view-florist" class="view hidden">
   <div class="pagehead"><div><h2>Store operations</h2><p>View manager allocations, check selling prices, record daily sales and discard.</p></div><div class="field" style="min-width:180px"><label>Active store</label><select id="storeSelect"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div></div>
