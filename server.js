@@ -93,18 +93,22 @@ async function ensureWorkspace(session = undefined) {
   );
 }
 async function bootstrapManagerIfConfigured() {
-  if (!db || !JWT_CONFIGURED) return;
+  if (!db) return { ready: false, reason: 'database_not_connected' };
+  if (!JWT_CONFIGURED) return { ready: false, reason: 'jwt_secret_missing_or_too_short' };
   const email = emailKey(process.env.INITIAL_MANAGER_EMAIL);
   const password = String(process.env.INITIAL_MANAGER_PASSWORD || '');
-  if (!email || !isEmail(email) || password.length < 14) return;
+  if (!email || !isEmail(email)) return { ready: false, reason: 'initial_manager_email_missing_or_invalid' };
+  if (password.length < 14) return { ready: false, reason: 'initial_manager_password_missing_or_under_14_characters' };
   const hasUsers = await col('users').countDocuments({});
-  if (hasUsers > 0) return;
+  if (hasUsers > 0) return { ready: true, created: false, reason: 'users_already_exist' };
   const passwordHash = await bcrypt.hash(password, 12);
   try {
     await col('users').insertOne({ email, displayName: String(process.env.INITIAL_MANAGER_NAME || 'BrightDay Manager').slice(0, 100), role: 'manager', store: null, passwordHash, active: true, createdAt: new Date().toISOString(), lastLoginAt: null });
     console.log(`Initial manager account created for ${email}. The password was hashed before storage.`);
+    return { ready: true, created: true, reason: 'created' };
   } catch (error) {
     if (error?.code !== 11000) throw error;
+    return { ready: true, created: false, reason: 'duplicate_email' };
   }
 }
 async function readFullState(session = undefined) {
@@ -222,7 +226,7 @@ app.get('/api/status', async (_req, res) => {
   if (MONGO_CONFIGURED && !db) await connectMongo();
   // Retry first-manager bootstrap on status checks as well. This covers warm
   // serverless instances where env vars were corrected after initial startup.
-  if (db && JWT_CONFIGURED) await bootstrapManagerIfConfigured();
+  const managerBootstrap = db ? await bootstrapManagerIfConfigured() : { ready: false, reason: 'database_not_connected' };
   let connected = false;
   let usersExist = false;
   let version = 0;
@@ -236,7 +240,7 @@ app.get('/api/status', async (_req, res) => {
     } catch (error) { lastDbError = safeErrorText(error); connected = false; }
   }
   const mode = !MONGO_CONFIGURED ? 'local' : !connected ? 'unavailable' : !JWT_CONFIGURED ? 'setup-error' : 'mongodb';
-  res.json({ mode, mongodbConfigured: MONGO_CONFIGURED, connected, jwtConfigured: JWT_CONFIGURED, canAuthenticate: Boolean(connected && JWT_CONFIGURED), usersExist, workspaceVersion: version,
+  res.json({ mode, mongodbConfigured: MONGO_CONFIGURED, connected, jwtConfigured: JWT_CONFIGURED, canAuthenticate: Boolean(connected && JWT_CONFIGURED), managerBootstrap, usersExist, workspaceVersion: version,
     message: mode === 'local' ? 'MongoDB is not configured. The browser-local demo is available; no shared database sync is active.' : mode === 'unavailable' ? 'MongoDB Atlas is configured but unreachable. No remote save can be confirmed.' : mode === 'setup-error' ? 'MongoDB connects, but JWT_SECRET must be configured before authentication can be enabled.' : 'MongoDB connection ping and authentication configuration are ready.' });
 });
 
