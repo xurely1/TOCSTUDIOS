@@ -844,11 +844,27 @@ async function loadCommerce(){
  wl.innerHTML=(w.wastage||[]).length?tableOrEmpty(['Product','Qty','Stage','Store','Reason'],w.wastage.map(x=>'<tr><td>'+escapeHtml(x.productName)+'</td><td>'+escapeHtml(x.quantity+' '+x.unit)+'</td><td>'+escapeHtml(x.stage)+'</td><td>'+escapeHtml(x.store)+'</td><td>'+escapeHtml(x.reason)+'</td></tr>')):'<div class="empty">No wastage records yet.</div>';
  }catch(e){pl.innerHTML='<div class="notice warn">'+escapeHtml(e.message)+'</div>';}
 }
-async function submitPurchase(e){e.preventDefault();const body={supplierName:$('purchaseSupplier').value,invoiceNo:$('purchaseInvoice').value,invoiceDate:$('purchaseDate').value,receivingStore:$('purchaseStore').value,inboundTransport:Number($('purchaseTransport').value||0),source:$('purchaseSource').value,notes:$('purchaseNotes').value,lines:[1,2,3].map(i=>({name:$('purchaseLineName'+(i===1?'':i)).value,quantity:Number($('purchaseQty'+(i===1?'':i)).value),unit:$('purchaseUnit').value,unitRate:Number($('purchaseRate'+(i===1?'':i)).value),usableUnits:Number($('purchaseUsable'+(i===1?'':i)).value)})).filter(x=>x.name)};
- try{const preview=await commerceRequest('/api/commerce/purchases/preview',{method:'POST',body:JSON.stringify(body)});$('purchasePreview').classList.remove('hidden');$('purchasePreview').textContent='Landed total '+commerceMoney(preview.landedTotal)+' · Cost per usable unit '+commerceMoney(preview.lines[0].costPerUsableUnit)+' · Discard '+preview.lines[0].discardQty+' '+preview.lines[0].unit;
- if(!confirm('Save this purchase record? It will be pending receipt verification and will not update stock automatically.'))return;
- await commerceRequest('/api/commerce/purchases',{method:'POST',body:JSON.stringify(body)});$('purchaseForm').reset();toast('Purchase saved for receipt verification');loadCommerce();
- }catch(err){toast(err.message,'error');}}
+async function submitPurchase(e){
+ e.preventDefault();
+ try{
+  const unit=String($('purchaseUnit').value||'unit').trim()||'unit';
+  const isBunch=['bunch','bunches'].includes(unit.toLowerCase());
+  const lines=[1,2,3].map(i=>{
+   const suffix=i===1?'':String(i),name=$('purchaseLineName'+suffix).value.trim();
+   if(!name)return null;
+   const flower=getFlower(name),unitsPerPurchaseUnit=isBunch?Number(state.bunchSizes?.[flower?.id]||0):1;
+   if(isBunch&&(!flower||!unitsPerPurchaseUnit))throw new Error(`Set the standard bunch size for "${name}" in the catalogue before costing a bunch purchase.`);
+   return {name,quantity:Number($('purchaseQty'+suffix).value),unit,unitRate:Number($('purchaseRate'+suffix).value),usableUnits:Number($('purchaseUsable'+suffix).value),unitsPerPurchaseUnit,usableUnit:isBunch?'stem':unit};
+  }).filter(Boolean);
+  const body={supplierName:$('purchaseSupplier').value,invoiceNo:$('purchaseInvoice').value,invoiceDate:$('purchaseDate').value,receivingStore:$('purchaseStore').value,inboundTransport:Number($('purchaseTransport').value||0),source:$('purchaseSource').value,notes:$('purchaseNotes').value,lines};
+  const preview=await commerceRequest('/api/commerce/purchases/preview',{method:'POST',body:JSON.stringify(body)});
+  $('purchasePreview').classList.remove('hidden');
+  $('purchasePreview').textContent='Landed total '+commerceMoney(preview.landedTotal)+' · Cost per usable '+preview.lines[0].usableUnit+' '+commerceMoney(preview.lines[0].costPerUsableUnit)+' · Discard '+preview.lines[0].discardQty+' '+preview.lines[0].usableUnit;
+  if(!confirm('Save this purchase record? It will be pending receipt verification and will not update stock automatically.'))return;
+  await commerceRequest('/api/commerce/purchases',{method:'POST',body:JSON.stringify(body)});
+  $('purchaseForm').reset();toast('Purchase saved for receipt verification');loadCommerce();
+ }catch(err){toast(err.message,'error');}
+}
 function cpqPayload(){const name=$('cpqProduct').value,quantity=Number($('cpqQty').value),unitCost=Number($('cpqUnitCost').value),componentQty=Number($('cpqComponentQty').value);return {customer:{name:$('cpqCustomer').value,phone:$('cpqPhone').value},components:[{name,quantity:quantity*componentQty,unit:'unit',unitCost}],labour:Number($('cpqLabour').value||0)*quantity,otherCosts:Number($('cpqOther').value||0)*quantity,delivery:Number($('cpqDelivery').value||0),targetMargin:Number($('cpqMargin').value||0)/100,discount:Number($('cpqDiscount').value||0)}}
 async function previewCpq(e){e.preventDefault();try{lastCpqPayload=cpqPayload();const d=await commerceRequest('/api/commerce/quotes/preview',{method:'POST',body:JSON.stringify(lastCpqPayload)});lastCpqResult=d.quote;$('cpqResult').classList.remove('hidden');$('cpqResult').innerHTML='<b>Indicative quote: '+commerceMoney(d.quote.quoteTotal)+'</b><div>Product cost: '+commerceMoney(d.quote.productCost)+' · Recommended product price: '+commerceMoney(d.quote.recommendedProductPrice)+' · Gross profit: '+commerceMoney(d.quote.grossProfit)+'</div><div class="tiny">'+escapeHtml(d.quote.note)+'</div>';}catch(err){toast(err.message,'error');}}
 async function saveCpqQuote(){if(!lastCpqResult||!lastCpqPayload){toast('Calculate the quotation first.','error');return;}try{await commerceRequest('/api/commerce/quotes',{method:'POST',body:JSON.stringify({...lastCpqPayload,store:$('cpqStore').value,source:'manual'})});toast('Draft quotation saved');loadCommerce();}catch(e){toast(e.message,'error');}}
