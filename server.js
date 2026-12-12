@@ -358,6 +358,9 @@ app.get('/api/health', async (_req, res) => {
   if (MONGO_CONFIGURED && !db) await connectMongo();
   res.status(db && JWT_CONFIGURED ? 200 : 503).json({ ok: Boolean(db && JWT_CONFIGURED), databaseConnected: Boolean(db), authConfigured: JWT_CONFIGURED, time: new Date().toISOString() });
 });
+// Public OneTeam Digital product site and authenticated application entry point.
+app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'website.html')));
+app.get(['/app', '/app/'], (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.use(express.static(path.join(__dirname, 'public'), { etag: true, maxAge: process.env.NODE_ENV === 'production' ? '5m' : 0, setHeaders(res, filePath) { if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-store'); } }));
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next(new HttpError(404, 'API route not found.', 'NOT_FOUND'));
