@@ -150,7 +150,7 @@ document.getElementById('docForm').addEventListener('submit',e=>{
 });
 function openModal(type){document.getElementById('modalTitle').textContent=type==='invoice'?'Create invoice':type==='payment'?'Receive payment':type==='order'?'Create order':'Create quotation';document.getElementById('modal').classList.add('open')}
 function closeModal(){document.getElementById('modal').classList.remove('open')}
-document.getElementById('docForm').addEventListener('submit',e=>{e.preventDefault();alert('Preview flow demonstrated. Production document creation is not connected yet.');closeModal()});
+
 function filterDocs(type){document.querySelectorAll('#docTable tbody tr').forEach(r=>r.style.display=type==='all'||r.dataset.type===type?'':'none')}
 let waCurrentPhone='+919876543210';
 function selectWa(name,message,phone){document.getElementById('waSelectedName').textContent=name;document.getElementById('waSelectedMessage').textContent='WhatsApp conversation · '+name;document.getElementById('waTranscript').innerHTML='<div class="chat-date">RECENT MESSAGES · DEMO</div><div class="bubble in">'+message+'<small>10:42 AM</small></div><div class="bubble out">Thanks for the details! We are checking availability and will share a quote shortly.<small>10:44 AM</small></div>';document.getElementById('waCustomer').value=name;document.getElementById('waPhone').value=phone;document.getElementById('waItems').value=message;waCurrentPhone=phone;document.querySelectorAll('.wa-card').forEach(x=>x.classList.remove('selected'));event.currentTarget.closest('.wa-card').classList.add('selected')}
