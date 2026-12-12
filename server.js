@@ -200,6 +200,9 @@ function clearSessionCookie(res) {
 }
 
 app.disable('x-powered-by');
+// Vercel terminates TLS and forwards the client IP through X-Forwarded-For.
+// Trust the single platform proxy so express-rate-limit can identify clients safely.
+app.set('trust proxy', 1);
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -217,6 +220,9 @@ const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHe
 
 app.get('/api/status', async (_req, res) => {
   if (MONGO_CONFIGURED && !db) await connectMongo();
+  // Retry first-manager bootstrap on status checks as well. This covers warm
+  // serverless instances where env vars were corrected after initial startup.
+  if (db && JWT_CONFIGURED) await bootstrapManagerIfConfigured();
   let connected = false;
   let usersExist = false;
   let version = 0;
