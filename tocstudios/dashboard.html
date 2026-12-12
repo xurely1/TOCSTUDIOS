@@ -63,7 +63,73 @@ td{padding:14px 9px;white-space:nowrap}
 @media(max-width:800px){.app{grid-template-columns:70px minmax(0,1fr)}.side{padding:18px 8px}.brand{padding:5px 0}.store{display:none}.nav button,.nav-more summary{justify-content:center;padding:12px 4px}.nav-more summary .label{display:none}.nav-sub{padding-left:0}.nav-sub button .label{display:none}.nav-sub button{text-align:center}.help{display:none}.top{padding:0 18px}.content{padding:22px 18px 40px}.welcome h1{font-size:25px}}
 @media(max-width:600px){.app{grid-template-columns:1fr}.side{position:relative;height:auto;min-height:0;padding:10px 12px;gap:10px;display:block}.brand{display:none}.store{display:none}.nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:2px}.nav button,.nav-more summary{flex:0 0 auto;min-height:40px;padding:9px 12px;font-size:12px;white-space:nowrap}.nav button .label,.nav-more summary .label{display:inline}.nav .ico,.nav-more summary .ico{width:auto;margin-right:6px}.nav-more{flex:0 0 auto}.nav-sub{position:absolute;right:10px;top:56px;z-index:6;background:#223452;border-radius:12px;padding:8px;box-shadow:0 12px 28px #17243d30}.nav-sub button .label{display:inline}.top{height:58px;padding:0 14px}.search{width:70%;font-size:12px}.content{padding:19px 13px 34px}.welcome{display:block}.welcome h1{font-size:23px}.date{display:inline-block;margin-top:10px;font-size:11px}.actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.action{min-height:116px;padding:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px}.stat strong{font-size:21px}.columns,.wa-layout{grid-template-columns:1fr}.toolbar{align-items:flex-start;flex-wrap:wrap}.tablewrap{overflow:auto}.formgrid{grid-template-columns:1fr}}
 
-</style>
+
+/* Analytics-first retail dashboard refresh */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+body{font-family:'DM Sans',Inter,ui-sans-serif,system-ui,sans-serif;background:#f6f7fb;color:#20243a}
+h1,h2,h3,.brand,.stat strong,.kpi-card strong{font-family:'Plus Jakarta Sans','DM Sans',sans-serif}
+:root{--purple:#7568e8;--green:#159b78;--ink:#20243a;--muted:#858ba0;--line:#ececf3;--bg:#f6f7fb}
+.content{max-width:1600px}
+.analytics-overview{margin:0 0 24px}
+.overview-head{display:flex;justify-content:space-between;align-items:flex-end;margin:0 0 16px}
+.eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#8a86bd}
+.overview-head h2{font-size:22px;letter-spacing:-.7px;margin:5px 0 3px;color:#20243a}
+.overview-head p,.card-heading p{font-size:12px;color:#9297a9;margin:0}
+.period-chip{border:1px solid #e8e8f0;background:#fff;padding:9px 12px;border-radius:10px;font-size:12px;color:#666d82}
+.period-chip span{margin-left:14px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:14px}
+.kpi-card,.chart-card{background:#fff;border:1px solid #ececf3;border-radius:15px;padding:17px 18px;box-shadow:0 4px 16px #24254a06;min-width:0}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;color:#858ba0;font-size:12px;font-weight:600}
+.kpi-icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.kpi-icon.violet{background:#f0edff;color:#7768e9}.kpi-icon.mint{background:#e7f8f2;color:#159b78}.kpi-icon.peach{background:#fff0e9;color:#e28b5b}.kpi-icon.yellow{background:#fff7df;color:#c18b22}
+.kpi-card strong{display:block;font-size:25px;letter-spacing:-1px;color:#252842;margin:12px 0 5px}
+.kpi-foot{font-size:10px;color:#a0a4b2}.trend{color:#159b78;font-weight:800}.attention{color:#c18b22;font-weight:800}
+.sparkline{height:24px;margin-top:8px}.sparkline svg{width:100%;height:100%;overflow:visible}.sparkline path{fill:none;stroke:#8a7bf0;stroke-width:2.5;stroke-linecap:round}
+.kpi-note{font-size:10px;color:#a0a4b2;margin-top:8px}
+.analytics-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);gap:14px;margin-bottom:14px}
+.card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card-heading h3{font-size:14px;margin:0 0 4px;color:#282b46;letter-spacing:-.2px}
+.chart-total{font-family:'Plus Jakarta Sans';font-size:18px;font-weight:800;color:#252842;text-align:right;white-space:nowrap}
+.chart-total small{display:block;font:700 10px 'DM Sans';color:#159b78;margin-top:2px}
+.chart-legend{display:flex;gap:18px;font-size:10px;color:#969bad;margin:19px 0 4px}
+.chart-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#796be9;margin-right:5px}.chart-legend .muted-dot{background:#d9d9e5}
+.sales-chart{height:164px;display:flex;gap:10px;align-items:stretch}
+.y-labels{display:flex;flex-direction:column;justify-content:space-between;color:#a4a8b7;font-size:9px;padding:0 0 2px}
+.sales-chart svg{width:100%;height:100%;overflow:visible}
+.gridline{stroke:#f0f0f5;stroke-width:1;stroke-dasharray:3 5}.area{fill:url(#salesFill)}.line{fill:none;stroke:#796be9;stroke-width:3;stroke-linecap:round}
+.x-labels{display:flex;justify-content:space-between;padding-left:38px;color:#a4a8b7;font-size:9px;margin-top:8px}
+.ops-card{background:#f1efff;border:1px solid #e8e3ff;border-radius:15px;padding:17px 18px;overflow:hidden;min-width:0}
+.ops-card .card-heading p{max-width:235px;line-height:1.5;margin-top:5px;color:#8582a4}
+.live-dot{font-size:8px;letter-spacing:.8px;color:#6b60c8;background:#e5e0ff;padding:6px 8px;border-radius:20px;white-space:nowrap}
+.doodle-scene{height:170px;margin:2px -4px 0}.doodle-scene svg{width:100%;height:100%;overflow:visible}
+.doodle-ground{fill:none;stroke:#d8d2f4;stroke-width:2;stroke-dasharray:4 5}
+.doodle-limb{fill:none;stroke:#34415e;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.doodle-body{fill:#ffbd78;stroke:#34415e;stroke-width:2.5;stroke-linejoin:round}.body-lilac{fill:#a89af5}
+.doodle-skin{fill:#f4c49c;stroke:#34415e;stroke-width:2.5}.doodle-hair{fill:#57456d}.hair-dark{fill:#29344e}
+.doodle-ball circle{fill:#ffcb67;stroke:#34415e;stroke-width:2}.doodle-ball path{fill:none;stroke:#34415e;stroke-width:1.5}.ball-two circle{fill:#9b8cf0}
+.doodle-loop{fill:none;stroke:#9c91e6;stroke-width:2;stroke-dasharray:4 5}
+.doodle-box rect{fill:#fff;stroke:#34415e;stroke-width:2}.doodle-box path{fill:none;stroke:#34415e;stroke-width:1.5}.box-purple rect{fill:#d9d1ff}
+.doodle-tag rect{fill:#fff;stroke:#d8d2f4;stroke-width:1}.doodle-tag text{font:700 9px 'DM Sans';letter-spacing:1px;fill:#6c61c3;text-anchor:middle}.tag-green rect{fill:#e0f6ed;stroke:#c3eadb}.tag-green text{fill:#188565}
+.doodle-star{fill:#f0b74c}.star-pink{fill:#ef9eb7}
+.doodle-caption{text-align:center;font-size:11px;color:#8884a5;margin-top:-3px}.doodle-caption strong{color:#5d54aa;margin-left:4px}
+.lower-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.text-action{border:0;background:#f3f1ff;color:#6c61c3;padding:7px 9px;border-radius:8px;font-size:10px;font-weight:700;white-space:nowrap}
+.store-bars{display:grid;gap:13px;margin-top:20px}
+.store-bars>div{display:grid;grid-template-columns:86px minmax(40px,1fr) 48px;align-items:center;gap:10px;font-size:10px;color:#858ba0}
+.store-bars>div>div{height:7px;background:#f0eff8;border-radius:9px;overflow:hidden}.store-bars i{display:block;height:100%;background:linear-gradient(90deg,#8d80f1,#b4a9ff);border-radius:9px}
+.store-bars b{font-size:10px;color:#444862;text-align:right}
+.attention-count{font-size:10px;color:#c18b22;background:#fff6df;padding:6px 8px;border-radius:20px;white-space:nowrap}
+.attention-list{display:grid;gap:7px;margin-top:13px}
+.attention-list>div{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #f3f3f7}.attention-list>div:last-child{border:0}
+.attention-icon{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:#fff0e9;color:#d77b50;font-weight:800;font-size:12px;flex:0 0 auto}
+.attention-icon.amber{background:#fff6df;color:#c18b22}.attention-icon.blue{background:#edf2ff;color:#6880d8}.attention-icon.green{background:#e7f8f2;color:#159b78}
+.attention-list b{display:block;font-size:11px;color:#444862}.attention-list small{display:block;font-size:9px;color:#9a9eae;margin-top:2px}
+.attention-list button{margin-left:auto;border:0;background:transparent;color:#7166d5;font-size:10px;font-weight:700;white-space:nowrap}
+.actions{margin-top:0}.action{border-radius:13px;min-height:112px}.stats{display:none}
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-grid{grid-template-columns:1fr 1fr}.doodle-scene{height:150px}}
+@media(max-width:800px){.analytics-grid,.lower-grid{grid-template-columns:1fr}.ops-card{min-height:270px}.doodle-scene{height:170px}}
+@media(max-width:600px){.overview-head{align-items:flex-start;gap:10px}.overview-head h2{font-size:19px}.period-chip{font-size:10px;padding:8px}.kpi-grid{gap:8px}.kpi-card{padding:13px}.kpi-card strong{font-size:21px}.kpi-top{font-size:10px}.analytics-grid,.lower-grid{gap:10px}.chart-card,.ops-card{padding:14px}.sales-chart{height:140px}.doodle-scene{height:155px}.store-bars>div{grid-template-columns:76px minmax(30px,1fr) 43px;gap:7px}}
+\n</style>
 </head>
 <body>
 <div class="app">
@@ -85,7 +151,37 @@ td{padding:14px 9px;white-space:nowrap}
 </nav><div class="help">Need help?<br><b>Talk to support</b></div></aside>
 <main class="main"><header class="top"><div class="search">⌕ &nbsp; Find a customer, order or product</div><div class="user">● &nbsp; RV &nbsp;⌄</div></header>
 <div class="content">
-<section class="page active" id="dashboard"><div class="welcome"><div><h1>Good morning!</h1><div class="sub">Your business at a glance. Choose a task below to get started.</div></div><div class="date">Saturday, 12 December 2026 &nbsp; · &nbsp; All stores ▾</div></div>
+<section class="page active" id="dashboard"><div class="welcome"><div><h1>Good morning, team 👋</h1><div class="sub">Here’s what’s happening across your retail business today.</div></div><div class="date">Saturday, 12 December 2026 &nbsp; · &nbsp; All stores ▾</div></div>
+<section class="analytics-overview">
+<div class="overview-head"><div><span class="eyebrow">STORE PERFORMANCE</span><h2>Your retail pulse</h2><p>Sales, orders and store activity — all in one place.</p></div><div class="period-chip">Last 30 days <span>⌄</span></div></div>
+<div class="kpi-grid">
+<article class="kpi-card"><div class="kpi-top"><span>Gross sales</span><span class="kpi-icon violet">↗</span></div><strong>₹18.42L</strong><div class="kpi-foot"><span class="trend">↑ 14.8%</span> <span>vs last month</span></div><div class="sparkline"><svg viewBox="0 0 160 34" preserveAspectRatio="none"><path d="M0 27 C15 24 18 28 32 19 S54 22 68 15 S88 20 103 11 S126 16 140 6 S151 8 160 3" /></svg></div></article>
+<article class="kpi-card"><div class="kpi-top"><span>Orders processed</span><span class="kpi-icon mint">▤</span></div><strong>342</strong><div class="kpi-foot"><span class="trend">↑ 9.2%</span> <span>vs last month</span></div><div class="kpi-note">11.4 orders per day</div></article>
+<article class="kpi-card"><div class="kpi-top"><span>Average order value</span><span class="kpi-icon peach">₹</span></div><strong>₹5,386</strong><div class="kpi-foot"><span class="trend">↑ 6.4%</span> <span>vs last month</span></div><div class="kpi-note">Across all 5 stores</div></article>
+<article class="kpi-card"><div class="kpi-top"><span>Pending fulfilment</span><span class="kpi-icon yellow">◷</span></div><strong>18</strong><div class="kpi-foot"><span class="attention">Needs attention</span> <span>across stores</span></div><div class="kpi-note">6 due for delivery today</div></article>
+</div>
+<div class="analytics-grid">
+<article class="chart-card"><div class="card-heading"><div><h3>Sales overview</h3><p>Revenue performance over the month</p></div><span class="chart-total">₹18.42L <small>+14.8%</small></span></div>
+<div class="chart-legend"><span><i></i> This month</span><span><i class="muted-dot"></i> Previous month</span></div>
+<div class="sales-chart"><div class="y-labels"><span>₹2.5L</span><span>₹1.8L</span><span>₹1.2L</span><span>₹0.6L</span><span>₹0</span></div><svg viewBox="0 0 700 210" preserveAspectRatio="none" role="img" aria-label="Illustrative monthly sales trend"><defs><linearGradient id="salesFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7c6cf2" stop-opacity=".22"/><stop offset="1" stop-color="#7c6cf2" stop-opacity="0"/></linearGradient></defs><path class="gridline" d="M0 18H700 M0 61H700 M0 104H700 M0 147H700 M0 190H700"/><path class="area" d="M0 157 C25 151 37 130 62 138 S102 118 124 127 S165 92 186 108 S226 116 248 91 S288 82 310 99 S351 66 372 76 S412 57 434 71 S474 88 496 60 S536 44 558 55 S598 39 620 48 S663 22 700 29 L700 190 L0 190Z"/><path class="line" d="M0 157 C25 151 37 130 62 138 S102 118 124 127 S165 92 186 108 S226 116 248 91 S288 82 310 99 S351 66 372 76 S412 57 434 71 S474 88 496 60 S536 44 558 55 S598 39 620 48 S663 22 700 29"/></svg></div><div class="x-labels"><span>1 Dec</span><span>5 Dec</span><span>10 Dec</span><span>15 Dec</span><span>20 Dec</span><span>25 Dec</span><span>30 Dec</span></div>
+</article>
+<article class="ops-card"><div class="card-heading"><div><h3>Retail, in motion</h3><p>Your team has a lot in play. toc keeps the balls moving.</p></div><span class="live-dot">● LIVE VIEW</span></div>
+<div class="doodle-scene" aria-label="Playful doodle characters juggling retail operations, sales and customer orders">
+<svg viewBox="0 0 440 230" role="img" aria-hidden="true">
+<path class="doodle-ground" d="M18 204 Q115 194 220 204 T422 202"/>
+<g class="doodle-ball"><circle cx="82" cy="48" r="17"/><path d="M72 48q10-13 20 0q-10 13-20 0"/></g><g class="doodle-ball ball-two"><circle cx="351" cy="37" r="15"/><path d="M342 37q9-12 18 0q-9 12-18 0"/></g>
+<path class="doodle-loop" d="M91 67Q115 7 164 44 M300 44Q334 0 350 22"/>
+<g transform="translate(120 70)"><path class="doodle-limb" d="M36 82L8 116 0 145 M62 82l28 34 8 28 M33 49L5 28 -8 3 M66 48l29-25 18-1"/><path class="doodle-body" d="M28 43q20-15 43 0l-4 55H30Z"/><circle class="doodle-skin" cx="49" cy="22" r="22"/><path class="doodle-hair" d="M28 20q-1-26 23-24 22 2 21 22-11-9-22-9-11 0-22 11"/><circle cx="42" cy="22" r="2" fill="#27334a"/><circle cx="56" cy="22" r="2" fill="#27334a"/><path d="M44 31q6 6 12 0" fill="none" stroke="#27334a" stroke-width="2" stroke-linecap="round"/><path class="doodle-limb" d="M0 145l-10 4m108-2 10 4"/></g>
+<g transform="translate(265 93)"><path class="doodle-limb" d="M32 67L14 100 8 128 M62 67l18 33 8 28 M30 39L6 20 -4 1 M65 39l22-20 13-2"/><path class="doodle-body body-lilac" d="M25 36q20-12 42 0l-2 53H28Z"/><circle class="doodle-skin" cx="47" cy="17" r="20"/><path class="doodle-hair hair-dark" d="M27 17Q27-7 48-5q23 2 21 25-12-9-22-9-10 0-20 6"/><circle cx="40" cy="17" r="2" fill="#27334a"/><circle cx="54" cy="17" r="2" fill="#27334a"/><path d="M42 25q5 5 10 0" fill="none" stroke="#27334a" stroke-width="2" stroke-linecap="round"/></g>
+<g class="doodle-box" transform="translate(15 145)"><rect width="43" height="35" rx="5"/><path d="M0 10h43M21 0v35"/></g><g class="doodle-box box-purple" transform="translate(378 151)"><rect width="42" height="33" rx="5"/><path d="M0 10h42M21 0v33"/></g>
+<g class="doodle-tag" transform="translate(26 9)"><rect width="91" height="25" rx="12"/><text x="45" y="17">SALES</text></g><g class="doodle-tag tag-green" transform="translate(291 8)"><rect width="112" height="25" rx="12"/><text x="56" y="17">OPERATIONS</text></g>
+<g class="doodle-star"><path d="M211 22l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z"/></g><g class="doodle-star star-pink"><path d="M220 151l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/></g>
+</svg></div><div class="doodle-caption"><span>One busy retail day.</span><strong>One calm dashboard.</strong></div></article>
+</div>
+<div class="lower-grid"><article class="chart-card"><div class="card-heading"><div><h3>Store performance</h3><p>Sales contribution by location</p></div><button class="text-action" onclick="navTo('stores')">View stores ↗</button></div>
+<div class="store-bars"><div><span>Narsingi</span><div><i style="width:88%"></i></div><b>₹5.2L</b></div><div><span>Gachibowli</span><div><i style="width:74%"></i></div><b>₹4.3L</b></div><div><span>Kokapet</span><div><i style="width:61%"></i></div><b>₹3.6L</b></div><div><span>Manikonda</span><div><i style="width:49%"></i></div><b>₹2.9L</b></div><div><span>Shaikpet</span><div><i style="width:41%"></i></div><b>₹2.4L</b></div></div></article>
+<article class="chart-card"><div class="card-heading"><div><h3>What needs attention</h3><p>Small things to keep the day moving</p></div><span class="attention-count">4 items</span></div><div class="attention-list"><div><span class="attention-icon">!</span><span><b>6 orders</b><small>Delivery due today</small></span><button onclick="navTo('orders')">Review</button></div><div><span class="attention-icon amber">◷</span><span><b>8 quotations</b><small>Waiting for customer response</small></span><button onclick="navTo('documents')">Follow up</button></div><div><span class="attention-icon blue">▦</span><span><b>12 products</b><small>Running low on stock</small></span><button onclick="navTo('inventory')">Check stock</button></div><div><span class="attention-icon green">₹</span><span><b>3 payments</b><small>Awaiting collection</small></span><button onclick="navTo('documents')">View bills</button></div></div></article></div>
+</section>
 <div class="actions">
 <button class="action" onclick="openModal('quotation')"><span class="symbol">＋</span><b>Create quotation</b><small>Send a price quote</small></button>
 <button class="action" onclick="openModal('invoice')"><span class="symbol">▤</span><b>Create invoice</b><small>Bill a customer</small></button>
