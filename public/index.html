@@ -187,6 +187,37 @@ main{margin-left:226px;max-width:none;padding:30px clamp(22px,3vw,46px) 60px}
 @media(max-width:460px){.topright{display:none}.brand h1{font-size:17px}.brand p{font-size:10px}.chatdesk-details{padding:15px}}
 
 </style>
+
+<style id="mongo-workspace-styles">
+.mongo-gate{position:fixed;inset:0;z-index:99999;background:rgba(20,34,26,.68);backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;overflow:auto}
+.mongo-gate[hidden],.mongo-workspace-bar[hidden],.mongo-modal[hidden]{display:none!important}
+.mongo-gate-card{width:min(560px,100%);background:#fffdf8;border:1px solid #e2e9df;border-radius:24px;box-shadow:0 28px 90px #10281e42;padding:clamp(22px,5vw,34px);color:#25382c}
+.mongo-gate-card .mongo-eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#6f8975;font-weight:800}
+.mongo-gate-card h2{font:normal clamp(25px,4vw,34px)/1.16 Georgia,serif;color:#244d38;margin:9px 0 10px}
+.mongo-gate-card p{line-height:1.55;color:#617064;font-size:14px}
+.mongo-gate-card label{display:block;font-size:12px;font-weight:750;margin:13px 0 6px;color:#354b3c}
+.mongo-gate-card input,.mongo-modal input,.mongo-modal select{width:100%;padding:12px 13px;border:1px solid #d7e1d7;border-radius:10px;font:inherit;background:#fff;color:#27372c;box-sizing:border-box}
+.mongo-gate-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.mongo-gate-actions button{flex:1;min-width:150px}
+.mongo-primary{background:#28563e!important;color:white!important;border:1px solid #28563e!important}.mongo-secondary{background:#fff!important;color:#2d563f!important;border:1px solid #d4dfd4!important}
+.mongo-status-msg{padding:11px 13px;border-radius:11px;background:#edf4ec;border:1px solid #dce9dc;color:#355843;font-size:13px;margin:13px 0}
+.mongo-status-msg.error{background:#fff0ee;border-color:#f2d0ca;color:#953f32}.mongo-status-msg.warn{background:#fff6e1;border-color:#f0dfae;color:#7e6124}
+.mongo-workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px clamp(16px,4vw,44px);padding:10px 13px;border:1px solid #dce7dc;border-radius:13px;background:#f5f8f2;color:#304e3a;font-size:12px}
+.mongo-workspace-bar .mongo-actions{display:flex;gap:8px;flex-wrap:wrap}.mongo-workspace-bar button{font-size:12px!important;padding:7px 10px!important}
+body.mongo-connected #demoRoleWrap,body.mongo-connected #sampleBtn,body.mongo-connected #resetBtn{display:none!important}
+body.mongo-connected #localModeNotice{display:none!important}
+body.mongo-connected.role-florist #exportBtn,body.mongo-connected.role-florist .filelabel{display:none!important}
+body.mongo-connected .topright{align-items:center}
+.mongo-modal{position:fixed;inset:0;z-index:100000;background:rgba(20,34,26,.58);display:grid;place-items:center;padding:18px;overflow:auto}
+.mongo-modal-card{width:min(780px,100%);max-height:90vh;overflow:auto;background:#fffdf8;border-radius:20px;padding:24px;border:1px solid #e2e9df;box-shadow:0 20px 70px #10281e40}
+.mongo-modal-head{display:flex;align-items:start;justify-content:space-between;gap:14px}.mongo-modal h2{font:normal 28px Georgia,serif;color:#244d38;margin:0 0 8px}.mongo-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mongo-users-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}.mongo-users-table th,.mongo-users-table td{padding:10px;border-bottom:1px solid #e2e9df;text-align:left}.mongo-users-table th{font-size:11px;text-transform:uppercase;color:#617064}
+.mongo-readonly-note{font-size:12px;color:#6c7d70;line-height:1.5}
+@media(max-width:560px){.mongo-form-grid{grid-template-columns:1fr}.mongo-workspace-bar{align-items:flex-start}.mongo-workspace-bar .mongo-actions{width:100%}.mongo-workspace-bar .mongo-actions button{flex:1}}
+
+/* Keep the connection gate above every workspace layer. */
+.mongo-gate{position:fixed!important;inset:0!important;z-index:99999!important;display:grid;place-items:center;overflow:auto;padding:18px;background:rgba(20,34,26,.68);backdrop-filter:blur(6px)}
+.mongo-gate[hidden],.mongo-workspace-bar[hidden],.mongo-modal[hidden]{display:none!important}
+.mongo-gate-card{width:min(560px,100%);margin:auto}
+</style>
 </head>
 <body>
 
