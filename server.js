@@ -242,6 +242,9 @@ app.get('/api/status', async (_req, res) => {
 
 app.post('/api/auth/login', loginLimiter, async (req, res, next) => {
   try {
+    // Vercel may route login to a fresh serverless instance that has not
+    // handled /api/status yet. Establish MongoDB before checking readiness.
+    if (MONGO_CONFIGURED && !db) await connectMongo();
     requireReady();
     const email = emailKey(req.body?.email);
     const password = String(req.body?.password || '');
