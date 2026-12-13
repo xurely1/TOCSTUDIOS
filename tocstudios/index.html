@@ -613,4 +613,61 @@ footer{background:#fbf9ff;border-top:1px solid #eeeaf8}
 .iba-idot svg{width:100%;height:100%;display:block}
 .iba-istem{width:5px;height:12px;border-radius:4px;background:linear-gradient(180deg,#b99cff,#683df0);display:block}
 </style>
+<style id="toc-design-system-consistency">
+/* One shared TOC Studios design system */
+:root{
+ --navy:#252542;--navy2:#37345f;--ink:#292943;--muted:#72758d;
+ --line:#e9e5f3;--bg:#faf8ff;--green:#7568e8;--lime:#f0edff;
+ --iba-ink:#252542;--iba-violet:#7568e8;--iba-lilac:#f0edff;
+ --iba-peach:#fff0e8;--iba-mint:#e7f8f0;--iba-yellow:#fff4cc;
+ --toc-radius-sm:10px;--toc-radius-md:16px;--toc-radius-lg:22px;
+}
+body{color:var(--ink);background:#fffefa}
+h1,h2,h3,h4,strong,b{ text-wrap:pretty}
+h1,h2,.section h2,.day-intro h2,.comic-head h2{color:var(--navy)}
+p{color:var(--muted)}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #a99cff;outline-offset:3px}
+header{background:#fffef9ed;border-color:var(--line)}
+.links{color:#555572}
+.links a:hover,.nav-dropdown a:hover,.footer-links a:hover{color:var(--iba-violet)}
+.nav-dropdown{border-color:var(--line);border-radius:14px}
+.nav-dropdown a:hover{background:var(--iba-lilac)}
+.btn{border-radius:999px;font-weight:750}
+.btn-dark{background:var(--navy);color:#fff;box-shadow:0 4px 0 #17172f}
+.btn-dark:hover{background:#39365f;box-shadow:0 6px 0 #17172f}
+.btn-light{border-color:#ded9f3;background:#fff;color:var(--navy)}
+.eyebrow,.kicker,.quest-kicker,.num,.step strong,.cost-label{color:var(--iba-violet)}
+.eyebrow{background:var(--iba-lilac);border-color:#e4defe}
+.eyebrow i{background:var(--iba-violet)}
+.section.soft,.day-story{background:linear-gradient(180deg,#faf8ff,#fffefa)}
+.problem,.feature,.industry,.cost-card,.catalog,.day-card,.comic-panel,.step,.mini-panel,.metric,.dash,.quest-scene,.quest-guide,.catalog-note{
+ border-color:var(--line);border-radius:var(--toc-radius-md)
+}
+.problem,.feature,.industry,.cost-card,.catalog,.day-card,.comic-panel,.quest-scene,.quest-guide{box-shadow:0 8px 24px #302b6409}
+.problem:hover,.feature:hover,.industry:hover{box-shadow:0 14px 30px #302b6413}
+.problem .ic,.catalog-note,.pill:not(.amber):not(.blue),.tag{background:var(--iba-lilac);color:#6256bd}
+.cost-card.highlight{background:linear-gradient(145deg,#f0edff,#faf8ff);border-color:#ded7ff}
+.checklist div:before{color:var(--iba-violet)}
+.step{border-top-color:#dcd6f6}
+.pill.amber{background:#fff4df;color:#9a6511}.pill.blue{background:#edf3ff;color:#3d5f9a}
+.cta{background:radial-gradient(circle at 90% 0,#6256a4 0,transparent 34%),linear-gradient(115deg,#252542,#49436f);border-radius:var(--toc-radius-lg)}
+footer{background:#fbf9ff;border-top:1px solid var(--line)}
+input,textarea,select{border-color:#e3dfef!important;border-radius:var(--toc-radius-sm)}
+input:focus,textarea:focus,select:focus{border-color:var(--iba-violet)!important;box-shadow:0 0 0 3px #7568e820!important}
+.catalog{background:linear-gradient(145deg,#fff,#faf8ff)}
+.item{border-color:#eeeaf5;border-radius:14px}
+.item-info b{color:#34334f}
+.float-note{border-radius:14px;color:var(--navy)}
+.iba-launcher{background:linear-gradient(110deg,#252542,#51468f);border-radius:999px}
+.iba-head{background:linear-gradient(110deg,#252542,#51468f)}
+.iba-quick button{border-color:#e2def7;color:#51468f}
+@media(max-width:600px){
+ .section{padding:58px 0}
+ .problem,.feature,.industry,.cost-card,.catalog,.day-card{border-radius:15px}
+ .cta{border-radius:18px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
 </body></html>
