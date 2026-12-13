@@ -670,4 +670,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--iba-violet)!important
  *,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
 </style>
+
+<style id="responsive-story-heading-fix">
+/* Keep the Ask Iba story heading readable at desktop zoom and narrow viewports. */
+html,body{max-width:100%;overflow-x:clip}
+#owner-quest .wrap{width:min(1160px,calc(100% - 48px));max-width:100%;margin-inline:auto}
+#owner-quest .quest-heading{display:block;width:100%;max-width:760px;margin:18px auto 32px;padding-inline:16px;text-align:center}
+#owner-quest .quest-heading h2{display:block;width:100%;max-width:100%;white-space:normal!important;overflow-wrap:break-word;word-break:normal;font-size:clamp(28px,3.2vw,46px);line-height:1.12;letter-spacing:clamp(-1.6px,-.1vw,-.5px)}
+#owner-quest .quest-heading p{width:100%;max-width:100%;overflow-wrap:break-word}
+@media(max-width:600px){#owner-quest .wrap{width:calc(100% - 30px)}#owner-quest .quest-heading{padding-inline:4px;margin:16px auto 22px}#owner-quest .quest-heading h2{font-size:clamp(27px,7vw,36px);letter-spacing:-.8px}}
+</style>
 </body></html>
