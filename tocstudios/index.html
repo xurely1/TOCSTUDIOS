@@ -456,11 +456,11 @@ document.querySelectorAll("main section").forEach((section,index)=>{
 </style>
 <div id="iba-widget">
   <button class="iba-launcher" id="iba-open" type="button" aria-label="Open Ask Iba chat" aria-expanded="false">
-    <span class="iba-avatar" aria-hidden="true">I</span><span>Ask Iba ✨</span>
+    <span class="iba-avatar iba-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="13" fill="url(#ibaMarkGrad)"/><path d="M24 10c2.8 7.2 4.8 9.2 12 12-7.2 2.8-9.2 4.8-12 12-2.8-7.2-4.8-9.2-12-12 7.2-2.8 9.2-4.8 12-12Z" fill="#fff"/><defs><linearGradient id="ibaMarkGrad" x1="4" y1="3" x2="44" y2="45"><stop stop-color="#c9b7ff"/><stop offset="1" stop-color="#6438ee"/></linearGradient></defs></svg></span><span class="iba-launcher-label">Ask <span class="iba-iword"><span class="iba-idot" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="13" fill="url(#ibaWordGrad)"/><path d="M24 10c2.8 7.2 4.8 9.2 12 12-7.2 2.8-9.2 4.8-12 12-2.8-7.2-4.8-9.2-12-12 7.2-2.8 9.2-4.8 12-12Z" fill="#fff"/><defs><linearGradient id="ibaWordGrad" x1="4" y1="3" x2="44" y2="45"><stop stop-color="#c9b7ff"/><stop offset="1" stop-color="#6438ee"/></linearGradient></defs></svg></span><span class="iba-istem"></span></span>ba</span>
   </button>
   <section class="iba-panel" id="iba-panel" role="dialog" aria-label="Ask Iba assistant" aria-modal="false">
     <div class="iba-head">
-      <span class="iba-avatar" aria-hidden="true">I</span>
+      <span class="iba-avatar iba-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="13" fill="url(#ibaHeadGrad)"/><path d="M24 10c2.8 7.2 4.8 9.2 12 12-7.2 2.8-9.2 4.8-12 12-2.8-7.2-4.8-9.2-12-12 7.2-2.8 9.2-4.8 12-12Z" fill="#fff"/><defs><linearGradient id="ibaHeadGrad" x1="4" y1="3" x2="44" y2="45"><stop stop-color="#c9b7ff"/><stop offset="1" stop-color="#6438ee"/></linearGradient></defs></svg></span>
       <div class="iba-head-copy"><strong>Ask Iba</strong><span>TOC Studios storyteller · Your retail sidekick</span></div>
       <button class="iba-close" id="iba-close" type="button" aria-label="Close chat">×</button>
     </div>
@@ -601,5 +601,16 @@ footer{background:#fbf9ff;border-top:1px solid #eeeaf8}
 #industries .iba-mini{width:25px;height:25px;display:grid;place-items:center;flex:none;border-radius:9px 9px 9px 3px;background:linear-gradient(145deg,#7568e8,#a99bff);color:#fff;font-weight:900}
 #industries .catalog-note b{color:#51468f}
 @media(max-width:760px){#industries .product-row{gap:28px}#industries .item-art{height:108px}#industries .catalog{padding:14px}#industries .catalog:before{right:12px}}
+</style>
+<style id="iba-chat-brand-mark">
+.iba-avatar.iba-mark{width:40px;height:40px;border-radius:13px;background:transparent;overflow:visible;flex:none}
+.iba-avatar.iba-mark:after{display:none}
+.iba-avatar.iba-mark svg{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 7px #7356d833)}
+.iba-head .iba-avatar.iba-mark{width:42px;height:42px}
+.iba-launcher-label{display:inline-flex;align-items:center;gap:0;white-space:nowrap}
+.iba-iword{width:18px;height:23px;display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;margin:0 1px}
+.iba-idot{position:absolute;width:13px;height:13px;top:-1px;left:2.5px;display:block}
+.iba-idot svg{width:100%;height:100%;display:block}
+.iba-istem{width:5px;height:12px;border-radius:4px;background:linear-gradient(180deg,#b99cff,#683df0);display:block}
 </style>
 </body></html>
