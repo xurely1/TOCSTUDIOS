@@ -25,16 +25,17 @@ Stand-ups are for coordination and impediment removal, not lengthy status presen
 **Plan**
 - PM acceptance testing of Add Store, search, document calculations and mobile navigation.
 - Fix defects discovered during UAT.
-- Prepare Sprint 02 technical design and ADR-001 after PM decision.
+- Prepare Sprint 02 technical design for MongoDB Atlas: deployment, database user, network access, collections, indexes and secret handling.
 
 **Blockers / dependencies**
 - Dashboard remains a front-end demo. Browser-local data is not shared across devices or server-persisted.
 - Automated regression tests are not yet in place.
-- Database choice requires PM decision.
+- MongoDB Atlas project/cluster, database user, network allowlist and application secrets need configuration.
 - Apex DNS cleanup remains pending owner action / propagation; no DNS changes made.
 
 **PM update**
 - PM requested corporate-style Agile delivery management, phase-wise documentation and a production-live objective.
+- PM selected MongoDB Atlas for TOC Studios.
 - PM asked to defer apex record deletion until DNS propagation completes.
 
 **Release status:** Preview only; not an RC and not production live. PM UAT sign-off pending.
@@ -42,11 +43,11 @@ Stand-ups are for coordination and impediment removal, not lengthy status presen
 ## Decision log
 
 ### ADR-001 — Application database
-- Status: Proposed; awaiting PM approval.
-- Engineering recommendation: New, dedicated Supabase/PostgreSQL project for TOC Studios.
-- Rationale: Core retail entities and transactions are relational and need integrity and transactional workflows.
-- Constraint: Do not reuse databases from SutoHealth or other products.
-- Alternative: MongoDB Atlas; compare if PM requests.
+- Status: Approved by PM.
+- Decision: Use MongoDB Atlas for TOC Studios application data.
+- Rationale: PM selected Atlas. Engineering will design collections, indexes and transaction boundaries around the product's access patterns.
+- Isolation: Dedicated TOC Studios database; do not reuse SutoHealth or other product databases.
+- Pending: Atlas project/cluster, database name, database user, network access and secret configuration. Credentials must remain in environment variables / secret manager, never source control.
 
 ### ADR-002 — Production release authority
 - Status: Agreed operating rule.
