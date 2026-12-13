@@ -424,4 +424,93 @@ document.querySelectorAll("main section").forEach((section,index)=>{
  render();
 })();
 </script>
+
+<style>
+/* Ask Iba — TOC Studios website concierge */
+.iba-launcher{position:fixed;right:24px;bottom:22px;z-index:1000;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:10px 17px 10px 10px;background:#282b49;color:#fff;box-shadow:0 12px 34px #17152d38;cursor:pointer;font:700 14px 'DM Sans',sans-serif;transition:transform .2s,box-shadow .2s}
+.iba-launcher:hover{transform:translateY(-3px);box-shadow:0 16px 38px #17152d48}
+.iba-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#d9d2ff,#a8a0ff);color:#282b49;font:800 18px 'Plus Jakarta Sans',sans-serif;position:relative}
+.iba-avatar:after{content:'';position:absolute;right:0;bottom:0;width:9px;height:9px;border:2px solid #282b49;border-radius:50%;background:#54c58a}
+.iba-panel{position:fixed;right:24px;bottom:86px;z-index:1001;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100dvh - 115px));display:none;flex-direction:column;background:#fff;border:1px solid #e8e6f2;border-radius:20px;box-shadow:0 22px 75px #17152d30;overflow:hidden;font-family:'DM Sans',sans-serif}
+.iba-panel.open{display:flex;animation:iba-in .18s ease-out}
+@keyframes iba-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.iba-head{display:flex;align-items:center;gap:11px;padding:16px;background:linear-gradient(110deg,#282b49,#45406d);color:#fff}
+.iba-head .iba-avatar{background:linear-gradient(145deg,#e7e2ff,#bcb3ff);flex:none}
+.iba-head-copy{flex:1;min-width:0}.iba-head-copy strong{display:block;font-size:15px}.iba-head-copy span{display:block;color:#d5d2ec;font-size:11px;margin-top:2px}
+.iba-close{border:0;background:#ffffff1c;color:#fff;border-radius:9px;width:32px;height:32px;font-size:20px;cursor:pointer}
+.iba-messages{flex:1;overflow:auto;padding:17px 14px;background:#fafaff;display:flex;flex-direction:column;gap:11px}
+.iba-msg{max-width:88%;padding:11px 13px;border-radius:14px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.iba-msg.bot{align-self:flex-start;background:#fff;border:1px solid #eceaf4;color:#30334d;border-top-left-radius:5px}
+.iba-msg.user{align-self:flex-end;background:#eae7ff;color:#302b62;border-top-right-radius:5px}
+.iba-msg a{color:#6254c7;text-decoration:underline;font-weight:700}
+.iba-quick{display:flex;flex-wrap:wrap;gap:7px;padding:0 14px 12px;background:#fafaff}
+.iba-quick button{border:1px solid #e2def7;background:#fff;color:#51468f;border-radius:999px;padding:7px 10px;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.iba-quick button:hover{background:#f0edff}
+.iba-compose{display:flex;gap:8px;padding:12px;border-top:1px solid #eeedf4;background:#fff}
+.iba-compose input{flex:1;min-width:0;border:1px solid #e2e3ec;border-radius:11px;padding:11px 12px;font:13px 'DM Sans',sans-serif;outline:none}
+.iba-compose input:focus{border-color:#8d82dc;box-shadow:0 0 0 3px #8d82dc20}
+.iba-compose button{border:0;border-radius:11px;background:#7568e8;color:#fff;width:42px;font-size:18px;cursor:pointer}
+.iba-note{padding:0 14px 10px;background:#fff;color:#9295a8;font-size:10px;text-align:center}
+@media(max-width:600px){.iba-launcher{right:14px;bottom:14px}.iba-panel{right:10px;bottom:76px;width:calc(100vw - 20px);height:min(590px,calc(100dvh - 95px))}}
+@media(prefers-reduced-motion:reduce){.iba-panel.open{animation:none}.iba-launcher{transition:none}}
+</style>
+<div id="iba-widget">
+  <button class="iba-launcher" id="iba-open" type="button" aria-label="Open Ask Iba chat" aria-expanded="false">
+    <span class="iba-avatar" aria-hidden="true">I</span><span>Ask Iba ✨</span>
+  </button>
+  <section class="iba-panel" id="iba-panel" role="dialog" aria-label="Ask Iba assistant" aria-modal="false">
+    <div class="iba-head">
+      <span class="iba-avatar" aria-hidden="true">I</span>
+      <div class="iba-head-copy"><strong>Ask Iba</strong><span>Your TOC Studios retail storyteller · Here to help</span></div>
+      <button class="iba-close" id="iba-close" type="button" aria-label="Close chat">×</button>
+    </div>
+    <div class="iba-messages" id="iba-messages" aria-live="polite">
+      <div class="iba-msg bot">Well, hello there! 👋 I'm Iba. I know a thing or two about retail chaos.
+
+Ask me what TOC Studios can do for your store. Products, enquiries, stock, quotations — let's untangle the day.</div>
+    </div>
+    <div class="iba-quick" id="iba-quick">
+      <button type="button" data-question="What does TOC Studios do?">What is TOC?</button>
+      <button type="button" data-question="How can you help with WhatsApp enquiries?">WhatsApp enquiries</button>
+      <button type="button" data-question="Can you help manage inventory across stores?">Inventory</button>
+      <button type="button" data-question="Tell me about pricing">Pricing</button>
+    </div>
+    <form class="iba-compose" id="iba-form">
+      <input id="iba-input" type="text" maxlength="500" placeholder="Ask Iba anything..." autocomplete="off" aria-label="Your message">
+      <button type="submit" aria-label="Send message">➤</button>
+    </form>
+    <div class="iba-note">Iba is the TOC Studios website guide. No retail system is connected in this chat yet.</div>
+  </section>
+</div>
+<script>
+(function(){
+ const panel=document.getElementById('iba-panel'),open=document.getElementById('iba-open'),close=document.getElementById('iba-close'),messages=document.getElementById('iba-messages'),form=document.getElementById('iba-form'),input=document.getElementById('iba-input'),quick=document.getElementById('iba-quick');
+ if(!panel||!open||!close||!messages||!form||!input||!quick)return;
+ function toggle(show){panel.classList.toggle('open',show);open.setAttribute('aria-expanded',String(show));if(show)input.focus();}
+ open.addEventListener('click',()=>toggle(!panel.classList.contains('open')));close.addEventListener('click',()=>toggle(false));
+ function add(text,who){const el=document.createElement('div');el.className='iba-msg '+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;}
+ const answers=[
+  {keys:['what is toc','what does toc','what do you do','about toc','toc studios'],reply:'TOC Studios builds practical retail technology to bring customer enquiries, CRM, quotations, orders, catalogue and inventory visibility into one connected workspace. Think less time searching through chats, more time looking after customers. I do enjoy a tidy workflow.'},
+  {keys:['whatsapp','messages','enquir','chat'],reply:'TOC helps teams organise incoming customer enquiries, keep conversation context, assign ownership and track the next step. The goal is simple: a customer should not have to send “just checking” three times. Specific WhatsApp automation depends on the integration configured for the business.'},
+  {keys:['inventory','stock','availability','branch','store-wise'],reply:'TOC supports catalogue and inventory visibility, including workflows for teams and multiple stores. Live stock answers are only possible when the retailer connects and keeps its inventory data updated. I refuse to guess. Even I have standards.'},
+  {keys:['quotation','quote','order','sales'],reply:'TOC helps teams reuse customer and catalogue details to prepare quotations and move approved quotes into orders, reducing repeated data entry and missed hand-offs.'},
+  {keys:['crm','customer','follow up','follow-up','lead'],reply:'Customer details, request history, ownership and next steps can be organised in one place, so the team can see who needs a reply and what was promised.'},
+  {keys:['pricing','price','cost','plan','subscription'],reply:'The published plans are Starter: ₹1,499/month for 1 store; Growth: ₹3,999/month for 2–3 stores; Scale: ₹7,999/month for 4–10 stores; Enterprise: custom pricing for 11+ stores. Usage credits and applicable taxes may be additional. See the Pricing section for details.'},
+  {keys:['industry','business type','florist','jewellery','jewelry','electronics','hospital','fashion','furniture','salon','bakery','wholesale'],reply:'TOC is designed around workflows that show up across retail and service businesses — including electronics, florists, jewellery, fashion, furniture, salons, food, distributors and more. The right setup depends on how your business sells and fulfils.'},
+  {keys:['demo','walkthrough','call','contact','talk','callback','sales team'],reply:'Happy to arrange a proper walkthrough. Use the “Request a callback” form on this page and tell the team a little about your business. They can show you what fits your workflow.'},
+  {keys:['human','person','team','support','someone'],reply:'Of course. The humans are excellent at the complicated bits. Use the Request a callback form on this page and the TOC team can follow up.'}
+ ];
+ function answer(q){
+  const s=q.toLowerCase();
+  const found=answers.find(a=>a.keys.some(k=>s.includes(k)));
+  if(found)return found.reply;
+  if(/^(hi|hello|hey|hiya)/.test(s))return 'Hello! Lovely to meet you. What kind of retail chaos are we sorting out today — enquiries, stock, quotations, orders or something else?';
+  return 'I can help explain TOC Studios, retail enquiries, CRM, quotations, orders, inventory workflows and pricing. I don’t have access to a specific store’s live catalogue, stock or order records in this website chat. Tell me which workflow you want to improve, or request a callback and the team can take it from here.';
+ }
+ function send(q){const clean=q.trim();if(!clean)return;add(clean,'user');input.value='';window.setTimeout(()=>add(answer(clean),'bot'),180);}
+ form.addEventListener('submit',e=>{e.preventDefault();send(input.value);});
+ quick.addEventListener('click',e=>{const b=e.target.closest('button[data-question]');if(b)send(b.dataset.question);});
+})();
+</script>
+
 </body></html>
