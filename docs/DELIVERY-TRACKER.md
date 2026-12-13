@@ -9,7 +9,7 @@
 - Latest known deployment: Vercel Preview only; not production.
 - Production: Not declared live.
 - Apex DNS: Pending owner action / propagation. No DNS changes made in this work.
-- Database: PM decision pending. Engineering recommends a fresh, dedicated Supabase/PostgreSQL project.
+- Database: MongoDB Atlas selected by PM; dedicated TOC Studios deployment and credentials are still to be configured.
 
 ## Phase gates
 
@@ -17,7 +17,7 @@
 |---|---|---|---|
 | 0. Product definition & delivery setup | Scope, roles, backlog, environments, governance | In progress | Charter, backlog, architecture decisions and release criteria agreed |
 | 1. Dashboard stabilisation | Store UI, search, document calculations, responsive navigation | Implemented — QA pending | Desktop/mobile acceptance tests pass; limitations documented |
-| 2. Application foundation | Authentication, admin access, database, workspace model, secure APIs | Not started | Secure login, server-side authorisation, persistent schema |
+| 2. Application foundation | MongoDB Atlas, authentication, admin access, workspace model, secure APIs | Not started | Dedicated Atlas deployment, schema/index strategy, secure login and server-side authorisation |
 | 3. Retail master data | Stores, products, inventory, customers | Not started | CRUD persists and enforces workspace boundaries |
 | 4. Sales operations | Quotes, invoices, orders, payments, fulfilment | Not started | End-to-end sales workflows and document outputs tested |
 | 5. WhatsApp integration | RichAutomate webhook, inbox, message persistence, outbound | Not started | Verified inbound events, idempotency and delivery tests |
@@ -57,7 +57,7 @@
 - [ ] PM UAT sign-off recorded.
 
 ## Upcoming sprint sequence
-1. Sprint 02 — Application foundation: approve ADR-001; dedicated DB, schema, admin authentication, authorisation and secure API conventions.
+1. Sprint 02 — Application foundation: provision dedicated MongoDB Atlas deployment, define collections/indexes, admin authentication, authorisation and secure API conventions.
 2. Sprint 03 — Retail master data: persistent stores, products, inventory and customers.
 3. Sprint 04 — Sales operations: quotes, invoices, orders, payments and fulfilment.
 4. Sprint 05 — WhatsApp integration: RichAutomate contract, secure webhook, inbox and outbound messages.
@@ -71,9 +71,10 @@ Sprint duration and capacity will be agreed in planning; no dates are committed 
 ## Open decisions and dependencies
 | ID | Item | Owner | Status |
 |---|---|---|---|
-| ADR-001 | Dedicated Supabase/PostgreSQL vs alternative | PM approval; Engineering recommendation | Pending |
-| DEP-001 | Apex DNS cleanup / propagation | PM / domain owner | Pending |
-| DEP-002 | RichAutomate outbound event and signature contract | Engineering / provider | Open |
+| ADR-001 | MongoDB Atlas selected as application database | PM | Approved |
+| DEP-001 | MongoDB Atlas project/cluster, DB user, network allowlist and secrets | PM / Engineering | To configure |
+| DEP-002 | Apex DNS cleanup / propagation | PM / domain owner | Pending |
+| DEP-003 | RichAutomate outbound event and signature contract | Engineering / provider | Open |
 | SEC-001 | Admin identity and access model (initial admin hello@xurely.co) | PM / Engineering | To validate |
 
 ## Change control
