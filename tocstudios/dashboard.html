@@ -61,7 +61,7 @@ td{padding:14px 9px;white-space:nowrap}
 .footer{padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:1050px){.app{grid-template-columns:220px minmax(0,1fr)}.content{padding:26px 22px 44px}.actions,.stats{gap:11px}}
 @media(max-width:800px){.app{grid-template-columns:70px minmax(0,1fr)}.side{padding:18px 8px}.brand{padding:5px 0}.store{display:none}.nav button,.nav-more summary{justify-content:center;padding:12px 4px}.nav-more summary .label{display:none}.nav-sub{padding-left:0}.nav-sub button .label{display:none}.nav-sub button{text-align:center}.help{display:none}.top{padding:0 18px}.content{padding:22px 18px 40px}.welcome h1{font-size:25px}}
-@media(max-width:600px){.app{grid-template-columns:1fr}.side{position:relative;height:auto;min-height:0;padding:10px 12px;gap:10px;display:block}.brand{display:none}.store{display:none}.nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:2px}.nav button,.nav-more summary{flex:0 0 auto;min-height:40px;padding:9px 12px;font-size:12px;white-space:nowrap}.nav button .label,.nav-more summary .label{display:inline}.nav .ico,.nav-more summary .ico{width:auto;margin-right:6px}.nav-more{flex:0 0 auto}.nav-sub{position:absolute;right:10px;top:56px;z-index:6;background:#223452;border-radius:12px;padding:8px;box-shadow:0 12px 28px #17243d30}.nav-sub button .label{display:inline}.top{height:58px;padding:0 14px}.search{width:70%;font-size:12px}.content{padding:19px 13px 34px}.welcome{display:block}.welcome h1{font-size:23px}.date{display:inline-block;margin-top:10px;font-size:11px}.actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.action{min-height:116px;padding:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px}.stat strong{font-size:21px}.columns,.wa-layout{grid-template-columns:1fr}.toolbar{align-items:flex-start;flex-wrap:wrap}.tablewrap{overflow:auto}.formgrid{grid-template-columns:1fr}}
+@media(max-width:600px){.app{grid-template-columns:1fr}.side{position:relative;height:auto;min-height:0;padding:10px 12px;gap:10px;display:block;z-index:4}.brand{display:none}.store{display:none}.nav{display:flex;overflow-x:auto;overflow-y:visible;gap:6px;padding:0 0 5px;scrollbar-width:thin;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.nav button,.nav-more summary{flex:0 0 auto;min-height:44px;padding:10px 12px;font-size:12px;white-space:nowrap;scroll-snap-align:start}.nav button .label,.nav-more summary .label{display:inline}.nav .ico,.nav-more summary .ico{width:auto;margin-right:6px}.nav-more{position:relative;flex:0 0 auto}.nav-sub{position:absolute;right:0;top:calc(100% + 6px);min-width:160px;z-index:10;background:#223452;border:1px solid #40516c;border-radius:12px;padding:8px;box-shadow:0 12px 28px #17243d30}.nav-sub button{width:100%;min-height:42px;text-align:left;padding:10px 12px}.nav-sub button .label{display:inline}.top{height:58px;padding:0 14px}.search{width:70%;font-size:12px}.content{padding:19px 13px 34px}.welcome{display:block}.welcome h1{font-size:23px}.date{display:inline-block;margin-top:10px;font-size:11px}.actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.action{min-height:116px;padding:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px}.stat strong{font-size:21px}.columns,.wa-layout{grid-template-columns:1fr}.toolbar{align-items:flex-start;flex-wrap:wrap}.tablewrap{overflow:auto}.formgrid{grid-template-columns:1fr}}
 
 
 /* Analytics-first retail dashboard refresh */
@@ -219,7 +219,7 @@ h1,h2,h3,.brand,.stat strong,.kpi-card strong{font-family:'Plus Jakarta Sans','D
 <div class="footer">toc Studios Dashboard · Run your stores. Simply. &nbsp; | &nbsp; Preview workspace with sample data</div>
 </div></main></div>
 <div class="modal" id="storeModal" aria-hidden="true"><div class="dialog"><div class="dialoghead"><h2>Add store location</h2><button class="close" type="button" onclick="closeStoreModal()">✕</button></div><form id="storeForm"><label class="fieldlabel">Store name<input class="field" id="storeName" required maxlength="60" placeholder="e.g. Jubilee Hills"></label><label class="fieldlabel" style="margin-top:12px">Address / area<input class="field" id="storeArea" maxlength="120" placeholder="Optional location"></label><div class="toolbar"><button type="button" class="secondary" onclick="closeStoreModal()">Cancel</button><button type="submit" class="primary">Add store</button></div><div class="notice">Demo mode: store locations are saved in this browser only. Database sync will be added with the application backend.</div></form></div></div>
-<div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="modalTitle">Create quotation</h2><button class="close" onclick="closeModal()">✕</button></div><form id="docForm"><div class="formgrid"><label class="fieldlabel">Customer name<input class="field" required placeholder="Enter customer name"></label><label class="fieldlabel">Document date<input class="field" type="date" value="2026-12-12"></label><label class="fieldlabel">Description<input class="field" required placeholder="Products or services"></label><label class="fieldlabel">Quantity<input class="field" type="number" min="1" value="1" required></label><label class="fieldlabel">Unit price (₹)<input class="field" type="number" min="0" value="1000" required></label><label class="fieldlabel">GST rate<select class="field"><option value="0">No GST</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></label></div><div class="notice">This is a demonstration form. It previews the workflow; live saving, PDF generation, GST validation and WhatsApp delivery require the production backend.</div><div class="toolbar"><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" type="submit">Preview document</button></div></form></div></div>
+<div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="modalTitle">Create quotation</h2><button class="close" onclick="closeModal()">✕</button></div><form id="docForm"><div class="formgrid"><label class="fieldlabel">Customer name<input class="field" required placeholder="Enter customer name"></label><label class="fieldlabel">Document date<input class="field" type="date" required value="2026-12-13"></label><label class="fieldlabel">Description<input class="field" required placeholder="Products or services"></label><label class="fieldlabel">Quantity<input class="field" type="number" min="1" step="1" value="1" required></label><label class="fieldlabel">Unit price (₹)<input class="field" type="number" min="0" step="0.01" value="1000" required></label><label class="fieldlabel">GST rate<select class="field"><option value="0">No GST</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></label></div><div class="notice">This is a demonstration form. It previews the workflow; live saving, PDF generation, GST validation and WhatsApp delivery require the production backend.</div><div class="toolbar"><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" type="submit">Preview document</button></div></form></div></div>
 <script>
 
 // Store management (browser demo, persisted on this device)
@@ -233,14 +233,31 @@ renderStores();
 
 // Global dashboard search: filter visible rows/cards in the current module.
 const dashboardSearch=document.querySelector('.search');
-if(dashboardSearch){dashboardSearch.setAttribute('type','search');dashboardSearch.setAttribute('aria-label','Search dashboard');dashboardSearch.placeholder='Search this dashboard…';dashboardSearch.addEventListener('input',()=>{const q=dashboardSearch.value.trim().toLocaleLowerCase();const active=document.querySelector('.page.active');if(!active)return;active.querySelectorAll('tbody tr,.task,.wa-card,.stat,.kpi-card,.attention-list>div').forEach(item=>{item.hidden=!!q&&!item.textContent.toLocaleLowerCase().includes(q)});});}
+if(dashboardSearch){
+ dashboardSearch.setAttribute('type','search');
+ dashboardSearch.setAttribute('aria-label','Search the current dashboard section');
+ dashboardSearch.placeholder='Search this section…';
+ dashboardSearch.addEventListener('input',applyDashboardSearch);
+ dashboardSearch.addEventListener('search',applyDashboardSearch);
+}
 function requestTopup(){const amount=prompt("How many additional credits would you like to request?");if(!amount||!Number.isFinite(Number(amount))||Number(amount)<=0)return;const box=document.getElementById("creditRequest");box.style.display="block";box.textContent="Top-up request for "+Number(amount).toLocaleString("en-IN")+" credits noted in this demo. No payment has been collected and no credits have been added. Connect billing and provider reconciliation to activate top-ups.";}
 
 /* Local demo interactions: changes stay in this browser session */
+function applyDashboardSearch(){
+ const q=(dashboardSearch?.value||'').trim().toLocaleLowerCase();
+ const active=document.querySelector('.page.active');
+ document.querySelectorAll('.page tbody tr,.page .task,.page .wa-card,.page .stat,.page .kpi-card,.page .attention-list>div').forEach(item=>{
+   const inActive=!!active&&active.contains(item);
+   item.hidden=inActive&&!!q&&!item.textContent.toLocaleLowerCase().includes(q);
+   if(!inActive)item.hidden=false;
+ });
+}
 function navTo(id){
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
- const more=document.querySelector('.nav-more');if(more && ['reports','credits','settings'].includes(id))more.open=true;
+ const more=document.querySelector('.nav-more');
+ if(more){more.open=['reports','credits','settings'].includes(id);}
+ applyDashboardSearch();
 }
 document.getElementById('docForm').addEventListener('submit',e=>{
  e.preventDefault();
