@@ -5,9 +5,9 @@ Prioritised working backlog. Items are candidates until refined and pulled into 
 | Priority | Epic / story | Business value | Status | Dependencies |
 |---|---|---|---|---|
 | P0 | Complete Sprint 01 UAT and fix defects | Reliable baseline | Ready for PM testing | Preview access |
-| P0 | Approve database architecture (ADR-001) | Enables persistence | Awaiting PM | PM decision |
+| P0 | Provision dedicated MongoDB Atlas deployment | Enables persistence | Approved / setup pending | PM/Atlas access |
 | P0 | Admin authentication and server-side authorisation | Protect business data | Backlog | Identity and DB design |
-| P0 | Workspace and store data model | Tenant-safe structure | Backlog | ADR-001 |
+| P0 | Workspace and store data model | Tenant-safe structure | Backlog | Atlas design |
 | P0 | Persistent store CRUD | Real store management | Backlog | Auth, schema, API |
 | P0 | Persistent product and inventory CRUD | Core retail operations | Backlog | Store model |
 | P0 | Customer directory and history | Customer continuity | Backlog | Workspace and order model |
