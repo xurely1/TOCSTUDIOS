@@ -199,7 +199,88 @@ section>.wrap>.retail-sidekick{pointer-events:none}
 @keyframes scene-arrive{from{opacity:.35;transform:translateX(12px) scale(.98)}to{opacity:1;transform:translateX(0) scale(1)}}
 @media(max-width:600px){.quest-art{grid-template-columns:1fr;min-height:0}.quest-scene-image svg{max-height:180px}.quest-speech{max-width:100%}.quest-chapter-nav{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.quest-scene-image{animation:none}}
-</style></head>
+</style>
+<style id="toc-mobile-responsiveness-final">
+/* Final mobile layout pass: prevent clipped content and keep every primary action reachable. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+img,svg,video,canvas,iframe{max-width:100%}
+.wrap,main,section,.card,.feature,.problem,.industry,.plan-card,.cost-card,.quest-scene,.quest-guide{min-width:0}
+p,h1,h2,h3,h4,a,button,label{overflow-wrap:anywhere}
+input,select,textarea,button{max-width:100%}
+@media(max-width:760px){
+  .hero-grid,.product-row,.quest-layout,.split{grid-template-columns:minmax(0,1fr)!important}
+  .hero-grid{gap:28px!important}
+  .visual,.dash,.catalog,.quest-scene,.quest-guide{width:100%;max-width:100%;min-width:0}
+  .dash{transform:none}
+  .float-note{right:8px;bottom:8px;max-width:calc(100% - 16px)}
+  .day-row{grid-template-columns:minmax(0,1fr)!important}
+  .day-time{text-align:left;padding:4px 5px}
+  .day-card{grid-template-columns:minmax(0,1fr)!important}
+  .quest-layout{gap:14px}
+  .quest-art{grid-template-columns:minmax(0,1fr)!important}
+  .quest-scene-image{min-width:0}
+  .quest-scene-image svg{max-height:190px}
+  .quest-speech{max-width:100%!important}
+  .pricing-grid{grid-template-columns:minmax(0,1fr)!important}
+  .plan-card:last-child{grid-column:auto!important}
+  .plan-popular{transform:none!important}
+  .cost-grid,#contact .cost-grid{grid-template-columns:minmax(0,1fr)!important}
+  #contact .formgrid,#contact #leadForm .formgrid{grid-template-columns:minmax(0,1fr)!important}
+  .cta{display:flex;flex-direction:column;align-items:flex-start;padding:26px;gap:16px}
+  .cta h2{font-size:clamp(25px,7vw,34px)}
+  .footer-links{flex-wrap:wrap}
+}
+@media(max-width:600px){
+  .wrap,#owner-quest .wrap{width:calc(100% - 32px)!important}
+  header{height:auto!important;min-height:64px;padding:9px 0}
+  header .nav{display:flex;flex-direction:column;align-items:stretch;gap:9px}
+  .logo img{width:150px;max-height:34px}
+  .links{display:flex!important;width:100%;max-width:100%;gap:8px 14px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:2px 0 5px;scrollbar-width:none}
+  .links::-webkit-scrollbar{display:none}
+  .links>a:not(.btn),.nav-more,.dashboard-link{display:block!important;flex:0 0 auto;font-size:12px}
+  .links .btn{flex:0 0 auto;padding:9px 12px;font-size:12px}
+  .nav-dropdown{position:fixed;left:16px;right:16px;top:auto;min-width:0}
+  .hero{padding:42px 0 38px!important}
+  .hero h1{font-size:clamp(34px,10vw,46px)!important;line-height:1.08;letter-spacing:-1.4px!important}
+  .hero p{font-size:15px;line-height:1.6}
+  .hero-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .hero-actions .btn{width:100%}
+  .proof{gap:8px 14px;font-size:11px}
+  .section,.day-story,.owner-quest{padding:48px 0!important}
+  .section h2,.day-intro h2{font-size:clamp(27px,8vw,36px)!important;letter-spacing:-.8px}
+  .problem-grid,.suite{grid-template-columns:minmax(0,1fr)!important}
+  .industries{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .steps{grid-template-columns:minmax(0,1fr)!important}
+  .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .dash-lower{grid-template-columns:minmax(0,1fr)!important}
+  .quest-heading{padding-inline:0!important}
+  .quest-heading h2{font-size:clamp(27px,8vw,35px)!important;letter-spacing:-.8px!important}
+  .quest-scene-top{flex-wrap:wrap;align-items:flex-start;padding:12px}
+  .quest-art{padding:12px!important;gap:10px!important}
+  .quest-story-copy{padding:15px!important}
+  .quest-chapter-nav{flex-wrap:wrap}
+  .story-foot{display:block}
+  .story-foot a{display:inline-block;margin-top:10px}
+  .cta{padding:24px!important}
+  .cta .btn{width:100%;white-space:normal}
+  .foot{display:flex;flex-direction:column;gap:12px}
+  .footer-links{gap:10px 14px}
+  #contact .formgrid{grid-template-columns:minmax(0,1fr)!important}
+  #contact .fieldlabel{min-width:0}
+  .iba-panel{width:calc(100vw - 20px)!important;right:10px!important}
+}
+@media(max-width:380px){
+  .wrap,#owner-quest .wrap{width:calc(100% - 24px)!important}
+  .logo img{width:132px}
+  .links{gap:8px 10px}
+  .links>a:not(.btn),.nav-more,.dashboard-link{font-size:11px}
+  .quest-scene-top{font-size:8px}
+  .catalog-grid{gap:6px}
+}
+</style>
+</head>
 <body>
 <header><div class="wrap nav"><a class="logo" href="/" aria-label="TOC Studios home"><img src="/assets/tocstudios-logo.svg" alt="TOC Studios"></a><nav class="links"><a href="#platform">Platform</a><a href="/industries/">Industries</a><a href="/solutions/">Problems we solve</a><details class="nav-more"><summary>Explore <span aria-hidden="true">⌄</span></summary><div class="nav-dropdown"><a href="#industries">Who it’s for</a><a href="#how">How it works</a><a href="#intelligence">Analytics</a><a href="#pricing">Pricing</a><a href="/insights/">Insights</a></div></details><a class="dashboard-link" href="/dashboard.html">TOC Studios Dashboard</a><a class="btn btn-dark" href="#contact">Request a walkthrough</a></nav></div></header>
 <main>
