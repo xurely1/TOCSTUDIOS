@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Iba mark">
+<defs><linearGradient id="iba" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#B7A4FF"/><stop offset="1" stop-color="#6955D9"/></linearGradient></defs>
+<path d="M17 3H43C54 3 61 10 61 21V40C61 53 52 61 39 61H17C8 61 3 56 3 46V18C3 9 8 3 17 3Z" fill="url(#iba)"/>
+<path d="M32 13C35.4 21.1 38.9 24.6 47 28C38.9 31.4 35.4 34.9 32 43C28.6 34.9 25.1 31.4 17 28C25.1 24.6 28.6 21.1 32 13Z" fill="#fff"/>
+</svg>
