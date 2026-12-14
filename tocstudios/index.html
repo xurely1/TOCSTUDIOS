@@ -152,6 +152,12 @@ section>.wrap>.retail-sidekick{pointer-events:none}
 /* SaaS-style pricing cards */
 .pricing-section{background:linear-gradient(180deg,#faf9ff 0%,#fff 100%);border-top:1px solid #f0eef8}
 .pricing-heading{max-width:760px;margin-bottom:42px}
+.billing-toggle{display:inline-flex;align-items:center;gap:4px;padding:5px;border:1px solid #e8e7f1;border-radius:999px;background:#fff;margin:22px auto 0;box-shadow:0 6px 20px #302b6408}
+.billing-toggle button{border:0;border-radius:999px;padding:10px 16px;background:transparent;color:#646c82;font:700 12px inherit;cursor:pointer}
+.billing-toggle button[aria-pressed=true]{background:#282b49;color:#fff}
+.billing-save{display:inline-flex;align-items:center;margin-left:8px;padding:5px 9px;border-radius:999px;background:#eaf7ef;color:#217346;font-size:10px;font-weight:800;vertical-align:middle}
+.annual-note{display:block;margin-top:7px;color:#217346;font-size:11px;font-weight:700}
+@media(max-width:600px){.billing-toggle{margin-top:18px}.billing-toggle button{padding:9px 12px}}
 .pricing-heading h2{letter-spacing:-1.8px}
 .pricing-heading p{max-width:640px;margin:0 auto}
 .pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
@@ -453,12 +459,13 @@ input,select,textarea,button{max-width:100%}
    <div class="kicker">SIMPLE, TRANSPARENT PRICING</div>
    <h2>One platform. A plan that grows with you.</h2>
    <p>Choose the plan that matches your store footprint. Your subscription is separate from optional AI and messaging usage credits.</p>
+   <div class="billing-toggle" role="group" aria-label="Choose subscription billing period"><button type="button" data-billing="monthly" aria-pressed="true">Monthly</button><button type="button" data-billing="annual" aria-pressed="false">Annually</button></div><span class="billing-save">Save 15% with annual billing</span>
   </div>
   <div class="pricing-grid">
    <article class="plan-card">
     <div class="plan-top"><span class="plan-name">STARTER</span><span class="plan-fit">1 store</span></div>
     <h3>Get organised</h3><p class="plan-desc">The essentials for a focused store team.</p>
-    <div class="plan-price"><strong>₹1,499</strong><span>/ month</span></div>
+    <div class="plan-price" data-monthly="1499"><strong>₹1,499</strong><span>/ month</span><small class="annual-note" hidden></small></div>
     <a class="plan-button" href="#contact">Get started <span>→</span></a>
     <div class="plan-includes">What's included</div>
     <ul class="plan-features"><li>Customer records</li><li>Product catalogue</li><li>Quotations and orders</li><li>Basic store workflows</li></ul>
@@ -467,7 +474,7 @@ input,select,textarea,button{max-width:100%}
     <div class="popular-ribbon">MOST POPULAR</div>
     <div class="plan-top"><span class="plan-name">GROWTH</span><span class="plan-fit">2–3 stores</span></div>
     <h3>Grow in sync</h3><p class="plan-desc">Shared visibility as your retail operation expands.</p>
-    <div class="plan-price"><strong>₹3,999</strong><span>/ month</span></div>
+    <div class="plan-price" data-monthly="3999"><strong>₹3,999</strong><span>/ month</span><small class="annual-note" hidden></small></div>
     <a class="plan-button plan-button-primary" href="#contact">Choose Growth <span>→</span></a>
     <div class="plan-includes">Everything in Starter, plus</div>
     <ul class="plan-features"><li>Shared customer visibility</li><li>Shared order visibility</li><li>Store-level operations</li><li>Coordinate work across branches</li></ul>
@@ -475,7 +482,7 @@ input,select,textarea,button{max-width:100%}
    <article class="plan-card">
     <div class="plan-top"><span class="plan-name">SCALE</span><span class="plan-fit">4–10 stores</span></div>
     <h3>Run at scale</h3><p class="plan-desc">A clearer view across a growing multi-store team.</p>
-    <div class="plan-price"><strong>₹7,999</strong><span>/ month</span></div>
+    <div class="plan-price" data-monthly="7999"><strong>₹7,999</strong><span>/ month</span><small class="annual-note" hidden></small></div>
     <a class="plan-button" href="#contact">Choose Scale <span>→</span></a>
     <div class="plan-includes">Everything in Growth, plus</div>
     <ul class="plan-features"><li>Central oversight</li><li>Branch coordination</li><li>Consolidated operational reporting</li><li>Multi-store visibility</li></ul>
@@ -497,6 +504,31 @@ input,select,textarea,button{max-width:100%}
 <footer><div class="wrap foot"><div><img class="footer-logo" src="/assets/tocstudios-logo.svg" alt="TOC Studios"><div>Your retail story. One connected workspace. A little less chaos.</div><div>TOC Studios · Where every customer story gets a next chapter.</div></div><div class="footer-links"><a href="/insights/">Insights</a><a href="/free-cogs-calculator/">Free COGS calculator</a><a href="/dashboard.html">TOC Studios Dashboard</a></div></div></footer>
 
 <script>
+(function(){
+ const formatINR=value=>'₹'+Math.round(value).toLocaleString('en-IN');
+ function setBilling(period){
+  document.querySelectorAll('.billing-toggle [data-billing]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.billing===period)));
+  document.querySelectorAll('.plan-price[data-monthly]').forEach(price=>{
+   const monthly=Number(price.dataset.monthly);
+   const amount=price.querySelector('strong');
+   const cadence=price.querySelector('span');
+   const note=price.querySelector('.annual-note');
+   if(period==='annual'){
+    amount.textContent=formatINR(monthly*0.85);
+    cadence.textContent='/ month';
+    note.hidden=false;
+    note.textContent=formatINR(monthly*12*0.85)+' billed annually · 15% off';
+   }else{
+    amount.textContent=formatINR(monthly);
+    cadence.textContent='/ month';
+    note.hidden=true;
+    note.textContent='';
+   }
+  });
+ }
+ document.querySelectorAll('.billing-toggle [data-billing]').forEach(button=>button.addEventListener('click',()=>setBilling(button.dataset.billing)));
+ setBilling('monthly');
+})();
 function startTour(){const steps=[["Capture enquiries","Bring customer requests into one workspace instead of leaving them scattered across chats."],["Create quotations and orders","Reuse customer and catalogue details to prepare documents and convert enquiries into orders."],["Coordinate stock and stores","Assign work to a branch and keep a clearer view of inventory and fulfilment."],["Close the sale","Track invoices, payments and customer history in one connected workflow."]];let i=0;const show=()=>{const s=steps[i];if(confirm("Guided tour · "+(i+1)+"/"+steps.length+"\n\n"+s[0]+"\n"+s[1]+"\n\nPress OK for the next step, or Cancel to finish.")){i++;if(i<steps.length)show();else alert("You’ve completed the TOC Studios overview. Request a walkthrough for a live discussion.")}};show();}
 document.getElementById("leadForm").addEventListener("submit",function(e){e.preventDefault();const data=Object.fromEntries(new FormData(this).entries());data.id="lead-"+Date.now();data.stage="New";data.createdAt=new Date().toISOString();const key="toc_owner_leads";const leads=JSON.parse(localStorage.getItem(key)||"[]");leads.unshift(data);localStorage.setItem(key,JSON.stringify(leads));document.getElementById("leadStatus").textContent="Request captured in this browser. For live customer submissions to reach the owner dashboard across devices, connect the production lead database/email service before launch.";this.reset();});
 </script>
