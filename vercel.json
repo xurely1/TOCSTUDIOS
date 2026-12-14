@@ -1,26 +1,22 @@
 {
   "version": 2,
   "functions": {
-    "index.js": {
+    "api/**/*.js": {
       "includeFiles": "public/**"
     }
   },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/index.js"
-    },
-    {
       "source": "/connector.js",
-      "destination": "/index.js"
+      "destination": "/api/index"
     },
     {
       "source": "/inventory",
-      "destination": "/index.js"
+      "destination": "/api/index"
     },
     {
       "source": "/inventory/(.*)",
-      "destination": "/index.js"
+      "destination": "/api/index"
     }
   ]
 }
