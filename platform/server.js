@@ -8,6 +8,7 @@ import jwt from 'jsonwebtoken';
 import { MongoClient, ObjectId } from 'mongodb';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tenantFilter, scopedStoreFilter } from './tenant-scope.js';
 
 const app = express();
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -47,19 +48,6 @@ async function connect() {
     return d;
   })().finally(()=>{connecting=null;});
   return connecting;
-}
-function tenantFilter(ctx, extra={}) {
-  if (!ctx?.tenantId) throw new HttpError(403,'Active tenant membership required','TENANT_CONTEXT_REQUIRED');
-  return {...extra,tenantId:ctx.tenantId};
-}
-function scopedStoreFilter(ctx, extra={}) {
-  const filter=tenantFilter(ctx,extra);
-  if (ctx.role==='operator') {
-    if (!ctx.storeId) throw new HttpError(403,'Store assignment required','STORE_CONTEXT_REQUIRED');
-    if (extra.storeId && String(extra.storeId)!==ctx.storeId) throw new HttpError(403,'Access to this store is not allowed','STORE_FORBIDDEN');
-    filter.storeId=ctx.storeId;
-  }
-  return filter;
 }
 async function audit(ctx,action,details={}) {
   await col('auditLogs').insertOne({tenantId:ctx.tenantId,actorId:ctx.userId,action,details,createdAt:new Date()});
