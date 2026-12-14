@@ -146,6 +146,15 @@ section>.wrap>.retail-sidekick{pointer-events:none}
 @media(max-width:700px){section>.wrap>.retail-sidekick{width:42px;height:42px;bottom:8px!important;right:8px!important;opacity:.55}}
 @media(prefers-reduced-motion:reduce){.quest-maya,.quest-props span,.guide-character,.maya-arm{animation:none!important}}
 
+
+/* TOC Studios wordmark: Iba mark replaces the dot above the i */
+.logo.toc-wordmark{font-family:'Plus Jakarta Sans','DM Sans',sans-serif;font-weight:800;font-size:30px;letter-spacing:-1.35px;line-height:1;color:#252842;white-space:nowrap}
+.logo.toc-wordmark>span{display:inline-block}
+.toc-i{position:relative;display:inline-block;color:transparent;width:.235em;vertical-align:baseline}
+.toc-i:after{content:'';position:absolute;left:50%;bottom:.08em;transform:translateX(-50%);width:.105em;height:.52em;border-radius:2px;background:#252842}
+.iba-dot{position:absolute;left:50%;top:-.47em;transform:translateX(-50%);width:.43em;height:.43em;display:block}
+.iba-dot img{display:block;width:100%;height:100%;object-fit:contain}
+@media(max-width:600px){header .logo.toc-wordmark{font-size:25px!important}}
 </style>
 <style>
 /* SaaS-style pricing cards */
@@ -332,7 +341,7 @@ input,select,textarea,button{max-width:100%}
 </style>
 </head>
 <body>
-<header><div class="wrap nav"><a class="logo" href="/" aria-label="TOC Studios home"><img src="/assets/tocstudios-logo.svg" alt="TOC Studios"></a><nav class="links"><a href="#platform">Platform</a><a href="/industries/">Industries</a><a href="/solutions/">Problems we solve</a><details class="nav-more"><summary>Explore <span aria-hidden="true">⌄</span></summary><div class="nav-dropdown"><a href="#industries">Who it’s for</a><a href="#how">How it works</a><a href="#intelligence">Analytics</a><a href="#pricing">Pricing</a><a href="/insights/">Insights</a></div></details><a class="dashboard-link" href="/dashboard.html">TOC Studios Dashboard</a><a class="btn btn-dark" href="#contact">Request a walkthrough</a></nav></div></header>
+<header><div class="wrap nav"><a class="logo toc-wordmark" href="/" aria-label="TOC Studios home"><span>TOC Stud<span class="toc-i">i<span class="iba-dot"><img src="/assets/iba-mark.svg" alt=""></span></span>os</span></a><nav class="links"><a href="#platform">Platform</a><a href="/industries/">Industries</a><a href="/solutions/">Problems we solve</a><details class="nav-more"><summary>Explore <span aria-hidden="true">⌄</span></summary><div class="nav-dropdown"><a href="#industries">Who it’s for</a><a href="#how">How it works</a><a href="#intelligence">Analytics</a><a href="#pricing">Pricing</a><a href="/insights/">Insights</a></div></details><a class="dashboard-link" href="/dashboard.html">TOC Studios Dashboard</a><a class="btn btn-dark" href="#contact">Request a walkthrough</a></nav></div></header>
 <main>
 
 <section class="owner-quest" id="owner-quest" aria-labelledby="quest-title">
@@ -561,7 +570,7 @@ document.querySelectorAll("main section").forEach((section,index)=>{
 .iba-launcher{position:fixed;right:24px;bottom:22px;z-index:1000;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;padding:10px 17px 10px 10px;background:#282b49;color:#fff;box-shadow:0 12px 34px #17152d38;cursor:pointer;font:700 14px 'DM Sans',sans-serif;transition:transform .2s,box-shadow .2s}
 .iba-launcher:hover{transform:translateY(-3px);box-shadow:0 16px 38px #17152d48}
 .iba-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#d9d2ff,#a8a0ff);color:#282b49;font:800 18px 'Plus Jakarta Sans',sans-serif;position:relative}
-.iba-avatar:after{content:'';position:absolute;right:0;bottom:0;width:9px;height:9px;border:2px solid #282b49;border-radius:50%;background:#54c58a}
+.iba-avatar.iba-mark{background:transparent!important;overflow:visible;border-radius:0!important}.iba-avatar.iba-mark:after{display:none}.iba-avatar.iba-mark img{display:block;width:100%;height:100%;object-fit:contain}.iba-avatar:after{content:'';position:absolute;right:0;bottom:0;width:9px;height:9px;border:2px solid #282b49;border-radius:50%;background:#54c58a}
 .iba-panel{position:fixed;right:24px;bottom:86px;z-index:1001;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100dvh - 115px));display:none;flex-direction:column;background:#fff;border:1px solid #e8e6f2;border-radius:20px;box-shadow:0 22px 75px #17152d30;overflow:hidden;font-family:'DM Sans',sans-serif}
 .iba-panel.open{display:flex;animation:iba-in .18s ease-out}
 @keyframes iba-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
@@ -587,11 +596,11 @@ document.querySelectorAll("main section").forEach((section,index)=>{
 </style>
 <div id="iba-widget">
   <button class="iba-launcher" id="iba-open" type="button" aria-label="Open Ask Iba chat" aria-expanded="false">
-    <span class="iba-avatar iba-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="13" fill="url(#ibaMarkGrad)"/><path d="M24 8C27.6 17.2 30.8 20.4 40 24C30.8 27.6 27.6 30.8 24 40C20.4 30.8 17.2 27.6 8 24C17.2 20.4 20.4 17.2 24 8Z" fill="#fff"/><defs><linearGradient id="ibaMarkGrad" x1="4" y1="3" x2="44" y2="45"><stop stop-color="#c9b7ff"/><stop offset="1" stop-color="#6438ee"/></linearGradient></defs></svg></span><span class="iba-launcher-label">Ask Iba</span>
+    <span class="iba-avatar iba-mark" aria-hidden="true"><img src="/assets/iba-mark.svg" alt=""></span><span class="iba-launcher-label">Ask Iba</span>
   </button>
   <section class="iba-panel" id="iba-panel" role="dialog" aria-label="Ask Iba assistant" aria-modal="false">
     <div class="iba-head">
-      <span class="iba-avatar iba-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="13" fill="url(#ibaHeadGrad)"/><path d="M24 8C27.6 17.2 30.8 20.4 40 24C30.8 27.6 27.6 30.8 24 40C20.4 30.8 17.2 27.6 8 24C17.2 20.4 20.4 17.2 24 8Z" fill="#fff"/><defs><linearGradient id="ibaHeadGrad" x1="4" y1="3" x2="44" y2="45"><stop stop-color="#c9b7ff"/><stop offset="1" stop-color="#6438ee"/></linearGradient></defs></svg></span>
+      <span class="iba-avatar iba-mark" aria-hidden="true"><img src="/assets/iba-mark.svg" alt=""></span>
       <div class="iba-head-copy"><strong>Ask Iba</strong><span>TOC Studios storyteller · Your retail sidekick</span></div>
       <button class="iba-close" id="iba-close" type="button" aria-label="Close chat">×</button>
     </div>
