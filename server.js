@@ -190,6 +190,8 @@ async function saveFullState(state, expectedVersion, user, { migration = false }
 }
 async function requireUser(req, _res, next) {
   try {
+    // Each Vercel function instance has its own memory; establish Atlas before auth checks.
+    if (MONGO_CONFIGURED && !db) await connectMongo();
     requireReady();
     const token = req.cookies?.[COOKIE_NAME];
     if (!token) throw new HttpError(401, 'Please sign in to continue.', 'AUTH_REQUIRED');
