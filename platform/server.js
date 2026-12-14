@@ -105,7 +105,7 @@ app.post('/api/onboarding',setupLimiter,async(req,res,next)=>{
     if(!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected))) throw new HttpError(403,'Invalid setup token','SETUP_TOKEN_INVALID');
     if(await col('tenants').countDocuments({})!==0) throw new HttpError(409,'Initial setup has already been completed','SETUP_ALREADY_COMPLETE');
     const name=clean(req.body.tenantName).slice(0,100),slug=clean(req.body.slug).toLowerCase(),ownerName=clean(req.body.ownerName).slice(0,100),email=emailKey(req.body.email),password=String(req.body.password||'');
-    if(!name||!ownerName||!validEmail(email)||!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)||password.length<14||password.length>200) throw new HttpError(400,'Provide a business name, valid workspace slug, owner name, email and a password of at least 14 characters','INVALID_SETUP');
+    if(!name||!ownerName||!validEmail(email)||!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)||password.length<6||password.length>200) throw new HttpError(400,'Provide a business name, valid workspace slug, owner name, email and a password of at least 6 characters','INVALID_SETUP');
     try { await col('systemLocks').insertOne({_id:'initial-owner-setup',createdAt:new Date()}); }
     catch(e) { if(e.code===11000) throw new HttpError(409,'Initial setup has already been claimed','SETUP_ALREADY_COMPLETE'); throw e; }
     const now=new Date(),tenantId=new ObjectId().toString(),userId=new ObjectId();
@@ -136,7 +136,7 @@ app.post('/api/auth/password-before-login',passwordChangeLimiter,async(req,res,n
   try {
     await connect();
     const email=emailKey(req.body?.email),currentPassword=String(req.body?.currentPassword||''),newPassword=String(req.body?.newPassword||'');
-    if(!validEmail(email)||!currentPassword||newPassword.length<14||newPassword.length>200) throw new HttpError(400,'Enter your account email, current password and a new password of at least 14 characters','INVALID_PASSWORD');
+    if(!validEmail(email)||!currentPassword||newPassword.length<6||newPassword.length>200) throw new HttpError(400,'Enter your account email, current password and a new password of at least 6 characters','INVALID_PASSWORD');
     if(currentPassword===newPassword) throw new HttpError(400,'Choose a password different from your current password','PASSWORD_UNCHANGED');
     const user=await col('users').findOne({email,active:true});
     if(!user||!await bcrypt.compare(currentPassword,user.passwordHash)) throw new HttpError(401,'Email or current password is incorrect','INVALID_CREDENTIALS');
@@ -169,7 +169,7 @@ app.post('/api/auth/login',loginLimiter,async(req,res,next)=>{
 app.post('/api/auth/password',auth,loginLimiter,async(req,res,next)=>{
   try {
     const currentPassword=String(req.body?.currentPassword||''),newPassword=String(req.body?.newPassword||'');
-    if(!currentPassword||newPassword.length<14||newPassword.length>200) throw new HttpError(400,'Enter your current password and a new password of at least 14 characters','INVALID_PASSWORD');
+    if(!currentPassword||newPassword.length<6||newPassword.length>200) throw new HttpError(400,'Enter your current password and a new password of at least 6 characters','INVALID_PASSWORD');
     if(currentPassword===newPassword) throw new HttpError(400,'Choose a password different from your current password','PASSWORD_UNCHANGED');
     if(!await bcrypt.compare(currentPassword,req.user.passwordHash)) throw new HttpError(401,'Current password is incorrect','CURRENT_PASSWORD_INVALID');
     const nextVersion=Number(req.user.sessionVersion||0)+1;
