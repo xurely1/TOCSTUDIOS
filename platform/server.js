@@ -108,15 +108,14 @@ app.post('/api/onboarding',setupLimiter,async(req,res,next)=>{
   try {
     await connect();
     if(!jwtConfigured) throw new HttpError(503,'Authentication is not configured','AUTH_NOT_CONFIGURED');
-    if(!process.env.PLATFORM_SETUP_TOKEN || !req.body?.setupToken || !bcrypt.compareSync(String(req.body.setupToken),bcrypt.hashSync(String(req.body.setupToken),4))) {
-      // Constant-time token comparison is performed below; this branch only validates presence.
-      if(!process.env.PLATFORM_SETUP_TOKEN || !req.body?.setupToken) throw new HttpError(403,'Setup token required','SETUP_TOKEN_REQUIRED');
-    }
+    if(!process.env.PLATFORM_SETUP_TOKEN || !req.body?.setupToken) throw new HttpError(403,'Setup token required','SETUP_TOKEN_REQUIRED');
     const crypto=await import('node:crypto');
     const supplied=crypto.createHash('sha256').update(String(req.body.setupToken)).digest('hex');
     const expected=crypto.createHash('sha256').update(process.env.PLATFORM_SETUP_TOKEN).digest('hex');
     if(!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected))) throw new HttpError(403,'Invalid setup token','SETUP_TOKEN_INVALID');
     if(await col('tenants').countDocuments({})!==0) throw new HttpError(409,'Initial setup has already been completed','SETUP_ALREADY_COMPLETE');
+    try { await col('systemLocks').insertOne({_id:'initial-owner-setup',createdAt:new Date()}); }
+    catch(e) { if(e.code===11000) throw new HttpError(409,'Initial setup has already been claimed','SETUP_ALREADY_COMPLETE'); throw e; }
     const name=clean(req.body.tenantName).slice(0,100),slug=clean(req.body.slug).toLowerCase(),ownerName=clean(req.body.ownerName).slice(0,100),email=emailKey(req.body.email),password=String(req.body.password||'');
     if(!name||!ownerName||!validEmail(email)||!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)||password.length<14||password.length>200) throw new HttpError(400,'Provide a business name, valid workspace slug, owner name, email and a password of at least 14 characters','INVALID_SETUP');
     const now=new Date(),tenantId=new ObjectId().toString(),userId=new ObjectId();
@@ -128,6 +127,7 @@ app.post('/api/onboarding',setupLimiter,async(req,res,next)=>{
       await col('memberships').insertOne({tenantId,userId:String(userId),role:'owner',status:'active',storeId:null,createdAt:now});
       await col('stores').insertMany([{tenantId,name:'Main Store',code:'MAIN',status:'active',createdAt:now}]);
     } catch(e) {
+      await col('systemLocks').deleteOne({_id:'initial-owner-setup'}).catch(()=>{});
       await col('memberships').deleteMany({tenantId}).catch(()=>{});
       await col('stores').deleteMany({tenantId}).catch(()=>{});
       await col('users').deleteOne({_id:userId}).catch(()=>{});
