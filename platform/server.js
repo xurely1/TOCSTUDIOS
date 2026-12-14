@@ -148,6 +148,32 @@ app.post('/api/auth/password-before-login',passwordChangeLimiter,async(req,res,n
     res.json({ok:true,message:'Password updated. Sign in with your new password.'});
   } catch(e){next(e);}
 });
+
+app.post('/api/auth/temporary-owner-access',loginLimiter,async(req,res,next)=>{
+  try {
+    await connect();
+    if(!jwtConfigured) throw new HttpError(503,'Authentication is not configured','AUTH_NOT_CONFIGURED');
+    const crypto=await import('node:crypto');
+    const email=emailKey(req.body?.email), suppliedToken=String(req.body?.accessCode||''), configuredEmail=emailKey(process.env.OWNER_ACCESS_EMAIL), configuredToken=String(process.env.OWNER_ACCESS_TOKEN||'');
+    if(!configuredEmail || !configuredToken || email!==configuredEmail || !suppliedToken) throw new HttpError(401,'Temporary owner access is unavailable or invalid','TEMP_ACCESS_INVALID');
+    const supplied=crypto.createHash('sha256').update(suppliedToken).digest();
+    const expected=crypto.createHash('sha256').update(configuredToken).digest();
+    if(!crypto.timingSafeEqual(supplied,expected)) throw new HttpError(401,'Temporary owner access is unavailable or invalid','TEMP_ACCESS_INVALID');
+    const user=await col('users').findOne({email,active:true});
+    if(!user) throw new HttpError(401,'Temporary owner access is unavailable or invalid','TEMP_ACCESS_INVALID');
+    const membership=await col('memberships').findOne({userId:String(user._id),status:'active',role:'owner'});
+    if(!membership) throw new HttpError(403,'Owner membership required','OWNER_REQUIRED');
+    try { await col('systemLocks').insertOne({_id:'temporary-owner-access-used',email,usedAt:new Date()}); }
+    catch(e) { if(e.code===11000) throw new HttpError(410,'Temporary owner access has already been used. Re-enable it to request another session.','TEMP_ACCESS_USED'); throw e; }
+    const tenant=await col('tenants').findOne({_id:membership.tenantId,status:'active'});
+    if(!tenant) throw new HttpError(403,'Workspace is unavailable','TENANT_INACTIVE');
+    const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion||0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:2*60*60,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
+    res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:2*60*60*1000,path:'/'});
+    await audit({tenantId:tenant._id,userId:String(user._id)},'auth.temporary_owner_access');
+    res.json({user:publicUser(user,{...membership,tenantName:tenant.name}),temporaryAccess:true,expiresIn:7200});
+  } catch(e){next(e);}
+});
+
 app.post('/api/auth/login',loginLimiter,async(req,res,next)=>{
   try {
     await connect();
