@@ -1,5 +1,12 @@
 {
   "version": 2,
-  "functions": { "api/index.js": { "maxDuration": 30 } },
-  "rewrites": [ { "source": "/api/(.*)", "destination": "/api/index" } ]
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30,
+      "includeFiles": "public/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" }
+  ]
 }
