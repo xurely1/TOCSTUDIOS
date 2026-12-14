@@ -90,6 +90,7 @@ app.use(cookieParser());
 app.use((req,res,next)=>{if(req.path.startsWith('/api/'))res.set('Cache-Control','no-store');next();});
 const loginLimiter=rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:'draft-7',legacyHeaders:false});
 const setupLimiter=rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
+const passwordChangeLimiter=rateLimit({windowMs:15*60*1000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
 
 app.get('/api/health',async(_req,res)=>{try{await connect();res.json({ok:true,database:'connected',authConfigured:jwtConfigured,app:'toc-platform'});}catch(e){res.status(503).json({ok:false,code:e.code||'DATABASE_UNAVAILABLE'});}});
 app.get('/api/onboarding/status',async(_req,res,next)=>{try{await connect();const count=await col('tenants').countDocuments({});res.json({setupRequired:count===0,tenantCount:count});}catch(e){next(e);}});
@@ -129,6 +130,22 @@ app.post('/api/onboarding',setupLimiter,async(req,res,next)=>{
     const membership={tenantId,tenantName:name,role:'owner',storeId:null};
     await audit({tenantId,userId:String(userId)},'tenant.created',{slug});
     res.status(201).json({user:publicUser(user,membership),tenant:{id:tenantId,name,slug}});
+  } catch(e){next(e);}
+});
+app.post('/api/auth/password-before-login',passwordChangeLimiter,async(req,res,next)=>{
+  try {
+    await connect();
+    const email=emailKey(req.body?.email),currentPassword=String(req.body?.currentPassword||''),newPassword=String(req.body?.newPassword||'');
+    if(!validEmail(email)||!currentPassword||newPassword.length<14||newPassword.length>200) throw new HttpError(400,'Enter your account email, current password and a new password of at least 14 characters','INVALID_PASSWORD');
+    if(currentPassword===newPassword) throw new HttpError(400,'Choose a password different from your current password','PASSWORD_UNCHANGED');
+    const user=await col('users').findOne({email,active:true});
+    if(!user||!await bcrypt.compare(currentPassword,user.passwordHash)) throw new HttpError(401,'Email or current password is incorrect','INVALID_CREDENTIALS');
+    const nextVersion=Number(user.sessionVersion||0)+1;
+    const result=await col('users').updateOne({_id:user._id,active:true,sessionVersion:user.sessionVersion??{$exists:false}},{$set:{passwordHash:await bcrypt.hash(newPassword,12),sessionVersion:nextVersion,passwordChangedAt:new Date()}});
+    if(!result.modifiedCount) throw new HttpError(409,'Account changed during this request. Please retry','PASSWORD_UPDATE_CONFLICT');
+    const membership=await col('memberships').findOne({userId:String(user._id),status:'active'});
+    if(membership) await audit({tenantId:membership.tenantId,userId:String(user._id)},'auth.password_changed');
+    res.json({ok:true,message:'Password updated. Sign in with your new password.'});
   } catch(e){next(e);}
 });
 app.post('/api/auth/login',loginLimiter,async(req,res,next)=>{
