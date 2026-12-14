@@ -4,5 +4,23 @@
     "index.js": {
       "includeFiles": "public/**"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/index.js"
+    },
+    {
+      "source": "/connector.js",
+      "destination": "/index.js"
+    },
+    {
+      "source": "/inventory",
+      "destination": "/index.js"
+    },
+    {
+      "source": "/inventory/(.*)",
+      "destination": "/index.js"
+    }
+  ]
 }
