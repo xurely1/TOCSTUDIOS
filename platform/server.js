@@ -67,6 +67,7 @@ async function auth(req,res,next) {
     if (!ObjectId.isValid(claims.sub)) throw new HttpError(401,'Invalid session','SESSION_INVALID');
     const user=await col('users').findOne({_id:new ObjectId(claims.sub),active:true});
     if (!user) throw new HttpError(401,'Account inactive','ACCOUNT_INACTIVE');
+    if (Number(claims.sv || 0) !== Number(user.sessionVersion || 0)) throw new HttpError(401,'Your session has been revoked. Sign in again','SESSION_REVOKED');
     const memberships=await col('memberships').find({userId:String(user._id),status:'active'}).toArray();
     const requested=clean(req.headers['x-tenant-id']);
     const membership=memberships.find(m=>m.tenantId===(requested||claims.tenantId));
@@ -123,7 +124,7 @@ app.post('/api/onboarding',setupLimiter,async(req,res,next)=>{
       if(e.code===11000) throw new HttpError(409,'Workspace slug or email is already in use','DUPLICATE_SETUP');
       throw e;
     }
-    const token=jwt.sign({tenantId},process.env.JWT_SECRET,{subject:String(userId),expiresIn:SESSION_SECONDS,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
+    const token=jwt.sign({tenantId,sv:0},process.env.JWT_SECRET,{subject:String(userId),expiresIn:SESSION_SECONDS,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
     sessionCookie(res,token);
     const membership={tenantId,tenantName:name,role:'owner',storeId:null};
     await audit({tenantId,userId:String(userId)},'tenant.created',{slug});
@@ -142,11 +143,25 @@ app.post('/api/auth/login',loginLimiter,async(req,res,next)=>{
     if(!membership) throw new HttpError(403,'No active workspace membership','TENANT_MEMBERSHIP_REQUIRED');
     const tenant=await col('tenants').findOne({_id:membership.tenantId,status:'active'});
     if(!tenant) throw new HttpError(403,'Workspace is unavailable','TENANT_INACTIVE');
-    const token=jwt.sign({tenantId:tenant._id},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:SESSION_SECONDS,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
+    const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion || 0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:SESSION_SECONDS,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
     sessionCookie(res,token);
     await audit({tenantId:tenant._id,userId:String(user._id)},'auth.login');
     res.json({user:publicUser(user,{...membership,tenantName:tenant.name})});
   }catch(e){next(e);}
+});
+app.post('/api/auth/password',auth,loginLimiter,async(req,res,next)=>{
+  try {
+    const currentPassword=String(req.body?.currentPassword||''),newPassword=String(req.body?.newPassword||'');
+    if(!currentPassword||newPassword.length<14||newPassword.length>200) throw new HttpError(400,'Enter your current password and a new password of at least 14 characters','INVALID_PASSWORD');
+    if(currentPassword===newPassword) throw new HttpError(400,'Choose a password different from your current password','PASSWORD_UNCHANGED');
+    if(!await bcrypt.compare(currentPassword,req.user.passwordHash)) throw new HttpError(401,'Current password is incorrect','CURRENT_PASSWORD_INVALID');
+    const nextVersion=Number(req.user.sessionVersion||0)+1;
+    const result=await col('users').updateOne({_id:req.user._id,active:true,sessionVersion:req.user.sessionVersion??{$exists:false}},{$set:{passwordHash:await bcrypt.hash(newPassword,12),sessionVersion:nextVersion,passwordChangedAt:new Date()}});
+    if(!result.modifiedCount) throw new HttpError(409,'Account changed during this request. Sign in again and retry','PASSWORD_UPDATE_CONFLICT');
+    await audit(req.ctx,'auth.password_changed');
+    res.clearCookie(COOKIE,{httpOnly:true,secure:true,sameSite:'lax',path:'/'});
+    res.json({ok:true,reauthenticate:true});
+  } catch(e){next(e);}
 });
 app.post('/api/auth/logout',(req,res)=>{res.clearCookie(COOKIE,{httpOnly:true,secure:true,sameSite:'lax',path:'/'});res.json({ok:true});});
 app.get('/api/auth/me',auth,(req,res)=>res.json({user:{id:String(req.user._id),email:req.user.email,name:req.user.name,tenantId:req.ctx.tenantId,tenantName:req.ctx.tenantName,role:req.ctx.role,storeId:req.ctx.storeId}}));
