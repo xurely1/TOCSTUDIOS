@@ -43,7 +43,10 @@ async function connect() {
       col('memberships').createIndex({tenantId:1,userId:1},{unique:true,name:'tenant_user_unique'}),
       col('stores').createIndex({tenantId:1,code:1},{unique:true,name:'tenant_store_code_unique'}),
       col('records').createIndex({tenantId:1,storeId:1,type:1,updatedAt:-1},{name:'tenant_store_type_recent'}),
-      col('auditLogs').createIndex({tenantId:1,createdAt:-1},{name:'tenant_audit_recent'})
+      col('auditLogs').createIndex({tenantId:1,createdAt:-1},{name:'tenant_audit_recent'}),
+      col('conversations').createIndex({tenantId:1,storeId:1,phone:1},{unique:true,name:'tenant_store_phone_unique'}),
+      col('messages').createIndex({tenantId:1,conversationId:1,createdAt:1},{name:'tenant_conversation_messages'}),
+      col('webhookDeliveries').createIndex({provider:1,deliveryId:1},{unique:true,name:'provider_delivery_unique'}),
     ]);
     return d;
   })().finally(()=>{connecting=null;});
@@ -85,6 +88,54 @@ function sessionCookie(res,token) { res.cookie(COOKIE,token,{httpOnly:true,secur
 app.disable('x-powered-by');
 app.set('trust proxy',1);
 app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'",'data:'],connectSrc:["'self'"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'none'"],formAction:["'self'"]}}}));
+
+// RichAutomate webhook: raw bytes are retained for signature verification.
+app.post('/api/webhooks/richautomate',express.raw({type:'application/json',limit:'256kb'}),async(req,res)=>{
+  try {
+    const crypto=await import('node:crypto');
+    const secret=String(process.env.RICHAUTOMATE_WEBHOOK_SECRET||'');
+    if(!secret) return res.status(503).json({error:'Webhook is not configured'});
+    const raw=Buffer.isBuffer(req.body)?req.body:Buffer.alloc(0);
+    const supplied=String(req.get('X-RichAutomate-Signature')||'');
+    const expected='sha256='+crypto.createHmac('sha256',secret).update(raw).digest('hex');
+    const a=Buffer.from(expected),b=Buffer.from(supplied);
+    if(a.length!==b.length||!crypto.timingSafeEqual(a,b)) return res.status(401).json({error:'Invalid webhook signature'});
+    const payload=JSON.parse(raw.toString('utf8'));
+    const event=String(req.get('X-RichAutomate-Event')||payload.event||'');
+    const deliveryId=String(req.get('X-RichAutomate-Delivery-Id')||payload.delivery_id||'');
+    if(!deliveryId) return res.status(400).json({error:'Missing delivery id'});
+    await connect();
+    const slug=String(process.env.RICHAUTOMATE_TENANT_SLUG||'brightday-florals');
+    const tenant=await col('tenants').findOne({slug,status:'active'});
+    if(!tenant) return res.status(503).json({error:'Webhook workspace mapping is not configured'});
+    try { await col('webhookDeliveries').insertOne({provider:'richautomate',deliveryId,tenantId:tenant._id,event,receivedAt:new Date()}); }
+    catch(e) { if(e.code===11000) return res.status(200).json({ok:true,duplicate:true}); throw e; }
+    if(event==='message.inbound') {
+      const d=payload.data||{};
+      const phone=String(d.phone||d.from||d.wa_id||d.contact?.phone||d.customer?.phone||'').replace(/\D/g,'');
+      const body=d.text||d.body||d.message?.text||d.message?.body||(typeof d.message==='string'?d.message:'')||d.caption||'';
+      const externalId=String(d.message_id||d.id||d.message?.id||deliveryId);
+      if(!phone) { await col('webhookDeliveries').updateOne({provider:'richautomate',deliveryId},{$set:{processingStatus:'ignored_missing_phone'}}); return res.status(200).json({ok:true,ignored:true}); }
+      const store=await col('stores').findOne({tenantId:tenant._id,status:'active',code:'MAIN'});
+      if(!store) return res.status(503).json({error:'Default store is not configured'});
+      const now=new Date();
+      const conversation=await col('conversations').findOneAndUpdate(
+        {tenantId:tenant._id,storeId:store._id,phone},
+        {$set:{lastMessageAt:now,lastMessagePreview:String(body||'Incoming WhatsApp message').slice(0,180),updatedAt:now,status:'open'},$setOnInsert:{tenantId:tenant._id,storeId:store._id,phone,customerName:String(d.name||d.contact?.name||d.customer?.name||phone),channel:'whatsapp',createdAt:now,unreadCount:0},$inc:{unreadCount:1}},
+        {upsert:true,returnDocument:'after'}
+      );
+      const conv=conversation.value||conversation;
+      try {
+        await col('messages').insertOne({tenantId:tenant._id,storeId:store._id,conversationId:String(conv._id),provider:'richautomate',externalMessageId:externalId,direction:'inbound',type:String(d.type||'text'),text:String(body||''),rawPayload:payload.data||{},createdAt:d.timestamp?new Date(d.timestamp):now});
+      } catch(e) { if(e.code!==11000) throw e; }
+      await col('webhookDeliveries').updateOne({provider:'richautomate',deliveryId},{$set:{processingStatus:'processed',processedAt:new Date()}});
+    } else {
+      await col('webhookDeliveries').updateOne({provider:'richautomate',deliveryId},{$set:{processingStatus:'received',processedAt:new Date()}});
+    }
+    return res.status(200).json({ok:true});
+  } catch(e) { console.error('RichAutomate webhook error:',String(e.message||e).slice(0,180)); return res.status(200).json({ok:false,accepted:true}); }
+});
+
 app.use(express.json({limit:'1mb'}));
 app.use(cookieParser());
 app.use((req,res,next)=>{if(req.path.startsWith('/api/'))res.set('Cache-Control','no-store');next();});
@@ -213,6 +264,11 @@ app.post('/api/stores',auth,requireRole('owner','admin'),async(req,res,next)=>{t
 app.get('/api/records',auth,async(req,res,next)=>{try{const type=clean(req.query.type);if(!['product','order','customer','stock-movement'].includes(type))throw new HttpError(400,'Unsupported record type','INVALID_RECORD_TYPE');const filter=scopedStoreFilter(req.ctx,{type,...(req.query.storeId?{storeId:String(req.query.storeId)}:{})});const rows=await col('records').find(filter).sort({updatedAt:-1}).limit(500).toArray();res.json({records:rows.map(({_id,tenantId,...r})=>({...r,id:String(_id)}))});}catch(e){next(e);}});
 app.post('/api/records',auth,async(req,res,next)=>{try{const type=clean(req.body?.type),data=req.body?.data||{},storeId=clean(req.body?.storeId);if(!['product','order','customer','stock-movement'].includes(type)||!data||typeof data!=='object'||Array.isArray(data))throw new HttpError(400,'Invalid record','INVALID_RECORD');const store=await col('stores').findOne(tenantFilter(req.ctx,{_id:storeId,status:'active'}));if(!store)throw new HttpError(404,'Store not found in this workspace','STORE_NOT_FOUND');if(req.ctx.role==='operator'&&req.ctx.storeId!==storeId)throw new HttpError(403,'Access to this store is not allowed','STORE_FORBIDDEN');if(JSON.stringify(data).length>12000)throw new HttpError(413,'Record too large','RECORD_TOO_LARGE');const record={_id:new ObjectId(),tenantId:req.ctx.tenantId,storeId,type,data,createdBy:req.ctx.userId,createdAt:new Date(),updatedAt:new Date()};await col('records').insertOne(record);await audit(req.ctx,type+'.created',{recordId:String(record._id),storeId});res.status(201).json({record:{id:String(record._id),type,storeId,data,createdAt:record.createdAt}});}catch(e){next(e);}});
 app.get('/api/summary',auth,async(req,res,next)=>{try{const base=scopedStoreFilter(req.ctx,{});const [products,orders,customers,movements,stores]=await Promise.all([col('records').countDocuments({...base,type:'product'}),col('records').countDocuments({...base,type:'order'}),col('records').countDocuments({...base,type:'customer'}),col('records').countDocuments({...base,type:'stock-movement'}),col('stores').countDocuments(tenantFilter(req.ctx,{status:'active'}))]);res.json({products,orders,customers,stockMovements:movements,stores});}catch(e){next(e);}});
+
+app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
+app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{try{const filter=scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)});const conv=await col('conversations').findOne(filter);if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');const messages=await col('messages').find(scopedStoreFilter(req.ctx,{conversationId:String(conv._id)})).sort({createdAt:1}).limit(300).toArray();await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{unreadCount:0}});res.json({messages:messages.map(({_id,tenantId,rawPayload,...m})=>({...m,id:String(_id)}))});}catch(e){next(e);}});
+app.post('/api/inbox/conversations/:id/reply',auth,async(req,res,next)=>{try{const text=clean(req.body?.message);if(!text||text.length>4000)throw new HttpError(400,'Enter a message up to 4,000 characters','INVALID_MESSAGE');const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)}));if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');const key='toc-'+new ObjectId().toString();const response=await fetch(String(process.env.RICHAUTOMATE_API_BASE_URL||'https://richautomate.in/api/v1').replace(/\/$/,'')+'/send-message',{method:'POST',headers:{Authorization:'Bearer '+String(process.env.RICHAUTOMATE_API_KEY||''),'Content-Type':'application/json',Accept:'application/json','Idempotency-Key':key},body:JSON.stringify({phone:conv.phone,message:text})});const result=await response.json().catch(()=>({}));if(!response.ok||result.success===false)throw new HttpError(502,result.error||'RichAutomate could not send this message','WHATSAPP_SEND_FAILED');const now=new Date();await col('messages').insertOne({tenantId:req.ctx.tenantId,storeId:conv.storeId,conversationId:String(conv._id),provider:'richautomate',externalMessageId:String(result.message_id||key),direction:'outbound',type:'text',text,deliveryStatus:result.status||'queued',createdAt:now,createdBy:req.ctx.userId});await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{lastMessageAt:now,lastMessagePreview:text.slice(0,180),updatedAt:now}});await audit(req.ctx,'whatsapp.message_sent',{conversationId:String(conv._id)});res.status(201).json({ok:true,status:result.status||'queued'});}catch(e){next(e);}});
+
 app.get('/api/audit',auth,requireRole('owner','admin'),async(req,res,next)=>{try{const logs=await col('auditLogs').find(tenantFilter(req.ctx)).sort({createdAt:-1}).limit(100).toArray();res.json({logs:logs.map(({_id,...x})=>x)});}catch(e){next(e);}});
 app.use(express.static(path.join(root,'public'),{etag:true,maxAge:'5m',setHeaders(res,p){if(p.endsWith('.html'))res.setHeader('Cache-Control','no-store');}}));
 app.get('*',(req,res,next)=>req.path.startsWith('/api/')?next(new HttpError(404,'API route not found','NOT_FOUND')):res.sendFile(path.join(root,'public','index.html')));
