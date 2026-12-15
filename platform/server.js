@@ -52,7 +52,7 @@ async function connect() {
       col('inventoryStates').createIndex({tenantId:1},{unique:true,name:'tenant_inventory_state_unique'}),
       col('periskopeGroupMessages').createIndex({tenantId:1,chatId:1,externalMessageId:1},{unique:true,name:'tenant_group_message_unique'}),
       col('periskopeGroupMessages').createIndex({tenantId:1,chatId:1,createdAt:-1},{name:'tenant_group_messages_recent'}),
-      col('periskopeGroupSignals').createIndex({tenantId:1,sourceMessageId:1,signalType:1,product:1},{unique:true,name:'tenant_group_signal_unique'}),
+      col('periskopeGroupSignals').createIndex({tenantId:1,chatId:1,sourceMessageId:1,signalType:1,product:1},{unique:true,name:'tenant_group_signal_unique'}),
       col('periskopeGroupSignals').createIndex({tenantId:1,status:1,createdAt:-1},{name:'tenant_group_signals_review'}),
       col('automationRules').createIndex({tenantId:1,enabled:1},{name:'tenant_automation_rules'}),
       col('automationRuns').createIndex({tenantId:1,ruleId:1,externalMessageId:1},{unique:true,name:'tenant_automation_runs_unique'}),
@@ -211,7 +211,7 @@ async function persistPeriskopeGroupMessage(tenant,message,source='webhook',know
   const signals=extractBrightdayGroupSignals(row);
   for(const signal of signals){
     await col('periskopeGroupSignals').updateOne(
-      {tenantId:tenant._id,sourceMessageId:externalMessageId,signalType:signal.signalType,product:signal.product},
+      {tenantId:tenant._id,chatId,sourceMessageId:externalMessageId,signalType:signal.signalType,product:signal.product},
       {$setOnInsert:{
         tenantId:tenant._id,chatId,groupName,sourceMessageId:externalMessageId,
         author:row.author,sourceText:row.body,sourceTimestamp:row.createdAt,
@@ -237,20 +237,21 @@ async function runBrightdayMessageRules(tenant,chatId,messageId,textBody,fromMe)
     const run={tenantId:tenant._id,ruleId:String(rule._id),ruleName:rule.name,action,externalMessageId:messageId,chatId,status:'running',createdAt:new Date()};
     try{
       let output=null;
-      const priorityValue=rule.priority==='low'?1:(rule.priority==='urgent'||rule.priority==='high'?3:2);
+      const taskPriority=rule.priority==='low'?1:(rule.priority==='urgent'||rule.priority==='high'?3:2);
+      const ticketPriority=rule.priority==='low'?'1':rule.priority==='urgent'?'4':rule.priority==='high'?'3':'2';
       if(action==='create_ticket'){
         output=await periskopeRequest('/tickets/create',{method:'POST',body:{
           chat_id:chatId,
           subject:String(rule.ticketSubject||('Auto triage: '+body.slice(0,90))).slice(0,180),
-          priority:priorityValue,
-          labels:Array.isArray(rule.labels)?rule.labels:undefined
+          priority:ticketPriority,
+          labels:Array.isArray(rule.labels)?rule.labels.join(', '):undefined
         }});
       }else if(action==='create_task'){
         output=await periskopeRequest('/tasks/create',{method:'POST',body:{
           title:String(rule.taskTitle||('Follow up: '+body.slice(0,100))).slice(0,180),
           type:'chat',
           association:{chat_id:chatId},
-          priority:priorityValue,
+          priority:taskPriority,
           notes:'Created by TOC automation rule: '+String(rule.name||'')
         }});
       }else{
@@ -1002,10 +1003,13 @@ app.post('/api/integrations/periskope/tickets',auth,async(req,res,next)=>{try{
   const chatId=String(req.body?.chat_id||'').trim(),subject=clean(req.body?.subject);
   if(!chatId||!subject)throw new HttpError(400,'A chat ID and ticket subject are required','INVALID_TICKET');
   const body={chat_id:chatId,subject};
-  for(const key of ['labels','assignee','quoted_message_id','due_date','status'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  for(const key of ['assignee','quoted_message_id','due_date','status'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  if(req.body?.labels!==undefined){
+    body.labels=Array.isArray(req.body.labels)?req.body.labels.map(x=>clean(x)).filter(Boolean).join(', '):String(req.body.labels||'').trim();
+  }
   if(req.body?.priority!==undefined){
-    const value=req.body.priority;
-    body.priority=Number.isFinite(Number(value))?Math.max(1,Math.min(3,Number(value))):(['low'].includes(String(value).toLowerCase())?1:(['high','urgent'].includes(String(value).toLowerCase())?3:2));
+    const value=String(req.body.priority).toLowerCase();
+    body.priority=['1','2','3','4'].includes(value)?value:(value==='low'?'1':value==='high'?'3':value==='urgent'?'4':'2');
   }
   const data=await scopedPeriskopeRequest(req,'/tickets/create',{method:'POST',body});
   await audit(req.ctx,'periskope.ticket_created',{chatId,subject:subject.slice(0,120)});
@@ -1016,7 +1020,12 @@ app.patch('/api/integrations/periskope/tickets/:ticketId',auth,async(req,res,nex
   if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Manager approval is required to update tickets','ROLE_FORBIDDEN');
   const ticketId=String(req.params.ticketId||'');
   if(!/^[A-Za-z0-9_-]{1,180}$/.test(ticketId))throw new HttpError(400,'Ticket ID is invalid','INVALID_TICKET_ID');
-  const body={};for(const key of ['assignee','closed_by','closed_message','custom_properties','due_date','labels','priority','status','subject'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  const body={};for(const key of ['assignee','closed_by','closed_message','custom_properties','due_date','status','subject'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  if(req.body?.labels!==undefined)body.labels=Array.isArray(req.body.labels)?req.body.labels.map(x=>clean(x)).filter(Boolean).join(', '):String(req.body.labels||'');
+  if(req.body?.priority!==undefined){
+    const value=String(req.body.priority).toLowerCase();
+    body.priority=['1','2','3','4'].includes(value)?value:(value==='low'?'1':value==='high'?'3':value==='urgent'?'4':'2');
+  }
   if(!Object.keys(body).length)throw new HttpError(400,'Provide at least one ticket field to update','EMPTY_TICKET_UPDATE');
   const data=await scopedPeriskopeRequest(req,'/tickets/'+encodeURIComponent(ticketId),{method:'PATCH',body});
   await audit(req.ctx,'periskope.ticket_updated',{ticketId,fields:Object.keys(body)});
