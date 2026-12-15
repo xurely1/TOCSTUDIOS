@@ -825,7 +825,12 @@ async function openConversation(id){
  window.tocInventory?.refreshWhatsAppInventoryContext();
  renderConversationList();
 }
-function messageMarkup(m){return '<div class="bubble '+(m.direction==='outbound'?'outbound':'')+'" data-message-id="'+esc(m.id)+'"><span>'+esc(m.text||'Media message')+'</span><time>'+esc(new Date(m.createdAt).toLocaleString())+'</time><div class="message-reactions"><button type="button" data-message-reaction="👍" data-message-id="'+esc(m.id)+'" title="React with thumbs up">👍</button><button type="button" data-message-reaction="❤️" data-message-id="'+esc(m.id)+'" title="React with heart">❤️</button><button type="button" data-message-reaction="🙏" data-message-id="'+esc(m.id)+'" title="React with thanks">🙏</button></div></div>'}
+function messageMarkup(m){
+ const id=esc(m.id),outbound=m.direction==='outbound',deleted=Boolean(m.isDeleted);
+ const actionButtons='<button type="button" data-message-action="pin" data-message-id="'+id+'" title="Pin this message">📌</button><button type="button" data-message-action="forward" data-message-id="'+id+'" title="Forward this message">↗</button>'+(outbound&&!deleted?'<button type="button" data-message-action="edit" data-message-id="'+id+'" title="Edit sent message">✎</button><button type="button" data-message-action="delete" data-message-id="'+id+'" title="Delete for everyone">×</button>':'');
+ const delivery=m.deliveryStatus?'<small class="message-delivery-status">Periskope status · '+esc(m.deliveryStatus)+'</small>':'';
+ return '<div class="bubble '+(outbound?'outbound':'')+'" data-message-id="'+id+'"><span>'+(deleted?'Message deleted':esc(m.text||'Media message'))+'</span><time>'+esc(new Date(m.createdAt).toLocaleString())+'</time>'+delivery+'<div class="message-reactions"><button type="button" data-message-reaction="👍" data-message-id="'+id+'" title="React with thumbs up">👍</button><button type="button" data-message-reaction="❤️" data-message-id="'+id+'" title="React with heart">❤️</button><button type="button" data-message-reaction="🙏" data-message-id="'+id+'" title="React with thanks">🙏</button>'+actionButtons+'</div></div>';
+}
 async function loadMessages(incremental=false){
  if(!activeConversation)return;
  const conversationId=activeConversation;
