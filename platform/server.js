@@ -233,9 +233,9 @@ async function runBrightdayMessageRules(tenant,chatId,messageId,textBody,fromMe)
     if(keywords.length&&!keywords.some(k=>body.toLowerCase().includes(k)))continue;
     const prior=await col('automationRuns').findOne({tenantId:tenant._id,ruleId:String(rule._id),externalMessageId:messageId});
     if(prior)continue;
+    const action=rule.action||'create_ticket';
     const run={tenantId:tenant._id,ruleId:String(rule._id),ruleName:rule.name,action,externalMessageId:messageId,chatId,status:'running',createdAt:new Date()};
     try{
-      const action=rule.action||'create_ticket';
       let output=null;
       const priorityValue=rule.priority==='low'?1:(rule.priority==='urgent'||rule.priority==='high'?3:2);
       if(action==='create_ticket'){
