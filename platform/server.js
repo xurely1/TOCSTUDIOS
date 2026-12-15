@@ -48,6 +48,7 @@ async function connect() {
       col('messages').createIndex({tenantId:1,conversationId:1,createdAt:1},{name:'tenant_conversation_messages'}),
       col('webhookDeliveries').createIndex({provider:1,deliveryId:1},{unique:true,name:'provider_delivery_unique'}),
       col('loyaltyOffers').createIndex({tenantId:1,customerPhone:1,status:1,expiresAt:1},{name:'tenant_customer_loyalty_active'}),
+      col('automationSettings').createIndex({tenantId:1},{unique:true,name:'tenant_automation_settings_unique'}),
     ]);
     return d;
   })().finally(()=>{connecting=null;});
@@ -103,9 +104,10 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     const a=Buffer.from(expected.toLowerCase()),b=Buffer.from(supplied.toLowerCase());
     if(a.length!==b.length||!crypto.timingSafeEqual(a,b)) return res.status(401).json({error:'Invalid Periskope signature'});
     const envelope=JSON.parse(raw.toString('utf8'));
-    const event=String(envelope.event_type||'');
+    // Periskope's documented envelope uses "event"; retain event_type compatibility.
+    const event=String(envelope.event||envelope.event_type||envelope.eventType||'');
     const d=envelope.data||{};
-    deliveryId=String(d.message_id||d.id?._serialized||d.unique_id||d.message_id||crypto.createHash('sha256').update(raw).digest('hex'));
+    deliveryId=String(d.message_id||d.id?._serialized||d.unique_id||crypto.createHash('sha256').update(raw).digest('hex'));
     await connect();
     const slug=String(process.env.PERISKOPE_TENANT_SLUG||'brightday-florals');
     const tenant=await col('tenants').findOne({slug,status:'active'});
@@ -115,9 +117,10 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     if(!prior) await col('webhookDeliveries').insertOne({provider:'periskope',deliveryId,tenantId:tenant._id,event,receivedAt:new Date(),processingStatus:'processing'});
     const chatId=String(d.chat_id||d.id?.remote||'');
     const fromMe=Boolean(d.from_me||d.id?.fromMe);
-    const contact=fromMe?String(d.to||chatId).replace(/@c\.us$/,''):String(d.from||d.author||d.sender_phone||chatId).replace(/@c\.us$/,'');
-    const phone=contact.replace(/\D/g,'');
+    const contact=fromMe?String(d.to||chatId).replace(/@c\\.us$/,''):String(d.from||d.author||d.sender_phone||chatId).replace(/@c\\.us$/,'');
+    const phone=contact.replace(/\\D/g,'');
     const body=String(d.body||d.caption||'');
+    let conversation=null;
     if(event==='message.created' && phone && !chatId.endsWith('@g.us')) {
       const store=await col('stores').findOne({tenantId:tenant._id,status:'active',code:'MAIN'});
       if(!store) throw new Error('Default store is not configured');
@@ -127,8 +130,52 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
         {$set:{lastMessageAt:d.timestamp?new Date(d.timestamp):now,lastMessagePreview:body.slice(0,180)||('['+String(d.message_type||'message')+']'),updatedAt:now,status:'open'},$setOnInsert:{tenantId:tenant._id,storeId:store._id,providerChatId:chatId||phone,phone,customerName:phone,channel:'whatsapp',createdAt:now},$inc:{unreadCount:fromMe?0:1}},
         {upsert:true,returnDocument:'after'}
       );
-      const conv=update.value||update;
-      await col('messages').updateOne({tenantId:tenant._id,provider:'periskope',externalMessageId:externalId},{$setOnInsert:{tenantId:tenant._id,storeId:store._id,conversationId:String(conv._id),provider:'periskope',externalMessageId:externalId,direction:fromMe?'outbound':'inbound',type:String(d.message_type||'text'),text:body,deliveryStatus:String(d.ack||''),media:d.media||null,createdAt:d.timestamp?new Date(d.timestamp):now}}, {upsert:true});
+      conversation=update.value||update;
+      await col('messages').updateOne(
+        {tenantId:tenant._id,provider:'periskope',externalMessageId:externalId},
+        {$setOnInsert:{
+          tenantId:tenant._id,storeId:store._id,conversationId:String(conversation._id),provider:'periskope',
+          externalMessageId:externalId,periskopeUniqueId:String(d.unique_id||d.id?.id||''),
+          direction:fromMe?'outbound':'inbound',type:String(d.message_type||'text'),text:body,
+          deliveryStatus:String(d.ack||''),media:d.media||null,createdAt:d.timestamp?new Date(d.timestamp):now
+        }},
+        {upsert:true}
+      );
+
+      // Trigger Periskope's native AI only for external 1:1 messages. The AI
+      // Agent itself applies its activation rules, configured knowledge and handoff behavior.
+      if(!fromMe && !chatId.endsWith('@g.us') && d.unique_id) {
+        const automation=await col('automationSettings').findOne({tenantId:String(tenant._id)});
+        const defaultEnabled=String(process.env.PERISKOPE_AI_AUTOREPLY||'').toLowerCase()==='true';
+        const aiEnabled=typeof automation?.aiReplyEnabled==='boolean'?automation.aiReplyEnabled:defaultEnabled;
+        const apiKey=String(process.env.PERISKOPE_API_KEY||'');
+        const orgPhone=String(process.env.PERISKOPE_PHONE||'').replace(/\\D/g,'');
+        if(aiEnabled && apiKey && orgPhone) {
+          try {
+            const aiResponse=await fetch('https://api.periskope.app/v1/ai/reply',{
+              method:'POST',
+              headers:{Authorization:'Bearer '+apiKey,'x-phone':orgPhone,'Content-Type':'application/json',Accept:'application/json'},
+              body:JSON.stringify({chat_id:chatId||phone+'@c.us',unique_id:String(d.unique_id),org_phone:orgPhone}),
+              signal:AbortSignal.timeout(8000)
+            });
+            const aiResult=await aiResponse.json().catch(()=>({}));
+            await col('webhookDeliveries').updateOne(
+              {provider:'periskope',deliveryId},
+              {$set:{
+                aiReplyStatus:aiResponse.ok&&aiResult.success?'triggered':'failed',
+                aiReplyTraceId:aiResult.trace_id||null,
+                aiReplyError:aiResponse.ok?'':String(aiResult.error||aiResult.message||'Periskope AI did not accept the trigger').slice(0,180),
+                aiReplyAttemptedAt:new Date()
+              }}
+            );
+          } catch(aiError) {
+            await col('webhookDeliveries').updateOne(
+              {provider:'periskope',deliveryId},
+              {$set:{aiReplyStatus:'failed',aiReplyError:String(aiError.message||aiError).slice(0,180),aiReplyAttemptedAt:new Date()}}
+            );
+          }
+        }
+      }
     }
     await col('webhookDeliveries').updateOne({provider:'periskope',deliveryId},{$set:{processingStatus:'processed',processedAt:new Date()}},{upsert:true});
     return res.status(200).json({ok:true});
@@ -476,6 +523,58 @@ app.post('/api/loyalty/offers', auth, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+
+app.get('/api/inbox/conversations/:id/loyalty',auth,async(req,res,next)=>{
+  try {
+    if(!ObjectId.isValid(req.params.id)) throw new HttpError(400,'Conversation id is invalid','INVALID_CONVERSATION');
+    const conversation=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)}));
+    if(!conversation) throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+    const data=await getVerifiedPaidPurchases(req.ctx);
+    const phone=String(conversation.phone||'').replace(/\D/g,'');
+    const customer=data.customers.find(item=>item.phone===phone);
+    if(!customer) return res.json({eligible:false,orderCount:0,reason:'No two verified paid purchases found in the retained order history.'});
+    const tier=loyaltyTier(customer.orderCount);
+    const activeOffer=await col('loyaltyOffers').findOne(tenantFilter(req.ctx,{
+      customerPhone:customer.phone,status:{$in:['pending','sent']},expiresAt:{$gt:new Date()}
+    }),{sort:{createdAt:-1}});
+    res.json({
+      eligible:customer.orderCount>=2,
+      customer:{name:customer.name,phone:customer.phone,orderCount:customer.orderCount,totalPaid:customer.totalPaid,averageOrderValue:customer.averageOrderValue,lastPurchaseAt:customer.lastPurchaseAt},
+      recommendation:{...tier},
+      activeOffer:activeOffer?{offerCode:activeOffer.offerCode,status:activeOffer.status,discountPct:activeOffer.discountPct,capAmount:activeOffer.capAmount,expiresAt:activeOffer.expiresAt}:null,
+      reason:customer.orderCount>=2?'Verified repeat customer. CS can decide whether to send the suggested offer.':'One verified paid order is not enough for the repeat-customer offer.'
+    });
+  } catch(e) { next(e); }
+});
+
+app.get('/api/automation/ai-reply',auth,async(req,res,next)=>{
+  try {
+    const saved=await col('automationSettings').findOne({tenantId:req.ctx.tenantId});
+    const defaultEnabled=String(process.env.PERISKOPE_AI_AUTOREPLY||'').toLowerCase()==='true';
+    res.json({
+      enabled:typeof saved?.aiReplyEnabled==='boolean'?saved.aiReplyEnabled:defaultEnabled,
+      provider:'Periskope AI Agent',
+      credentialsConfigured:Boolean(process.env.PERISKOPE_API_KEY&&process.env.PERISKOPE_PHONE),
+      canManage:['owner','admin'].includes(req.ctx.role),
+      setupRequired:'The Periskope AI Agent must also be enabled for the organisation and the individual chat, with its Knowledge Base and escalation settings configured.'
+    });
+  } catch(e) { next(e); }
+});
+
+app.put('/api/automation/ai-reply',auth,requireRole('owner','admin'),async(req,res,next)=>{
+  try {
+    if(typeof req.body?.enabled!=='boolean') throw new HttpError(400,'enabled must be true or false','INVALID_AUTOMATION_SETTING');
+    const now=new Date();
+    await col('automationSettings').updateOne(
+      {tenantId:req.ctx.tenantId},
+      {$set:{tenantId:req.ctx.tenantId,aiReplyEnabled:req.body.enabled,updatedBy:req.ctx.userId,updatedAt:now},$setOnInsert:{createdAt:now}},
+      {upsert:true}
+    );
+    await audit(req.ctx,'automation.ai_reply_updated',{enabled:req.body.enabled});
+    res.json({ok:true,enabled:req.body.enabled});
+  } catch(e) { next(e); }
+});
+
 app.get('/api/summary',auth,async(req,res,next)=>{try{const base=scopedStoreFilter(req.ctx,{});const [products,orders,customers,movements,stores]=await Promise.all([col('records').countDocuments({...base,type:'product'}),col('records').countDocuments({...base,type:'order'}),col('records').countDocuments({...base,type:'customer'}),col('records').countDocuments({...base,type:'stock-movement'}),col('stores').countDocuments(tenantFilter(req.ctx,{status:'active'}))]);res.json({products,orders,customers,stockMovements:movements,stores});}catch(e){next(e);}});
 
 app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
@@ -500,7 +599,25 @@ app.put('/api/integrations/periskope/groups/selection',auth,requireRole('owner',
   res.json({ok:true,selectedChatIds,hiddenChatIds});
 }catch(e){next(e);}});
 app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
-app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{try{const filter=scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)});const conv=await col('conversations').findOne(filter);if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');const messages=await col('messages').find(scopedStoreFilter(req.ctx,{conversationId:String(conv._id)})).sort({createdAt:1}).limit(300).toArray();await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{unreadCount:0}});res.json({messages:messages.map(({_id,tenantId,rawPayload,...m})=>({...m,id:String(_id)}))});}catch(e){next(e);}});
+app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{
+  try {
+    if(!ObjectId.isValid(req.params.id)) throw new HttpError(400,'Conversation id is invalid','INVALID_CONVERSATION');
+    const filter=scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)});
+    const conv=await col('conversations').findOne(filter);
+    if(!conv) throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+    const baseFilter=scopedStoreFilter(req.ctx,{conversationId:String(conv._id)});
+    const hasSince=typeof req.query.since==='string' && /^\\d{1,16}$/.test(req.query.since);
+    if(hasSince) {
+      // Small overlap avoids losing messages that share a millisecond timestamp.
+      const sinceMs=Math.max(0,Number(req.query.since)-2000);
+      baseFilter.createdAt={$gte:new Date(sinceMs)};
+    } else {
+      await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{unreadCount:0}});
+    }
+    const messages=await col('messages').find(baseFilter).sort({createdAt:1}).limit(hasSince?100:300).toArray();
+    res.json({messages:messages.map(({_id,tenantId,rawPayload,...m})=>({...m,id:String(_id)})),serverTime:Date.now()});
+  } catch(e) { next(e); }
+});
 app.post('/api/inbox/conversations/:id/reply',auth,async(req,res,next)=>{try{const text=clean(req.body?.message);if(!text||text.length>4000)throw new HttpError(400,'Enter a message up to 4,000 characters','INVALID_MESSAGE');const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)}));if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');if(!process.env.PERISKOPE_API_KEY||!process.env.PERISKOPE_PHONE)throw new HttpError(503,'Periskope API key or sending phone is not configured','WHATSAPP_NOT_CONFIGURED');const key='toc-'+new ObjectId().toString();const response=await fetch('https://api.periskope.app/v1/message/send',{method:'POST',headers:{Authorization:'Bearer '+String(process.env.PERISKOPE_API_KEY),'x-phone':String(process.env.PERISKOPE_PHONE).replace(/\D/g,''),'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({chat_id:conv.providerChatId||conv.phone+'@c.us',message:text})});const result=await response.json().catch(()=>({}));if(!response.ok||result.error)throw new HttpError(502,result.error||'Periskope could not queue this message','WHATSAPP_SEND_FAILED');const now=new Date();await col('messages').insertOne({tenantId:req.ctx.tenantId,storeId:conv.storeId,conversationId:String(conv._id),provider:'periskope',externalMessageId:String(result.unique_id||key),direction:'outbound',type:'text',text,deliveryStatus:result.status||'queued',createdAt:now,createdBy:req.ctx.userId});await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{lastMessageAt:now,lastMessagePreview:text.slice(0,180),updatedAt:now}});await audit(req.ctx,'whatsapp.message_sent',{conversationId:String(conv._id)});res.status(201).json({ok:true,status:result.status||'queued'});}catch(e){next(e);}});
 
 app.get('/api/audit',auth,requireRole('owner','admin'),async(req,res,next)=>{try{const logs=await col('auditLogs').find(tenantFilter(req.ctx)).sort({createdAt:-1}).limit(100).toArray();res.json({logs:logs.map(({_id,...x})=>x)});}catch(e){next(e);}});
