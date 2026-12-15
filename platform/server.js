@@ -254,19 +254,21 @@ async function executeAutomationRules(tenantId,{chatId,body,isGroup=false,messag
     const run={tenantId,ruleId:String(rule._id),ruleName:rule.name,chatId,messageId,status:'started',createdAt:new Date()};
     try{
       let result={};
+      const priorityValue=({low:1,normal:2,high:3,urgent:3})[String(rule.priority||'normal')]||2;
       if(rule.action==='create_ticket'&&!isGroup){
         result=await periskopeRequest('/tickets/create',{method:'POST',body:{
           chat_id:chatId,
           subject:String(rule.actionTitle||('Automation: '+rule.name)).slice(0,180),
-          priority:rule.priority||'normal',
+          priority:priorityValue,
           labels:rule.labels||undefined
         }});
       }else if(rule.action==='create_task'){
         result=await periskopeRequest('/tasks/create',{method:'POST',body:{
           title:String(rule.actionTitle||('Follow up: '+rule.name)).slice(0,300),
           type:'chat',
+          association:{chat_id:chatId},
           status:'open',
-          priority:rule.priority||'normal',
+          priority:priorityValue,
           notes:('Created automatically from '+(isGroup?'WhatsApp group':'customer')+' message. '+String(body||'')).slice(0,1500)
         }});
       }else if(rule.action==='apply_label'){
@@ -869,6 +871,7 @@ app.post('/api/automation/rules',auth,requireRole('owner','admin','manager'),asy
   if(!name||name.length>100)throw new HttpError(400,'Enter a rule name up to 100 characters','INVALID_AUTOMATION_RULE');
   if(!['customer_message','group_message'].includes(trigger))throw new HttpError(400,'Choose a supported incoming-message trigger','INVALID_AUTOMATION_TRIGGER');
   if(!['create_ticket','create_task','apply_label'].includes(action))throw new HttpError(400,'Choose a supported action','INVALID_AUTOMATION_ACTION');
+  if(trigger==='group_message'&&action==='create_ticket')throw new HttpError(400,'Group-message rules can create tasks or apply labels; customer tickets are restricted to 1:1 chats','GROUP_TICKET_AUTOMATION_UNSUPPORTED');
   const keywords=Array.isArray(req.body?.keywords)?[...new Set(req.body.keywords.map(x=>clean(x).toLowerCase()).filter(Boolean))].slice(0,20):[];
   const labels=String(req.body?.labels||'').slice(0,300);
   if(action==='apply_label'&&!labels.trim())throw new HttpError(400,'Enter the label to apply','INVALID_AUTOMATION_LABEL');
