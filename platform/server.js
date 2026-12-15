@@ -1125,32 +1125,37 @@ app.get('/api/integrations/periskope/broadcasts/:broadcastId',auth,async(req,res
   if(req.ctx.isPreviewDemo)return res.json({demo:true});
   const id=String(req.params.broadcastId||'');
   if(!/^[A-Za-z0-9-]{8,120}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
-  const data=await scopedPeriskopeRequest(req,'/message/queues',{method:'POST',body:{broadcast_id:id}});
-  const rows=Array.isArray(data)?data:(data.jobs||data.queues||data.data||[]);
-  const successful=new Set(['sent','delivered','read','played','accepted']);
-  const failed=new Set(['failed','error','rejected','undeliverable']);
-  const pending=new Set(['queued','scheduled','sending','pending','processing','in_progress','inprogress']);
-  const sentChats=rows.filter(x=>successful.has(String(x.status||'').toLowerCase())).length;
-  const failedChats=rows.filter(x=>failed.has(String(x.status||'').toLowerCase())).length;
-  const pendingChats=rows.filter(x=>pending.has(String(x.status||'').toLowerCase())).length;
-  const uniqueChats=new Set(rows.map(x=>String(x.chat_id||'')).filter(Boolean));
-  const totalChats=uniqueChats.size||rows.length;
-  const status=rows.length?(pendingChats>0?'inprogress':(failedChats===rows.length?'failed':'completed')):'unknown';
-  res.json({broadcastId:id,status,totalChats,sentChats,failedChats,pendingChats,jobs:rows});
+  const [summary,queueData]=await Promise.all([
+    scopedPeriskopeRequest(req,'/queue/broadcast',{query:{broadcast_id:id}}),
+    scopedPeriskopeRequest(req,'/message/queues',{method:'POST',body:{broadcast_id:id}})
+  ]);
+  const rows=Array.isArray(queueData)?queueData:(queueData.jobs||queueData.queues||queueData.data||[]);
+  const logs=Array.isArray(summary.logs)?summary.logs:[];
+  const jobs=rows.length?rows:logs.map(log=>({
+    ...log,
+    status:log.is_success?'sent':'failed',
+    attempts:log.retry_count??'—',
+    status_description:log.remarks||''
+  }));
+  res.json({
+    ...summary,
+    broadcastId:id,
+    status:summary.broadcast_status||'unknown',
+    totalChats:Number(summary.total_chats??jobs.length),
+    sentChats:Number(summary.sent_chats??0),
+    failedChats:Number(summary.failed_chats??0),
+    pendingChats:Number(summary.pending_chats??0),
+    deliveredPercentage:summary.delivered_percentage??null,
+    readPercentage:summary.read_percentage??null,
+    jobs
+  });
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/broadcasts/:broadcastId/status',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({demo:true});
   const id=String(req.params.broadcastId||'');
   if(!/^[A-Za-z0-9-]{8,120}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
-  const data=await scopedPeriskopeRequest(req,'/message/queues',{method:'POST',body:{broadcast_id:id}});
-  const rows=Array.isArray(data)?data:(data.jobs||data.queues||data.data||[]);
-  const successful=new Set(['sent','delivered','read','played','accepted']);
-  const failed=new Set(['failed','error','rejected','undeliverable']);
-  const pending=new Set(['queued','scheduled','sending','pending','processing','in_progress','inprogress']);
-  const sentChats=rows.filter(x=>successful.has(String(x.status||'').toLowerCase())).length;
-  const failedChats=rows.filter(x=>failed.has(String(x.status||'').toLowerCase())).length;
-  const pendingChats=rows.filter(x=>pending.has(String(x.status||'').toLowerCase())).length;
-  res.json({broadcastId:id,status:rows.length?(pendingChats?'inprogress':'completed'):'unknown',totalChats:rows.length,sentChats,failedChats,pendingChats,jobs:rows});
+  const data=await scopedPeriskopeRequest(req,'/queue/broadcast',{query:{broadcast_id:id}});
+  res.json(data);
 }catch(e){next(e);}});
 app.delete('/api/integrations/periskope/broadcasts/:broadcastId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Broadcast cancellation is disabled in demo workspace','DEMO_ACTION_DISABLED');
