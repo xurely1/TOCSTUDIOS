@@ -13,6 +13,8 @@
   const notify = message => window.alert(message);
   const sectionIds = ['parityGroupMessagesPage','parityAutomationsPage','parityAnalyticsPage','parityQuickRepliesPage','parityBroadcastHistoryPage','parityBulkActionsPage','parityScheduledMessagesPage','parityCustomPropertiesPage'];
   const hideParityPages = () => sectionIds.forEach(id=>$('#'+id)?.classList.add('hidden'));
+  let lastAnalyticsData=null;
+  let loadedChats=[];
 
   function addStyles(){
     if($('#tocParityStyles'))return;
@@ -284,6 +286,7 @@
     metrics.innerHTML='<div class="parity-empty">Calculating metrics…</div>';
     try{
       const d=await api('/api/analytics/overview?days='+encodeURIComponent($('#parityAnalyticsDays').value||7));
+      lastAnalyticsData=d;
       const m=d.metrics||{};
       const cards=[
         ['Incoming 1:1 messages',m.incoming??0],['Outgoing 1:1 messages',m.outgoing??0],['Active chats',m.activeChats??0],['Group messages',m.groupMessages??0],
@@ -299,12 +302,9 @@
       $('#parityTicketMetrics').innerHTML=[['Open tickets',t.open||0],['In progress',t.inProgress||0],['Unassigned',t.unassigned||0]].map(([k,v])=>'<div class="parity-metric"><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('');
     }catch(e){metrics.innerHTML='<div class="parity-empty">'+esc(e.message)+'</div>';}
   }
-
   function exportAnalytics(){
     const rows=[['Date','Incoming','Outgoing','Group messages']];
-    document.querySelectorAll('#parityAnalyticsDaily .parity-bar-row').forEach(row=>{
-      rows.push([row.children[0].textContent,row.children[1].textContent,row.children[2].textContent,row.children[3]?.textContent||'']);
-    });
+    (lastAnalyticsData?.daily||[]).forEach(x=>rows.push([x.date,x.incoming||0,x.outgoing||0,x.groupMessages||0]));
     const csv=rows.map(row=>row.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='toc-operations-analytics.csv';a.click();URL.revokeObjectURL(a.href);
   }
