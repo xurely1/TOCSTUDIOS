@@ -834,7 +834,7 @@ $('#groupView').addEventListener('change',renderGroups);$('#refreshGroups').addE
 
 function conversationDisplayName(c){
  const saved=String(c?.customerName||'').trim(),wa=String(c?.whatsappName||c?.contactName||'').trim(),phone=String(c?.phone||'').trim();
- const looksLikePhone=value=>!value||(/^[+\\d\\s().-]+$/.test(value)&&value.replace(/\\D/g,'').length>=8);
+ const looksLikePhone=value=>!value||(/^[+\d\s().-]+$/.test(value)&&value.replace(/\D/g,'').length>=8);
  return (wa&&!looksLikePhone(wa)?wa:'')||(saved&&!looksLikePhone(saved)?saved:'')||phone||'WhatsApp customer';
 }
 function conversationInitials(name){return String(name||'WA').trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase()||'WA';}
