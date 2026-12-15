@@ -1875,7 +1875,46 @@ app.patch('/api/integrations/periskope/group-signals/:signalId/review',auth,requ
   res.json({ok:true,status,message:status==='approved'?'Signal verified for operational reference. Inventory balances were not changed.':'Signal dismissed.'});
 }catch(e){next(e);}});
 
-app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({conversations:previewDemoConversations});const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
+const periskopeContactSyncCache=new Map();
+async function syncPeriskopeContactNames(tenantId,storeId){
+  const cacheKey=String(tenantId)+':'+String(storeId||'');
+  const cached=periskopeContactSyncCache.get(cacheKey);
+  if(cached&&Date.now()-cached.at<5*60*1000)return cached;
+  try{
+    const contactMap=new Map();
+    let offset=0,total=Infinity;
+    while(offset<total&&offset<10000){
+      const page=await periskopeRequest('/contacts',{query:{offset,limit:500}});
+      const rows=Array.isArray(page.contacts)?page.contacts:(Array.isArray(page.data?.contacts)?page.data.contacts:[]);
+      total=Number(page.count??rows.length);
+      for(const contact of rows){
+        const id=String(contact.contact_id||contact.id||contact.phone||'').replace(/@c\\.us$/i,'').replace(/\\D/g,'');
+        const name=clean(contact.contact_name||contact.name||contact.push_name||contact.display_name).replace(/\\s+/g,' ').slice(0,100);
+        if(id&&name&&!/^[+\\d\\s().-]+$/.test(name))contactMap.set(id,name);
+      }
+      if(!rows.length)break;
+      offset+=rows.length;
+      if(rows.length<500)break;
+    }
+    if(contactMap.size){
+      const conversations=await col('conversations').find({tenantId,storeId},{projection:{phone:1}}).limit(2000).toArray();
+      const operations=[];
+      for(const conversation of conversations){
+        const phone=String(conversation.phone||'').replace(/\\D/g,'');
+        const name=contactMap.get(phone);
+        if(name)operations.push({updateOne:{filter:{_id:conversation._id,tenantId,storeId},update:{$set:{customerName:name,whatsappName:name,nameSource:'periskope_contact',nameUpdatedAt:new Date()}}}});
+      }
+      if(operations.length)await col('conversations').bulkWrite(operations,{ordered:false});
+    }
+    const result={at:Date.now(),synced:contactMap.size};
+    periskopeContactSyncCache.set(cacheKey,result);
+    return result;
+  }catch(error){
+    console.warn('Periskope contact-name sync skipped:',String(error.message||error).slice(0,160));
+    return {at:Date.now(),synced:0,error:true};
+  }
+}
+app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({conversations:previewDemoConversations});await syncPeriskopeContactNames(req.ctx.tenantId,req.ctx.storeId);const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
 app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{
   try {
     if(req.ctx.isPreviewDemo){
