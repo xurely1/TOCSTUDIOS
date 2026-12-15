@@ -313,7 +313,9 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     // Periskope's documented envelope uses "event"; retain event_type compatibility.
     const event=String(envelope.event||envelope.event_type||envelope.eventType||'');
     const d=envelope.data||{};
-    deliveryId=event+':'+String(d.message_id||d.id?._serialized||d.unique_id||crypto.createHash('sha256').update(raw).digest('hex'));
+    const eventEntityId=String(d.message_id||d.id?._serialized||d.unique_id||'');
+    const payloadDigest=crypto.createHash('sha256').update(raw).digest('hex').slice(0,32);
+    deliveryId=event+':'+(eventEntityId||payloadDigest)+':'+payloadDigest;
     await connect();
     const slug=String(process.env.PERISKOPE_TENANT_SLUG||'brightday-florals');
     const tenant=await col('tenants').findOne({slug,status:'active'});
