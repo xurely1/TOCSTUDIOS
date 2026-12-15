@@ -77,9 +77,9 @@ async function flushInventorySave(){
   serverRevision=Number(saved.revision||serverRevision+1);
   setInventorySyncStatus('Saved to TOC workspace · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}));
  }catch(error){
-  if(error.status===409||error.code==='INVENTORY_REVISION_CONFLICT'){
-   saveConflict=true;setInventorySyncStatus('Sync conflict · reload before editing further',true);
-   toast('Another user updated inventory. Reload this page before editing further. Unsaved changes were not pushed.','error');
+  if(error.status===409||error.status===403||error.status===413||error.code==='INVENTORY_REVISION_CONFLICT'){
+   saveConflict=true;setInventorySyncStatus(error.status===403?'Permission denied · manager approval required':'Sync conflict · reload before editing further',true);
+   toast(error.status===403?'This action requires Manager access or your assigned store.':'Inventory changed or exceeded the save limit. Reload before editing further. Unsaved changes were not pushed.','error');
   }else{
    saveQueued=true;setInventorySyncStatus('Sync unavailable · retrying…',true);
    toast('Inventory save failed: '+error.message,'error');
@@ -91,11 +91,11 @@ function syncInventoryStoreOptions(){
  const role=window.tocInventoryRole||'manager',assigned=window.tocAssignedStoreName||'';
  const defaultStore=assigned&&STORES.includes(assigned)?assigned:(STORES[0]||'');
  ['storeSelect','reqStore','ruleStore','priceStore','intelStore'].forEach(id=>{
-  const el=invinv$(id);if(!el)return;const prior=el.value;
+  const el=inv$(id);if(!el)return;const prior=el.value;
   el.innerHTML=STORES.map(store=>'<option value="'+escapeHtml(store)+'">'+escapeHtml(store)+'</option>').join('');
   el.value=STORES.includes(prior)?prior:(assigned&&STORES.includes(assigned)?assigned:defaultStore);
  });
- const ledger=invinv$('inventoryStore');
+ const ledger=inv$('inventoryStore');
  if(ledger){const prior=ledger.value;ledger.innerHTML='<option value="All stores">All stores</option>'+STORES.map(store=>'<option value="'+escapeHtml(store)+'">'+escapeHtml(store)+'</option>').join('');ledger.value=role==='executive'&&assigned?assigned:(STORES.includes(prior)?prior:'All stores');}
  const waStore=document.getElementById('waInventoryStore');
  if(waStore){waStore.innerHTML=STORES.map(store=>'<option value="'+escapeHtml(store)+'">'+escapeHtml(store)+'</option>').join('');waStore.value=assigned&&STORES.includes(assigned)?assigned:defaultStore;}
@@ -114,7 +114,7 @@ function scrollToRequests(){
  if(host){host.scrollIntoView({behavior:'smooth',block:'center'});const filter=inv$('requestFilter');if(filter)filter.value='pending';renderRequests();}
 }
 function setView(name){
- const role=inv$('demoRole')?.value||'manager';
+ const role=window.tocInventoryRole||'manager';
  if(role==='executive'&&!['florist','inventory'].includes(name))name='florist';
  document.querySelectorAll('#tocInventoryModule .view').forEach(el=>el.classList.add('hidden'));
  const target=inv$('view-'+name);if(target)target.classList.remove('hidden');
@@ -761,6 +761,7 @@ window.tocInventory={
     await bootInventoryModule();
     document.getElementById('waInventoryCheck')?.addEventListener('click',()=>window.tocInventory?.checkWhatsAppInventory());
     document.getElementById('waInventoryRequest')?.addEventListener('click',()=>window.tocInventory?.createWhatsAppInventoryRequest());
+    document.getElementById('inventoryOpenWhatsApp')?.addEventListener('click',()=>document.querySelector('.nav [data-page="inbox"]')?.click());
     window.tocInventory?.refreshWhatsAppInventoryContext();
    }catch(error){
     mount.innerHTML='<div class="panel"><h1>Inventory could not load</h1><p class="muted">'+String(error.message||error).replace(/[&<>]/g,' ')+'</p></div>';
