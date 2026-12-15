@@ -337,7 +337,7 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
       const nameCandidates=fromMe
         ? [d.to_name,d.toName,d.recipient_name,d.recipientName,d.contact_name,d.contactName,d.contact?.name,d.recipient?.name,d.profile?.name]
         : [d.push_name,d.pushName,d.pushname,d.notify_name,d.notifyName,d.contact_name,d.contactName,d.sender_name,d.senderName,d.profile_name,d.profileName,d.name,d.contact?.name,d.sender?.name,d.profile?.name,d.contact_info?.name,d._data?.notifyName,d._data?.pushName];
-      const whatsappName=nameCandidates.map(value=>clean(value).replace(/\s+/g,' ').slice(0,100)).find(value=>value&&!/^[+\\d\\s().-]+$/.test(value)&&!/@/.test(value))||'';
+      const whatsappName=nameCandidates.map(value=>clean(value).replace(/\s+/g,' ').slice(0,100)).find(value=>value&&!/^[+\d\s().-]+$/.test(value)&&!/@/.test(value))||'';
       const conversationSet={lastMessageAt:d.timestamp?new Date(d.timestamp):now,lastMessagePreview:body.slice(0,180)||('['+String(d.message_type||'message')+']'),updatedAt:now,status:'open'};
       if(whatsappName){conversationSet.customerName=whatsappName;conversationSet.whatsappName=whatsappName;conversationSet.nameSource='whatsapp';conversationSet.nameUpdatedAt=now;}
       const update=await col('conversations').findOneAndUpdate(
