@@ -134,7 +134,7 @@ body{background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,Bl
 <div id="modal" class="auth-wrap hidden" style="position:fixed;inset:0;background:#20243a88"><div class="auth"><div class="toolbar"><h2 id="modalTitle">Add record</h2><button class="btn ghost" id="closeModal">Close</button></div><form id="recordForm" class="form"><label>Name / reference<input class="field" name="name" required maxlength="120"></label><label>Details<input class="field" name="details" maxlength="500"></label><label>Store<select class="field" name="storeId" id="recordStore"></select></label><label id="amountLabel">Amount / quantity<input class="field" name="amount" type="number" min="0" step="0.01"></label><button class="btn">Save record</button></form></div></div>
 <script src="/inventory-module.js"></script>
 <script>
-const $=s=>document.querySelector(s);let me=null,stores=[],page='overview',recordType='product';
+const $=s=>document.querySelector(s);let me=null,stores=[],page='overview',recordType='product',periskopeCalls=[],activePeriskopeCall=null,callsOffset=0,callsHasMore=false,periskopeTasks=[],periskopeTickets=[],periskopeContacts=[];
 async function api(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{}),'X-Tenant-Id':me?.tenantId||''}});const d=await r.json().catch(()=>({}));if(!r.ok){const error=new Error(d.error||d.message||d.code||`Request failed (${r.status})`);error.status=r.status;error.code=d.code;throw error}return d}
 function showError(e){$('#authError').textContent=e.message;$('#authError').classList.remove('hidden')}
 function formData(form){return Object.fromEntries(new FormData(form).entries())}
@@ -192,6 +192,223 @@ async function refreshOverview(){const d=await api('/api/summary');for(const k o
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function nav(p){page=p;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));['overviewPage','dataPage','storesPage','activityPage','inboxPage','groupsPage','groupIntelPage','loyaltyPage','inventoryPage','callsPage','ticketsPage','tasksPage','contactsPage','broadcastsPage','periskopePage'].forEach(id=>$('#'+id).classList.add('hidden'));if(p==='overview')$('#overviewPage').classList.remove('hidden');if(['products','orders','customers'].includes(p)){recordType=p==='products'?'product':p==='orders'?'order':'customer';$('#dataPage').classList.remove('hidden');$('#dataTitle').textContent=p[0].toUpperCase()+p.slice(1);$('#dataSubtitle').textContent='Records scoped to your workspace and store access';loadRecords()}if(p==='stores'){$('#storesPage').classList.remove('hidden');renderStores()}if(p==='activity'){$('#activityPage').classList.remove('hidden');loadAudit()}if(p==='inbox'){$('#inboxPage').classList.remove('hidden');loadInbox();loadAutoReplySettings()}if(p==='groups'){$('#groupsPage').classList.remove('hidden');loadGroups()}if(p==='group-intel'){$('#groupIntelPage').classList.remove('hidden');loadGroups()}if(p==='loyalty'){$('#loyaltyPage').classList.remove('hidden');loadLoyalty()}if(p==='inventory'){$('#inventoryPage').classList.remove('hidden');window.tocInventory?.open()}if(p==='calls'){$('#callsPage').classList.remove('hidden');loadCalls()}if(p==='tickets'){$('#ticketsPage').classList.remove('hidden');loadPeriskopeTickets()}if(p==='tasks'){$('#tasksPage').classList.remove('hidden');loadPeriskopeTasks()}if(p==='contacts'){$('#contactsPage').classList.remove('hidden');loadPeriskopeContacts()}if(p==='broadcasts'){$('#broadcastsPage').classList.remove('hidden')}if(p==='periskope'){$('#periskopePage').classList.remove('hidden');loadPeriskopeHealth()}}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.page)));
+
+
+function periMessage(error){
+  if(error.code==='PERISKOPE_NOT_CONFIGURED')return 'Periskope API key is not configured for this environment.';
+  if(error.code==='PERISKOPE_API_ACCESS_DENIED')return 'Periskope rejected API access. Check that the key is valid, the account has API access and the workspace is on Pro or Enterprise.';
+  if(error.code==='PERISKOPE_API_FAILED')return 'Periskope is temporarily unavailable. Retry in a moment.';
+  return error.message||'Periskope request failed.';
+}
+function periDate(value){
+  if(!value)return '—';
+  const d=new Date(value);
+  return Number.isFinite(d.getTime())?d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):esc(value);
+}
+function periResultLabel(value){
+  const v=String(value||'unknown').toLowerCase();
+  return v.replace(/_/g,' ').replace(/^\w/,c=>c.toUpperCase());
+}
+function setPeriStatus(id,text,kind='ok'){
+  const el=$(id);if(!el)return;
+  el.innerHTML='<i></i>'+esc(text);
+  el.classList.toggle('warn',kind==='warn');
+  el.classList.toggle('off',kind==='off');
+}
+async function loadCalls({append=false}={}){
+  const list=$('#callsList');
+  if(!append){callsOffset=0;periskopeCalls=[];list.innerHTML='<div class="empty">Loading Periskope call history…</div>';}
+  setPeriStatus('#callsConnectionStatus','Connecting to call history');
+  const params=new URLSearchParams({limit:'50',offset:String(callsOffset)});
+  const q=$('#callSearch')?.value.trim();
+  const direction=$('#callDirectionFilter')?.value;
+  const result=$('#callResultFilter')?.value;
+  if(q)params.set('q',q);
+  if(direction)params.set('direction',direction);
+  if(result)params.set('result',result);
+  try{
+    const d=await api('/api/integrations/periskope/calls?'+params.toString());
+    const rows=d.calls||[];
+    periskopeCalls=append?[...periskopeCalls,...rows]:rows;
+    callsHasMore=rows.length===50;
+    setPeriStatus('#callsConnectionStatus','Periskope API connected');
+    $('#callsCount').textContent=String(d.count??periskopeCalls.length);
+    $('#callsMissed').textContent=String(periskopeCalls.filter(c=>String(c.result).toLowerCase()==='missed').length);
+    $('#callsHandled').textContent=String(periskopeCalls.filter(c=>String(c.handled_via).toLowerCase()==='periskope').length);
+    $('#callsPageCount').textContent='Showing '+periskopeCalls.length;
+    $('#loadMoreCalls').hidden=!callsHasMore;
+    renderCalls();
+  }catch(e){
+    setPeriStatus('#callsConnectionStatus',e.code==='PERISKOPE_API_ACCESS_DENIED'?'API access denied':'Call history unavailable','warn');
+    list.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';
+    $('#callsCount').textContent='—';$('#callsMissed').textContent='—';$('#callsHandled').textContent='—';
+  }
+}
+function renderCalls(){
+  const list=$('#callsList');
+  if(!periskopeCalls.length){list.innerHTML='<div class="empty">No calls found for these filters.</div>';return;}
+  list.innerHTML=periskopeCalls.map(c=>{
+    const id=String(c.call_id||c.notification_id||'');
+    const active=activePeriskopeCall===id?'active':'';
+    const name=c.chat_name||c.chat_id||c.caller||'Unknown contact';
+    const status=String(c.result||'unknown').toLowerCase();
+    const icon=String(c.direction||'incoming').toLowerCase()==='outgoing'?'↗':'↙';
+    return '<button type="button" class="call-item '+active+'" data-call-id="'+esc(id)+'"><span class="call-icon">'+icon+'</span><span><b>'+esc(name)+'</b><small>'+esc(c.direction||'Call')+' · '+esc(periDate(c.timestamp))+' · '+esc(c.duration_seconds?Math.round(c.duration_seconds/60)+' min':'Duration pending')+'</small></span><span class="call-result '+esc(status)+'">'+esc(periResultLabel(status))+'</span></button>';
+  }).join('');
+  list.querySelectorAll('[data-call-id]').forEach(button=>button.addEventListener('click',()=>loadPeriskopeCallDetails(button.dataset.callId)));
+}
+async function loadPeriskopeCallDetails(callId){
+  activePeriskopeCall=callId;renderCalls();
+  const panel=$('#callDetailPanel');
+  panel.innerHTML='<div class="empty">Loading call details, transcript and recording…</div>';
+  try{
+    const c=await api('/api/integrations/periskope/calls/'+encodeURIComponent(callId));
+    const name=c.chat_name||c.chat_id||c.caller||'WhatsApp contact';
+    const summary=c.summary?.text||c.summary||'No AI summary is available for this call yet.';
+    const transcript=c.transcript?.utterances||c.transcript?.segments||[];
+    const recording=c.recording?.url||'';
+    const participants=Array.isArray(c.participants)?c.participants:[];
+    panel.innerHTML=
+      '<div class="call-detail-head"><div><h2>'+esc(name)+'</h2><div class="call-meta"><span>'+esc(periResultLabel(c.direction))+'</span><span>'+esc(periResultLabel(c.result))+'</span><span>'+esc(periDate(c.timestamp||c.started_at))+'</span><span>'+esc(c.duration_seconds?Math.round(c.duration_seconds)+' seconds':'Duration unavailable')+'</span></div><div class="call-meta" style="margin-top:7px"><span>Phone: '+esc(c.org_phone||'—')+'</span><span>Handled by: '+esc(c.answered_by_name||c.answered_by||'—')+'</span></div></div><button class="btn ghost" id="callCreateTicket" type="button">Create follow-up ticket</button></div>'+
+      '<div class="call-summary"><b>Periskope AI summary</b><p>'+esc(typeof summary==='string'?summary:JSON.stringify(summary))+'</p></div>'+
+      (recording?'<div class="call-recording"><div class="toolbar"><b>Call recording</b><a class="text-link" href="'+esc(recording)+'" target="_blank" rel="noopener noreferrer">Open audio ↗</a></div><audio controls preload="none" src="'+esc(recording)+'"></audio><div class="tiny">Recording links expire; reload call details to obtain a fresh link.</div></div>':'<div class="context-placeholder">No recording available. Calls answered on the WhatsApp phone, missed calls and unanswered calls may not have a recording.</div>')+
+      '<div class="section"><div class="toolbar"><b>Transcript</b><span class="muted">'+esc(c.transcript?.status||'Not available')+'</span></div>'+
+      (transcript.length?'<div class="call-transcript">'+transcript.map(u=>'<div class="call-utterance"><small><b>'+esc(u.speaker||u.name||'Speaker')+'</b><span>'+esc(u.start_seconds!==undefined?Math.floor(Number(u.start_seconds))+'s':'')+'</span></small><p>'+esc(u.text||u.utterance||'')+'</p></div>').join('')+'</div>':(typeof c.transcript==='string'?'<div class="context-placeholder">'+esc(c.transcript)+'</div>':'<div class="context-placeholder">Transcript is not ready yet or is unavailable for this call.</div>'))+
+      '</div>'+
+      '<div class="context-section"><div class="context-title">People on the call</div>'+(participants.length?participants.map(p=>'<div class="row"><span>'+esc(p.name||p.email||'Team member')+'</span><span class="muted">'+esc(p.role||'participant')+'</span></div>').join(''):'<div class="tiny">No participant details supplied.</div>')+'</div>';
+    $('#callCreateTicket').addEventListener('click',async()=>{
+      if(!c.chat_id)return alert('Periskope did not return a WhatsApp chat ID for this call.');
+      const subject='Call follow-up: '+name;
+      if(!confirm('Create a Periskope ticket for '+name+'?'))return;
+      const button=$('#callCreateTicket');button.disabled=true;button.textContent='Creating…';
+      try{
+        const result=await api('/api/integrations/periskope/tickets',{method:'POST',body:JSON.stringify({chat_id:c.chat_id,subject,priority:'2',status:'open'})});
+        alert('Follow-up ticket created in Periskope.');
+      }catch(e){alert(periMessage(e));button.disabled=false;button.textContent='Create follow-up ticket';}
+    });
+  }catch(e){
+    panel.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';
+  }
+}
+function exportCallsCsv(){
+  const cols=['chat_name','chat_id','direction','result','handled_via','timestamp','duration_seconds','answered_by','org_phone'];
+  const rows=[cols.join(','),...periskopeCalls.map(c=>cols.map(k=>'"'+String(c[k]??'').replace(/"/g,'""')+'"').join(','))];
+  const blob=new Blob([rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='periskope-calls.csv';a.click();URL.revokeObjectURL(url);
+}
+async function loadPeriskopeTickets(){
+  const target=$('#ticketsList');target.innerHTML='<div class="empty">Loading tickets…</div>';
+  try{
+    const d=await api('/api/integrations/periskope/tickets?limit=100');periskopeTickets=d.tickets||[];
+    $('#ticketsCount').textContent='Tickets · '+(d.count??periskopeTickets.length);
+    setPeriStatus('#ticketsStatus','Connected');
+    if(!periskopeTickets.length){target.innerHTML='<div class="empty">No Periskope tickets found.</div>';return;}
+    target.innerHTML='<table class="peri-table"><thead><tr><th>Subject</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due</th><th>Update</th></tr></thead><tbody>'+periskopeTickets.map(t=>{
+      const id=t.ticket_id||t.id||t._id||'',status=String(t.status||'open').toLowerCase();
+      return '<tr><td><b>'+esc(t.subject||t.title||'Untitled ticket')+'</b><div class="tiny">'+esc(t.chat_id||'')+'</div></td><td><span class="peri-state '+esc(status)+'">'+esc(periResultLabel(status))+'</span></td><td>'+esc(t.priority||'—')+'</td><td>'+esc(t.assignee||'Unassigned')+'</td><td>'+esc(periDate(t.due_date))+'</td><td><select class="select" data-ticket-status="'+esc(id)+'"><option value="">Change status…</option><option value="open">Open</option><option value="inprogress">In progress</option><option value="closed">Closed</option><option value="archived">Archived</option></select></td></tr>';
+    }).join('')+'</tbody></table>';
+    target.querySelectorAll('[data-ticket-status]').forEach(select=>select.addEventListener('change',async()=>{
+      if(!select.value)return;const id=select.dataset.ticketStatus;
+      try{await api('/api/integrations/periskope/tickets/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status:select.value})});await loadPeriskopeTickets();}
+      catch(e){alert(periMessage(e));select.value='';}
+    }));
+  }catch(e){setPeriStatus('#ticketsStatus','Unavailable','warn');target.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';}
+}
+async function createPeriskopeTask(){
+  const title=prompt('Task title');if(!title?.trim())return;
+  const notes=prompt('Notes (optional)')||'';
+  try{await api('/api/integrations/periskope/tasks',{method:'POST',body:JSON.stringify({title:title.trim(),type:'todo',status:'open',priority:2,notes})});await loadPeriskopeTasks();alert('Task created.');}
+  catch(e){alert(periMessage(e));}
+}
+async function loadPeriskopeTasks(){
+  const target=$('#tasksList');target.innerHTML='<div class="empty">Loading tasks…</div>';
+  try{
+    const d=await api('/api/integrations/periskope/tasks?limit=100');periskopeTasks=d.tasks||[];
+    $('#tasksCount').textContent='Tasks · '+(d.count??periskopeTasks.length);
+    if(!periskopeTasks.length){target.innerHTML='<div class="empty">No Periskope tasks found.</div>';return;}
+    target.innerHTML='<table class="peri-table"><thead><tr><th>Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due date</th><th>Update</th></tr></thead><tbody>'+periskopeTasks.map(t=>{
+      const id=t.task_id||t.id||t._id||'',status=String(t.status||'open').toLowerCase();
+      return '<tr><td><b>'+esc(t.title||'Untitled task')+'</b><div class="tiny">'+esc(t.notes||t.type||'')+'</div></td><td><span class="peri-state '+esc(status)+'">'+esc(periResultLabel(status))+'</span></td><td>'+esc(t.priority||'—')+'</td><td>'+esc(t.assignee||'Unassigned')+'</td><td>'+esc(periDate(t.due_date))+'</td><td><select class="select" data-task-status="'+esc(id)+'"><option value="">Change status…</option><option value="open">Open</option><option value="inprogress">In progress</option><option value="closed">Closed</option></select></td></tr>';
+    }).join('')+'</tbody></table>';
+    target.querySelectorAll('[data-task-status]').forEach(select=>select.addEventListener('change',async()=>{
+      if(!select.value)return;const id=select.dataset.taskStatus;
+      try{await api('/api/integrations/periskope/tasks/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status:select.value})});await loadPeriskopeTasks();}
+      catch(e){alert(periMessage(e));select.value='';}
+    }));
+  }catch(e){target.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';}
+}
+async function loadPeriskopeContacts(){
+  const target=$('#contactsList');target.innerHTML='<div class="empty">Loading contacts…</div>';
+  try{
+    const d=await api('/api/integrations/periskope/contacts?limit=200');periskopeContacts=d.contacts||[];
+    $('#contactsCount').textContent='Contacts · '+(d.count??periskopeContacts.length);
+    renderPeriskopeContacts();
+  }catch(e){target.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';}
+}
+function renderPeriskopeContacts(){
+  const term=($('#contactsSearch')?.value||'').toLowerCase().trim();
+  const rows=periskopeContacts.filter(c=>[c.contact_name,c.name,c.contact_id,c.phone,c.labels].join(' ').toLowerCase().includes(term));
+  $('#contactsList').innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Name</th><th>WhatsApp number</th><th>Labels</th></tr></thead><tbody>'+rows.map(c=>'<tr><td><b>'+esc(c.contact_name||c.name||'—')+'</b></td><td>'+esc(c.contact_id||c.phone||'—')+'</td><td>'+esc(Array.isArray(c.labels)?c.labels.join(', '):c.labels||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No matching Periskope contacts.</div>';
+}
+async function createPeriskopeContact(){
+  const name=prompt('Contact name');if(!name?.trim())return;
+  const phone=(prompt('WhatsApp number including country code, digits only')||'').replace(/\D/g,'');
+  if(!/^\d{8,15}$/.test(phone))return alert('Enter a valid international number with country code, digits only.');
+  if(!confirm('Create contact '+name+' · '+phone+' in Periskope?'))return;
+  try{await api('/api/integrations/periskope/contacts',{method:'POST',body:JSON.stringify({contact_name:name.trim(),contact_id:phone})});await loadPeriskopeContacts();alert('Contact created.');}
+  catch(e){alert(periMessage(e));}
+}
+async function loadPeriskopeHealth(){
+  $('#periskopePhonesList').innerHTML='<div class="empty">Checking Periskope API and connected numbers…</div>';
+  try{
+    const d=await api('/api/integrations/periskope/health');
+    $('#periskopeApiStatus').textContent=d.connected?'Connected':(d.configured?'Access issue':'Not configured');
+    const phones=d.phones||[];
+    $('#periskopePhoneCount').textContent=String(phones.length);
+    $('#periskopeReadyCount').textContent=String(phones.filter(p=>p.ready).length);
+    $('#periskopePhonesList').innerHTML=phones.length?'<table class="peri-table"><thead><tr><th>Number</th><th>Phone name</th><th>State</th></tr></thead><tbody>'+phones.map(p=>'<tr><td>'+esc(p.phone||'—')+'</td><td>'+esc(p.name||'—')+'</td><td><span class="peri-state">'+esc(p.state|| (p.ready?'Ready':'Not ready'))+'</span></td></tr>').join('')+'</tbody></table>':'<div class="empty">'+esc(d.reason||'No connected Periskope phones were returned.')+'</div>';
+  }catch(e){
+    $('#periskopeApiStatus').textContent='Unavailable';$('#periskopePhoneCount').textContent='—';$('#periskopeReadyCount').textContent='—';
+    $('#periskopePhonesList').innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';
+  }
+}
+function bindPeriskopeActions(){
+  if(window.__tocPeriskopeActionsBound)return;window.__tocPeriskopeActionsBound=true;
+  $('#refreshCalls')?.addEventListener('click',()=>loadCalls());
+  $('#loadMoreCalls')?.addEventListener('click',()=>{callsOffset+=50;loadCalls({append:true})});
+  $('#callSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter')loadCalls()});
+  $('#callDirectionFilter')?.addEventListener('change',()=>loadCalls());
+  $('#callResultFilter')?.addEventListener('change',()=>loadCalls());
+  $('#exportCalls')?.addEventListener('click',exportCallsCsv);
+  $('#refreshTickets')?.addEventListener('click',loadPeriskopeTickets);
+  $('#refreshTasks')?.addEventListener('click',loadPeriskopeTasks);
+  $('#refreshContacts')?.addEventListener('click',loadPeriskopeContacts);
+  $('#contactsSearch')?.addEventListener('input',renderPeriskopeContacts);
+  $('#newPeriskopeTask')?.addEventListener('click',createPeriskopeTask);
+  $('#newPeriskopeContact')?.addEventListener('click',createPeriskopeContact);
+  $('#refreshPeriskopeHealth')?.addEventListener('click',loadPeriskopeHealth);
+  $('#periskopeBroadcastForm')?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const form=formData(e.target);
+    const chatIds=[...new Set(String(form.chatIds||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
+    if(!chatIds.length)return alert('Enter at least one WhatsApp chat ID.');
+    const scheduledAt=form.scheduledAt?new Date(form.scheduledAt).toISOString():null;
+    const delay=Math.max(0,Math.min(60,Number(form.delay)||0));
+    const message=String(form.message||'').trim();
+    if(!message)return alert('Enter a broadcast message.');
+    const timing=scheduledAt?'scheduled for '+new Date(scheduledAt).toLocaleString():'sent immediately';
+    if(!confirm('Queue this WhatsApp broadcast to '+chatIds.length+' chat(s), '+timing+'? This sends a real message through Periskope.'))return;
+    const button=e.submitter;if(button){button.disabled=true;button.textContent='Queueing…';}
+    try{
+      const d=await api('/api/integrations/periskope/broadcast',{method:'POST',body:JSON.stringify({chat_ids:chatIds,message,scheduled_at:scheduledAt||undefined,delay})});
+      const result=$('#broadcastResult');result.classList.remove('hidden');
+      result.innerHTML='<b>Broadcast queued.</b><p>Broadcast ID: '+esc(d.broadcast_id||d.id||'Accepted')+'</p><p>'+esc(d.hint||'Track delivery in Periskope message queues.')+'</p>';
+      e.target.reset();alert('Broadcast queued in Periskope.');
+    }catch(error){alert(periMessage(error));}
+    finally{if(button){button.disabled=false;button.textContent='Review and send broadcast';}}
+  });
+}
+bindPeriskopeActions();
 
 async function loadLoyalty(){
   const list=$('#loyaltyList');
