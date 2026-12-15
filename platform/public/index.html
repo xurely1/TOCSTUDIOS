@@ -1668,17 +1668,31 @@ async function editPeriskopeProperty(button){
  const id=button.dataset.editProperty;if(!id)return;
  const name=prompt('Property name',button.dataset.name||'');if(name===null)return;
  const section=prompt('Property section (optional)',button.dataset.section||'');if(section===null)return;
- const mandatory=confirm('Should this be a required field? Press OK for required, Cancel for optional.');
- let options=[];try{options=JSON.parse(button.dataset.options||'[]')}catch{}
- const patch={name,section,mandatory};
- if(options.length)patch.options=options;
- try{await api('/api/integrations/periskope/properties/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(patch)});await loadPeriskopeProperties();}
- catch(error){alert(periMessage(error));}
+ const kind=button.dataset.kind||'text',type=button.dataset.type||'chat';
+ const patch={name,section};
+ if(type==='ticket')patch.mandatory=confirm('Should this ticket property be required? Press OK for required, Cancel for optional.');
+ try{
+  await api('/api/integrations/periskope/properties/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(patch)});
+  if(kind==='dropdown'||kind==='picklist'){
+   let existing=[];try{existing=JSON.parse(button.dataset.options||'[]')}catch{}
+   const current=existing.map(x=>String(x.label||x));
+   const nextText=prompt('Dropdown / picklist options (comma-separated). Removing an option may affect existing records.',current.join(', '));
+   if(nextText!==null){
+    const next=[...new Set(nextText.split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean))];
+    const toAdd=next.filter(x=>!current.some(y=>y.toLowerCase()===x.toLowerCase()));
+    const toRemove=existing.filter(x=>!next.some(y=>y.toLowerCase()===String(x.label||x).toLowerCase())).map(x=>x.id||x.label||x);
+    if(toAdd.length)await api('/api/integrations/periskope/properties/'+encodeURIComponent(id)+'/options',{method:'POST',body:JSON.stringify({operation:'add',options:toAdd})});
+    if(toRemove.length)await api('/api/integrations/periskope/properties/'+encodeURIComponent(id)+'/options',{method:'POST',body:JSON.stringify({operation:'remove',options:toRemove})});
+   }
+  }
+  await loadPeriskopeProperties();
+ }catch(error){alert(periMessage(error));}
 }
-async function deletePeriskopeProperty(id,name){
+async function deletePeriskopeProperty(id,type,name){
  if(!id)return;
  if(!confirm('Delete custom property "'+(name||id)+'" from Periskope? This may affect chats or tickets using the property.'))return;
- try{await api('/api/integrations/periskope/properties',{method:'DELETE',body:JSON.stringify({property_ids:[id]})});await loadPeriskopeProperties();}
+ const body=type==='ticket'?{ticket_properties:[id]}:{chat_properties:[id]};
+ try{await api('/api/integrations/periskope/properties',{method:'DELETE',body:JSON.stringify(body)});await loadPeriskopeProperties();}
  catch(error){alert(periMessage(error));}
 }
 async function loadPeriskopeProperties(){
@@ -1686,9 +1700,9 @@ async function loadPeriskopeProperties(){
  box.innerHTML='<div class="empty">Loading custom properties…</div>';
  try{
   const d=await api('/api/integrations/periskope/properties');const rows=d.properties||[];
-  box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Property</th><th>Applies to</th><th>Type</th><th>Options</th><th>Required</th><th>Actions</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.property_name||x.name||'Custom property')+'</b><br><small>'+esc(x.property_id||x.id||'')+'</small></td><td>'+esc(x.type||'—')+'</td><td>'+esc(x.kind||'—')+'</td><td>'+esc((x.options||[]).map(o=>o.label||o).join(', '))+'</td><td>'+((x.mandatory)?'Yes':'No')+'</td><td><div class="actions"><button class="btn ghost" data-edit-property="'+esc(x.property_id||x.id||'')+'" data-name="'+esc(x.property_name||x.name||'')+'" data-section="'+esc(x.section_name||x.section||'')+'" data-mandatory="'+(x.mandatory?'true':'false')+'" data-options="'+esc(JSON.stringify((x.options||[]).map(o=>o.label||o)))+'">Edit</button><button class="btn ghost" data-delete-property="'+esc(x.property_id||x.id||'')+'" data-name="'+esc(x.property_name||x.name||'')+'">Delete</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">No custom properties are configured yet.</div>';
+  box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Property</th><th>Applies to</th><th>Type</th><th>Options</th><th>Required</th><th>Actions</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.property_name||x.name||'Custom property')+'</b><br><small>'+esc(x.property_id||x.id||'')+'</small></td><td>'+esc(x.type||'—')+'</td><td>'+esc(x.kind||'—')+'</td><td>'+esc((x.options||[]).map(o=>o.label||o).join(', '))+'</td><td>'+((x.mandatory)?'Yes':'No')+'</td><td><div class="actions"><button class="btn ghost" data-edit-property="'+esc(x.property_id||x.id||'')+'" data-name="'+esc(x.property_name||x.name||'')+'" data-section="'+esc(x.section_name||x.section||'')+'" data-mandatory="'+(x.mandatory?'true':'false')+'" data-options="'+esc(JSON.stringify(x.options||[]))+'" data-type="'+esc(x.type||'chat')+'" data-kind="'+esc(x.kind||'text')+'">Edit</button><button class="btn ghost" data-delete-property="'+esc(x.property_id||x.id||'')+'" data-type="'+esc(x.type||'chat')+'" data-name="'+esc(x.property_name||x.name||'')+'">Delete</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">No custom properties are configured yet.</div>';
   box.querySelectorAll('[data-edit-property]').forEach(button=>button.addEventListener('click',()=>editPeriskopeProperty(button)));
-  box.querySelectorAll('[data-delete-property]').forEach(button=>button.addEventListener('click',()=>deletePeriskopeProperty(button.dataset.editProperty||button.dataset.deleteProperty,button.dataset.name||'')));
+  box.querySelectorAll('[data-delete-property]').forEach(button=>button.addEventListener('click',()=>deletePeriskopeProperty(button.dataset.deleteProperty,button.dataset.type||'chat',button.dataset.name||'')));
  }catch(error){box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
 }
 $('#refreshPeriskopeProperties')?.addEventListener('click',loadPeriskopeProperties);
