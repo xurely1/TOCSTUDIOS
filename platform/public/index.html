@@ -109,7 +109,7 @@ body{background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,Bl
  <div class="calls-grid"><div class="panel calls-list"><div class="toolbar"><b>Call history</b><span class="muted" id="callsPageCount">Latest 50</span></div><div id="callsList" class="call-list"><div class="empty">Loading Periskope call history…</div></div><button class="btn ghost" id="loadMoreCalls" style="width:100%;margin-top:10px">Load more</button></div><div class="panel call-detail-panel" id="callDetailPanel"><div class="empty">Select a call to review its summary, recording and transcript.</div></div></div>
 </section>
 <section id="ticketsPage" class="hidden">
- <div class="heading"><div><h1>Periskope Tickets</h1><div class="muted">Customer queries escalated into trackable work.</div></div><div class="actions"><span id="ticketsStatus" class="peri-status"><i></i> Connected data</span><button class="btn ghost" id="refreshTickets">Refresh</button></div></div>
+ <div class="heading"><div><h1>Periskope Tickets</h1><div class="muted">Customer queries escalated into trackable work.</div></div><div class="actions"><span id="ticketsStatus" class="peri-status"><i></i> Connected data</span><button class="btn" id="newPeriskopeTicket">Create ticket</button><button class="btn ghost" id="refreshTickets">Refresh</button></div></div>
  <div class="panel"><div class="toolbar"><b id="ticketsCount">Tickets</b><span class="muted">Open, in-progress and closed support items</span></div><div id="ticketsList" class="peri-table-wrap"><div class="empty">Loading tickets…</div></div></div>
 </section>
 <section id="tasksPage" class="hidden">
@@ -296,6 +296,13 @@ function exportCallsCsv(){
   const blob=new Blob([rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='periskope-calls.csv';a.click();URL.revokeObjectURL(url);
 }
+async function createPeriskopeTicket(){
+ const chatId=prompt('WhatsApp chat ID (country code + number, or group ID ending @g.us)');if(!chatId?.trim())return;
+ const subject=prompt('Ticket subject');if(!subject?.trim())return;
+ if(!confirm('Create a Periskope ticket for this WhatsApp chat?'))return;
+ try{await api('/api/integrations/periskope/tickets',{method:'POST',body:JSON.stringify({chat_id:chatId.trim(),subject:subject.trim(),priority:'2',status:'open'})});await loadPeriskopeTickets();alert('Ticket created.');}
+ catch(e){alert(periMessage(e));}
+}
 async function loadPeriskopeTickets(){
   const target=$('#ticketsList');target.innerHTML='<div class="empty">Loading tickets…</div>';
   try{
@@ -381,6 +388,7 @@ function bindPeriskopeActions(){
   $('#callDirectionFilter')?.addEventListener('change',()=>loadCalls());
   $('#callResultFilter')?.addEventListener('change',()=>loadCalls());
   $('#exportCalls')?.addEventListener('click',exportCallsCsv);
+  $('#newPeriskopeTicket')?.addEventListener('click',createPeriskopeTicket);
   $('#refreshTickets')?.addEventListener('click',loadPeriskopeTickets);
   $('#refreshTasks')?.addEventListener('click',loadPeriskopeTasks);
   $('#refreshContacts')?.addEventListener('click',loadPeriskopeContacts);
@@ -464,12 +472,25 @@ function renderGroups(){
  $('#groupCount').textContent=selectedGroupIds.filter(id=>!hiddenGroupIds.includes(id)).length+' active · '+hiddenGroupIds.length+' hidden · '+availableGroups.length+' available';
  $('#groupsList').innerHTML=visible.length?visible.map(g=>{
    const hidden=hiddenGroupIds.includes(g.chatId),selected=selectedGroupIds.includes(g.chatId);
-   const action=hidden?'<button type="button" class="btn ghost" data-group-restore="'+esc(g.chatId)+'">Restore to Active</button>':selected?'<button type="button" class="btn ghost" data-group-hide="'+esc(g.chatId)+'">Move to Hidden</button>':'<button type="button" class="btn" data-group-select="'+esc(g.chatId)+'">Select</button>';
-   return '<div class="row"><div style="min-width:0;flex:1"><b>'+esc(g.name)+'</b><div class="muted">'+esc(g.chatId)+'</div>'+(g.latestMessage?'<small class="muted">Latest: '+esc(g.latestMessage.slice(0,140))+'</small>':'')+'</div>'+action+'</div>';
+   const action=(hidden?'<button type="button" class="btn ghost" data-group-restore="'+esc(g.chatId)+'">Restore to Active</button>':selected?'<button type="button" class="btn ghost" data-group-hide="'+esc(g.chatId)+'">Move to Hidden</button>':'<button type="button" class="btn" data-group-select="'+esc(g.chatId)+'">Select</button>')+((selected||hidden)&&['owner','admin','manager'].includes(me?.role)?'<button type="button" class="btn ghost" data-group-settings="'+esc(g.chatId)+'">Settings</button>':'');
+   return '<div class="row"><div style="min-width:0;flex:1"><b>'+esc(g.name)+'</b><div class="muted">'+esc(g.chatId)+'</div>'+(g.latestMessage?'<small class="muted">Latest: '+esc(g.latestMessage.slice(0,140))+'</small>':'')+'</div><div class="actions">'+action+'</div></div>';
  }).join(''):'<div class="empty">'+(view==='hidden'?'No hidden groups. Use “Move to Hidden” on an active group to place it here.':view==='selected'?'No active groups selected. Switch to All groups and select the groups you want to monitor.':'No WhatsApp groups were returned by the connected account.')+'</div>';
  document.querySelectorAll('[data-group-select]').forEach(el=>el.addEventListener('click',()=>updateGroupState(el.dataset.groupSelect,'select')));
  document.querySelectorAll('[data-group-hide]').forEach(el=>el.addEventListener('click',()=>updateGroupState(el.dataset.groupHide,'hide')));
  document.querySelectorAll('[data-group-restore]').forEach(el=>el.addEventListener('click',()=>updateGroupState(el.dataset.groupRestore,'restore')));
+ document.querySelectorAll('[data-group-settings]').forEach(el=>el.addEventListener('click',()=>editPeriskopeGroup(el.dataset.groupSettings)));
+}
+async function editPeriskopeGroup(chatId){
+ const current=availableGroups.find(g=>g.chatId===chatId);
+ const name=prompt('New WhatsApp group name (leave blank to keep current)',current?.name||'');
+ if(name===null)return;
+ const description=prompt('New group description (leave blank to keep current)','');
+ if(description===null)return;
+ const body={};if(name.trim()&&name.trim()!==current?.name)body.name=name.trim();if(description.trim())body.description=description.trim();
+ if(!Object.keys(body).length)return;
+ if(!confirm('Update WhatsApp group settings in Periskope?'))return;
+ try{await api('/api/integrations/periskope/groups/'+encodeURIComponent(chatId)+'/settings',{method:'POST',body:JSON.stringify(body)});alert('Group settings updated.');await loadGroups();}
+ catch(e){alert(periMessage(e));}
 }
 async function updateGroupState(id,action){
  let active=[...selectedGroupIds],hidden=[...hiddenGroupIds];
