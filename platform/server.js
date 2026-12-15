@@ -1474,13 +1474,6 @@ app.get('/api/integrations/periskope/queue/health',auth,async(req,res,next)=>{tr
   const data=await periskopeRequest('/message/queues/health');
   res.json(data);
 }catch(e){next(e);}});
-app.post('/api/integrations/periskope/queue/jobs',auth,async(req,res,next)=>{try{
-  if(req.ctx.isPreviewDemo)return res.json({jobs:[],demo:true});
-  const body={};if(req.body?.queue_id)body.queue_id=String(req.body.queue_id);if(req.body?.broadcast_id)body.broadcast_id=String(req.body.broadcast_id);
-  if(Object.keys(body).length!==1)throw new HttpError(400,'Provide either a queue ID or a broadcast ID','INVALID_QUEUE_LOOKUP');
-  const data=await periskopeRequest('/message/queues',{method:'POST',body});
-  res.json({jobs:Array.isArray(data)?data:(data.jobs||data.data||[]),raw:data});
-}catch(e){next(e);}});
 app.get('/api/integrations/periskope/chats/:chatId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Chat settings are unavailable in demo','DEMO_ACTION_DISABLED');
   const chatId=String(req.params.chatId||'');if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
@@ -1533,8 +1526,12 @@ app.patch('/api/integrations/periskope/chats/:chatId/ai',auth,async(req,res,next
   if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Manager permission is required to change Periskope AI settings','ROLE_FORBIDDEN');
   const chatId=String(req.params.chatId||'');
   if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
-  const body={};for(const key of ['ai_reply','ai_flagging'])if(req.body?.[key]!==undefined)body[key]=Boolean(req.body[key]);
-  if(!Object.keys(body).length)throw new HttpError(400,'Provide ai_reply or ai_flagging','INVALID_AI_SETTINGS');
+  const body={};
+  if(req.body?.ai_reply!==undefined)body.is_agent_allowed=Boolean(req.body.ai_reply);
+  if(req.body?.ai_flagging!==undefined)body.is_flagging_allowed=Boolean(req.body.ai_flagging);
+  if(req.body?.is_agent_allowed!==undefined)body.is_agent_allowed=Boolean(req.body.is_agent_allowed);
+  if(req.body?.is_flagging_allowed!==undefined)body.is_flagging_allowed=Boolean(req.body.is_flagging_allowed);
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide ai_reply/ai_flagging settings','INVALID_AI_SETTINGS');
   const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body});
   await audit(req.ctx,'periskope.chat_ai_updated',{chatId,settings:Object.keys(body)});
   res.json(data);
