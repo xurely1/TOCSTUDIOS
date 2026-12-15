@@ -1379,13 +1379,13 @@ app.post('/api/integrations/periskope/webhooks/ensure',auth,requireRole('owner',
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Webhook configuration is unavailable in demo workspace','DEMO_ACTION_DISABLED');
   const hookUrl=String(process.env.APP_ORIGIN||'https://app.tocstudios.com').replace(/\/$/,'')+'/api/webhooks/periskope';
   const desired=['chat.created','chat.notification.created','chat.custom_properties.updated','message.created','message.updated','message.deleted','message.ack.updated','message.flagged','message.unflagged','ticket.created','ticket.updated','ticket.deleted','note.created','reaction.created','org.phone.connected','org.phone.disconnected','org.phone.updated','org.phone.qr'];
-  const current=await scopedPeriskopeRequest(req,'/webhooks');
+  const current=await periskopeRequest('/webhooks');
   const allRows=Array.isArray(current)?current:(current.webhooks||current.data||[]);
   const rows=allRows.filter(x=>String(x.hook_url||'').replace(/\/$/,'')===hookUrl);
   const active=new Set(rows.filter(x=>x.is_subscribed!==false).map(x=>x.integration_name));
   const missing=desired.filter(x=>!active.has(x));
   if(!missing.length)return res.json({ok:true,hookUrl,created:[],existing:[...active]});
-  const created=await scopedPeriskopeRequest(req,'/webhooks',{method:'POST',body:{hookUrl,integrationName:missing,integrationMetadata:{name:'TOC Studios · BrightDay Operations'}}});
+  const created=await periskopeRequest('/webhooks',{method:'POST',body:{hookUrl,integrationName:missing,integrationMetadata:{name:'TOC Studios · BrightDay Operations'}}});
   await audit(req.ctx,'periskope.webhooks_ensured',{hookUrl,created:missing});
   res.status(201).json({ok:true,hookUrl,created:missing,result:created});
 }catch(e){next(e);}});
