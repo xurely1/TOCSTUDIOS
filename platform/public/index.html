@@ -41,7 +41,40 @@ const $=s=>document.querySelector(s);let me=null,stores=[],page='overview',recor
 async function api(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{}),'X-Tenant-Id':me?.tenantId||''}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||d.message||d.code||`Request failed (${r.status})`);return d}
 function showError(e){$('#authError').textContent=e.message;$('#authError').classList.remove('hidden')}
 function formData(form){return Object.fromEntries(new FormData(form).entries())}
-async function init(){try{const s=await api('/api/onboarding/status');if(s.setupRequired){$('#login').classList.add('hidden');$('#setup').classList.remove('hidden');return}}catch(e){showError(new Error('The platform database is not ready yet. Please retry shortly.'));return}try{const d=await fetch('/api/auth/me',{credentials:'same-origin'});if(d.ok){const x=await d.json();me=x.user;await enter()} }catch{}}
+async function init(){
+  // Keep the sign-in UI hidden while an existing or protected preview session is restored.
+  $('#auth').classList.add('hidden');
+  try {
+    const s=await api('/api/onboarding/status');
+    if(s.setupRequired){
+      $('#auth').classList.remove('hidden');
+      $('#login').classList.add('hidden');
+      $('#setup').classList.remove('hidden');
+      return;
+    }
+  } catch(e) {
+    $('#auth').classList.remove('hidden');
+    showError(new Error('The platform database is not ready yet. Please retry shortly.'));
+    return;
+  }
+  try {
+    const d=await fetch('/api/auth/me',{credentials:'same-origin'});
+    if(d.ok){
+      const x=await d.json();
+      me=x.user;
+      await enter();
+      return;
+    }
+  } catch {}
+  try {
+    const d=await api('/api/auth/preview-owner-access',{method:'POST',body:JSON.stringify({})});
+    me=d.user;
+    await enter();
+    return;
+  } catch {}
+  // Outside the approved Preview branch, fall back to normal sign-in.
+  $('#auth').classList.remove('hidden');
+}
 $('#showLoginPasswordChange').addEventListener('click',()=>{$('#authError').classList.add('hidden');$('#login').classList.add('hidden');$('#loginPasswordChange').classList.remove('hidden')});
 $('#backToLogin').addEventListener('click',()=>{$('#loginPasswordChange').classList.add('hidden');$('#login').classList.remove('hidden');$('#loginPasswordError').classList.add('hidden')});
 $('#loginPasswordForm').addEventListener('submit',async e=>{e.preventDefault();const f=formData(e.target),err=$('#loginPasswordError');err.classList.add('hidden');if(f.newPassword!==f.confirmPassword){err.textContent='New password and confirmation do not match';err.classList.remove('hidden');return}try{await api('/api/auth/password-before-login',{method:'POST',body:JSON.stringify({email:f.email,currentPassword:f.currentPassword,newPassword:f.newPassword})});alert('Password updated. Please sign in with your new password.');$('#loginPasswordForm').reset();$('#loginPasswordChange').classList.add('hidden');$('#login').classList.remove('hidden');$('#loginForm [name="email"]').value=f.email;$('#loginForm [name="password"]').focus()}catch(error){err.textContent=error.message;err.classList.remove('hidden')}});
