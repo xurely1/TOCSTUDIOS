@@ -157,6 +157,20 @@ body{background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,Bl
   </form>
   <div id="bulkGroupMembersResult" class="signal-box hidden"></div>
  </div>
+
+ <div class="panel" style="margin-top:14px"><h2>Bulk AI controls</h2>
+  <div class="integration-note"><b>Important:</b> enabling AI replies may send real WhatsApp responses automatically. Confirm that your Periskope Knowledge Base, approved answers and guardrails are ready before enabling AI on any chat. AI Flagging only classifies conversations for team review.</div>
+  <form id="bulkChatAiForm" class="peri-form">
+   <label>Chat IDs (one per line)<textarea name="chatIds" required placeholder="919876543210@c.us&#10;120363…@g.us"></textarea></label>
+   <div class="formgrid two">
+    <label class="remember-option"><input type="checkbox" name="aiReply" value="true"><span><b>Enable AI replies</b><small>Periskope may send automated replies to these selected chats.</small></span></label>
+    <label class="remember-option"><input type="checkbox" name="aiFlagging" value="true"><span><b>Enable AI flagging</b><small>Flag selected chat messages for staff review.</small></span></label>
+   </div>
+   <button class="btn" type="submit">Apply AI settings to selected chats</button>
+  </form>
+  <div id="bulkChatAiResult" class="signal-box hidden"></div>
+ </div>
+
 </section>
 <section id="groupsPage" class="hidden"><div class="heading"><div><h1>WhatsApp Group Visibility</h1><div class="muted">Manage connected groups, members, invites and settings.</div></div><div class="actions"><button class="btn" id="createPeriskopeGroup">Create group</button><button class="btn ghost" id="refreshGroups">Refresh groups</button></div></div><div class="panel"><div class="toolbar"><b id="groupCount">Groups not checked yet</b><div class="actions"><select class="select" id="groupView"><option value="all">All groups</option><option value="selected">Active groups</option><option value="hidden">Hidden groups</option></select><span class="muted">Connected WhatsApp account · read only</span></div></div><div id="groupStatus" class="empty">Load groups to verify visibility in the connected WhatsApp account.</div><div id="groupsList"></div></div></section><section id="inboxPage"><div class="heading"><div><h1>Customer conversations</h1><div class="muted">A focused workspace for the BrightDay customer service team.</div></div><div class="inbox-heading-actions"><span id="inboxLiveStatus" class="live-sync-pill"><i></i> Connecting live</span><button id="autoReplyToggle" type="button" class="ai-toggle-pill">AI auto-reply · Checking</button></div></div><div class="inbox-workspace"><aside class="inbox-sidebar"><div class="inbox-side-head"><h2>Inbox <span id="inboxTotal" class="muted">—</span></h2><p>Customer conversations · latest first</p></div><div class="inbox-search"><input id="conversationSearch" type="search" placeholder="Search name, number or message…"></div><div class="inbox-filters"><button class="inbox-filter active" data-inbox-filter="all">All open</button><button class="inbox-filter" data-inbox-filter="unread">Unread</button></div><div id="conversationList" class="empty">Loading conversations…</div></aside><main class="conversation-panel"><div class="thread-top"><div class="thread-top-left"><div class="thread-avatar" id="threadAvatar">?</div><div><div id="threadHeader" class="thread-head">Select a conversation</div><div id="threadSubline" class="thread-subline">WhatsApp · customer service</div></div></div><div class="thread-actions"><button class="btn ghost" id="refreshInbox">Refresh</button></div></div><div id="messageList" class="message-list empty">Choose a customer conversation to view messages.</div><div class="reply-assist"><div class="reply-assist-head"><span>QUICK REPLIES</span><span>Staff-approved sending</span></div><div class="reply-chips"><button class="reply-chip" data-reply-text="Thank you for reaching out to BrightDay Florals! Could you share the date and occasion so we can help you with the right options?">Ask occasion & date</button><button class="reply-chip" data-reply-text="Thanks! Let me check the latest availability with our team and get back to you shortly.">Check availability</button><button class="reply-chip" data-reply-text="Absolutely. Could you please share your delivery location and preferred time?">Delivery details</button></div></div><form id="replyForm" class="reply-form"><input class="field" name="message" placeholder="Write a reply to your customer…" maxlength="4000" required><button class="btn">Send reply ↗</button></form><div class="reply-assist" style="border-top:0;padding-top:0"><button type="button" class="btn ghost" id="sendRichMessage">Send media or poll…</button><span id="richMessageStatus" class="tiny" style="margin-left:8px">Text, images, documents, audio, video and polls</span></div></main><aside class="context-panel"><div class="context-section"><div class="context-title">Customer profile</div><div class="customer-card"><div class="avatar" id="contextAvatar">—</div><div><div id="contextName" class="customer-name">No customer selected</div><div id="contextPhone" class="customer-phone">Select a conversation</div></div></div><div class="context-stat"><span>Channel</span><b>WhatsApp</b></div><div class="context-stat"><span>Conversation</span><b id="contextStatus">—</b></div></div><div class="context-section"><div class="context-title">Periskope AI controls</div><div class="ai-control-box"><div class="ai-control-row"><label><input type="checkbox" id="chatAiReply"> AI replies</label><span class="tiny">Per-chat</span></div><div class="ai-control-row"><label><input type="checkbox" id="chatAiFlagging"> AI flagging</label><span class="tiny">Per-chat</span></div><button id="saveChatAiSettings" type="button" class="btn secondary" style="width:100%">Save AI settings</button><div id="chatAiStatus" class="tiny" style="margin-top:7px">Select a conversation. Requires Manager access and Periskope AI to be enabled.</div></div></div><div class="context-section"><div class="context-title">Periskope private notes</div><textarea id="privateNoteInput" class="field" rows="3" maxlength="4000" placeholder="Internal note for the team…"></textarea><button type="button" class="btn secondary" id="savePrivateNote" style="width:100%;margin-top:8px">Add private note</button><div id="privateNotesList" class="context-placeholder" style="margin-top:9px">Select a customer to load internal notes. Notes are private to the team and are not sent on WhatsApp.</div></div><div class="context-section"><div class="context-title">Periskope chat labels</div><input id="contextChatLabels" class="field" type="text" maxlength="500" placeholder="Comma-separated labels"><button id="saveChatLabels" type="button" class="btn ghost" style="width:100%;margin-top:8px">Update labels</button><div class="tiny" id="chatLabelStatus" style="margin-top:6px">Manager-controlled · labels replace the existing chat labels.</div></div><div class="context-section"><div class="context-title">Inventory availability</div><div class="inventory-wa-form">
  <div class="wide"><label for="waInventoryItem">Flower / catalogue item</label><input id="waInventoryItem" list="flowerOptions" placeholder="Search flower catalogue"></div>
@@ -1430,6 +1444,30 @@ $('#bulkContactLabelsForm')?.addEventListener('submit',async event=>{
   box.classList.remove('hidden');box.innerHTML='<b>Contact labels updated.</b><p>Periskope accepted '+esc(contactIds.length)+' contacts.</p>';
  }catch(error){alert(periMessage(error));}
 });
+
+$('#bulkChatAiForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const form=formData(event.target);
+ const chatIds=[...new Set(String(form.chatIds||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
+ if(!chatIds.length||chatIds.length>100)return alert('Enter 1–100 chat IDs.');
+ const settings={};
+ if(form.aiReply==='true')settings.ai_reply=true;
+ if(form.aiFlagging==='true')settings.ai_flagging=true;
+ if(!Object.keys(settings).length)return alert('Select AI replies and/or AI flagging. This tool only enables features; it does not bulk-disable them.');
+ if(settings.ai_reply&&!confirm('You are enabling AI auto-replies on '+chatIds.length+' chats. Periskope may send real WhatsApp messages automatically. Confirm that your AI Knowledge Base and response rules are ready. Continue?'))return;
+ if(!settings.ai_reply&&!confirm('Enable AI flagging on '+chatIds.length+' chats?'))return;
+ const button=event.submitter,box=$('#bulkChatAiResult');
+ if(button){button.disabled=true;button.textContent='Applying…';}
+ box.classList.remove('hidden');box.textContent='Updating selected chats…';
+ const results=[];
+ for(const chatId of chatIds){
+  try{await api('/api/integrations/periskope/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:JSON.stringify(settings)});results.push({chatId,ok:true});}
+  catch(error){results.push({chatId,ok:false,error:periMessage(error)});}
+  box.innerHTML='<b>Bulk AI settings progress</b><p>'+esc(results.filter(x=>x.ok).length)+' of '+esc(chatIds.length)+' chats updated.</p>';
+ }
+ box.innerHTML='<b>Bulk AI settings completed</b><table class="peri-table"><tbody>'+results.map(x=>'<tr><td>'+esc(x.chatId)+'</td><td><span class="peri-state '+(x.ok?'':'closed')+'">'+(x.ok?'Updated':'Failed')+'</span></td><td>'+esc(x.error||'Periskope accepted the setting')+'</td></tr>').join('')+'</tbody></table>';
+ if(button){button.disabled=false;button.textContent='Apply AI settings to selected chats';}
+});
 $('#bulkGroupMembersForm')?.addEventListener('submit',async event=>{
  event.preventDefault();const form=formData(event.target);
  const groupIds=[...new Set(String(form.groupIds||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
@@ -1535,12 +1573,32 @@ $('#ensurePeriskopeWebhooks')?.addEventListener('click',async()=>{
  }catch(error){alert(periMessage(error));}
  finally{button.disabled=false;button.textContent='Ensure required webhooks';}
 });
+
+async function editPeriskopeProperty(button){
+ const id=button.dataset.editProperty;if(!id)return;
+ const name=prompt('Property name',button.dataset.name||'');if(name===null)return;
+ const section=prompt('Property section (optional)',button.dataset.section||'');if(section===null)return;
+ const mandatory=confirm('Should this be a required field? Press OK for required, Cancel for optional.');
+ let options=[];try{options=JSON.parse(button.dataset.options||'[]')}catch{}
+ const patch={name,section,mandatory};
+ if(options.length)patch.options=options;
+ try{await api('/api/integrations/periskope/properties/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(patch)});await loadPeriskopeProperties();}
+ catch(error){alert(periMessage(error));}
+}
+async function deletePeriskopeProperty(id,name){
+ if(!id)return;
+ if(!confirm('Delete custom property "'+(name||id)+'" from Periskope? This may affect chats or tickets using the property.'))return;
+ try{await api('/api/integrations/periskope/properties',{method:'DELETE',body:JSON.stringify({property_ids:[id]})});await loadPeriskopeProperties();}
+ catch(error){alert(periMessage(error));}
+}
 async function loadPeriskopeProperties(){
  const box=$('#customPropertiesList');if(!box)return;
  box.innerHTML='<div class="empty">Loading custom properties…</div>';
  try{
   const d=await api('/api/integrations/periskope/properties');const rows=d.properties||[];
-  box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Property</th><th>Applies to</th><th>Type</th><th>Options</th><th>Required</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.property_name||x.name||'Custom property')+'</b><br><small>'+esc(x.property_id||x.id||'')+'</small></td><td>'+esc(x.type||'—')+'</td><td>'+esc(x.kind||'—')+'</td><td>'+esc((x.options||[]).map(o=>o.label||o).join(', '))+'</td><td>'+((x.mandatory)?'Yes':'No')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No custom properties are configured yet.</div>';
+  box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Property</th><th>Applies to</th><th>Type</th><th>Options</th><th>Required</th><th>Actions</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.property_name||x.name||'Custom property')+'</b><br><small>'+esc(x.property_id||x.id||'')+'</small></td><td>'+esc(x.type||'—')+'</td><td>'+esc(x.kind||'—')+'</td><td>'+esc((x.options||[]).map(o=>o.label||o).join(', '))+'</td><td>'+((x.mandatory)?'Yes':'No')+'</td><td><div class="actions"><button class="btn ghost" data-edit-property="'+esc(x.property_id||x.id||'')+'" data-name="'+esc(x.property_name||x.name||'')+'" data-section="'+esc(x.section_name||x.section||'')+'" data-mandatory="'+(x.mandatory?'true':'false')+'" data-options="'+esc(JSON.stringify((x.options||[]).map(o=>o.label||o)))+'">Edit</button><button class="btn ghost" data-delete-property="'+esc(x.property_id||x.id||'')+'" data-name="'+esc(x.property_name||x.name||'')+'">Delete</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">No custom properties are configured yet.</div>';
+  box.querySelectorAll('[data-edit-property]').forEach(button=>button.addEventListener('click',()=>editPeriskopeProperty(button)));
+  box.querySelectorAll('[data-delete-property]').forEach(button=>button.addEventListener('click',()=>deletePeriskopeProperty(button.dataset.editProperty||button.dataset.deleteProperty,button.dataset.name||'')));
  }catch(error){box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
 }
 $('#refreshPeriskopeProperties')?.addEventListener('click',loadPeriskopeProperties);
