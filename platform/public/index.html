@@ -897,6 +897,39 @@ function bindMessageReactions(){
      catch(e){alert(periMessage(e));button.disabled=false;}
    });
  });
+ document.querySelectorAll('[data-message-action]').forEach(button=>{
+   if(button.dataset.bound==='1')return;button.dataset.bound='1';
+   button.addEventListener('click',async()=>{
+     const conversationId=activeConversation,messageId=button.dataset.messageId,action=button.dataset.messageAction;
+     if(!conversationId||!messageId)return;
+     const url='/api/integrations/periskope/conversations/'+encodeURIComponent(conversationId)+'/messages/'+encodeURIComponent(messageId);
+     try{
+       button.disabled=true;
+       if(action==='edit'){
+         const current=button.closest('.bubble')?.querySelector('span')?.textContent||'';
+         const text=prompt('Edit your sent WhatsApp message:',current);
+         if(text===null)return;
+         if(!text.trim())return alert('Message cannot be empty.');
+         await api(url+'/edit',{method:'POST',body:JSON.stringify({text:text.trim()})});
+       }else if(action==='delete'){
+         if(!confirm('Delete this message for everyone in the WhatsApp chat? This cannot be undone.'))return;
+         await api(url+'/delete',{method:'POST',body:JSON.stringify({})});
+       }else if(action==='forward'){
+         const ids=prompt('Enter recipient chat IDs separated by commas:');
+         if(ids===null)return;
+         const forward_chat_ids=[...new Set(ids.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
+         if(!forward_chat_ids.length)return alert('Enter at least one recipient chat ID.');
+         await api(url+'/forward',{method:'POST',body:JSON.stringify({forward_chat_ids})});
+       }else if(action==='pin'){
+         const time=Number(prompt('Pin duration in days (1, 7 or 30):','30'));
+         if(![1,7,30].includes(time))return alert('Choose 1, 7 or 30 days.');
+         await api(url+'/pin',{method:'POST',body:JSON.stringify({pin:true,time})});
+       }
+       await loadMessages(false);
+     }catch(e){alert(periMessage(e));}
+     finally{button.disabled=false;}
+   });
+ });
 }
 async function loadCustomerLoyalty(conversationId){
  const body=$('#loyaltyContextBody');
