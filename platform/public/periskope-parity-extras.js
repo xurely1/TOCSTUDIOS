@@ -143,7 +143,20 @@
       const type=$('#parityPropertyTypeFilter')?.value||'',q=new URLSearchParams();if(type)q.set('type',type);
       const d=await api('/api/integrations/periskope/properties'+(q.toString()?'?'+q.toString():''));
       const rows=d.properties||[];
-      root.innerHTML=rows.length?rows.map(p=>'<article class="parity-row"><div class="parity-row-main"><b>'+esc(p.property_name)+' <span class="parity-badge">'+esc(p.type)+'</span></b><p>'+esc(p.kind)+(p.options?.length?' · '+esc(p.options.map(x=>x.label).join(', ')):'')+'</p><div class="parity-meta">'+esc(p.property_id)+' · '+(p.section_name?esc(p.section_name):'No section')+(p.mandatory?' · Required':'')+'</div></div></article>').join(''):'<div class="parity-empty">No custom properties created yet.</div>';
+      root.innerHTML=rows.length?rows.map(p=>'<article class="parity-row"><div class="parity-row-main"><b>'+esc(p.property_name)+' <span class="parity-badge">'+esc(p.type)+'</span></b><p>'+esc(p.kind)+(p.options?.length?' · '+esc(p.options.map(x=>x.label).join(', ')):'')+'</p><div class="parity-meta">'+esc(p.property_id)+' · '+(p.section_name?esc(p.section_name):'No section')+(p.mandatory?' · Required':'')+'</div></div><button class="parity-btn" data-edit-property="'+esc(p.property_id)+'" data-property-name="'+esc(p.property_name)+'" data-property-section="'+esc(p.section_name||'')+'" data-property-mandatory="'+(p.mandatory?'true':'false')+'" data-property-type="'+esc(p.type)+'">Edit</button></article>').join(''):'<div class="parity-empty">No custom properties created yet.</div>';
+      root.querySelectorAll('[data-edit-property]').forEach(b=>b.addEventListener('click',async()=>{
+        const id=b.dataset.editProperty;
+        const name=prompt('Property name:',b.dataset.propertyName);if(name===null)return;
+        const section=prompt('Section name (leave blank to remove section):',b.dataset.propertySection);if(section===null)return;
+        let mandatory=b.dataset.propertyMandatory==='true';
+        if(b.dataset.propertyType==='ticket'){
+          const choice=prompt('Required field? Enter yes or no:',mandatory?'yes':'no');if(choice===null)return;
+          mandatory=choice.trim().toLowerCase()==='yes';
+        }
+        b.disabled=true;
+        try{await api('/api/integrations/periskope/properties/'+encodeURIComponent(id)+'/update',{method:'POST',body:json({name:name.trim(),section:section.trim(),...(b.dataset.propertyType==='ticket'?{mandatory}:{})})});await loadProperties();}
+        catch(e){alert(e.message);b.disabled=false;}
+      }));
     }catch(e){root.innerHTML='<div class="parity-empty">'+esc(e.message)+'</div>';}
   }
   async function createProperty(event){
