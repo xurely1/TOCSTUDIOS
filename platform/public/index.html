@@ -1323,6 +1323,81 @@ async function reviewGroupSignal(id,status,button){
 $('#groupSignalStatus')?.addEventListener('change',()=>loadGroupSignals());
 $('#refreshGroupSignals')?.addEventListener('click',loadGroupSignals);
 
+
+let quickRepliesCache=[];
+async function loadQuickReplies(){
+ try{
+  const d=await api('/api/quick-replies');
+  quickRepliesCache=d.quickReplies||[];
+  const input=$('#replyForm')?.elements?.message;
+  const suggestionBox=$('#quickReplySuggestions');
+  if(input&&suggestionBox&&input.dataset.quickReplyBound!=='1'){
+   input.dataset.quickReplyBound='1';
+   input.addEventListener('input',()=>renderQuickReplySuggestions(input,suggestionBox));
+   input.addEventListener('keydown',event=>{if(event.key==='Escape')suggestionBox.classList.add('hidden');});
+  }
+  if(input&&suggestionBox)renderQuickReplySuggestions(input,suggestionBox);
+ }catch(error){
+  quickRepliesCache=[];
+  const box=$('#quickReplySuggestions');if(box)box.classList.add('hidden');
+ }
+}
+function renderQuickReplySuggestions(input,box){
+ const value=String(input.value||'');
+ const match=value.match(/(?:^|\s)\/([a-z0-9_-]*)$/i);
+ if(!match){box.classList.add('hidden');box.innerHTML='';return;}
+ const query=String(match[1]||'').toLowerCase();
+ const rows=quickRepliesCache.filter(x=>String(x.command||'').toLowerCase().startsWith(query)).slice(0,8);
+ if(!rows.length){box.classList.add('hidden');box.innerHTML='';return;}
+ box.innerHTML=rows.map(x=>'<button type="button" class="quick-reply-suggestion" data-use-quick-reply="'+esc(x.id)+'">/'+esc(x.command)+'<small>'+esc(x.message)+'</small></button>').join('');
+ box.classList.remove('hidden');
+ box.querySelectorAll('[data-use-quick-reply]').forEach(button=>button.addEventListener('click',()=>{
+  const chosen=quickRepliesCache.find(x=>x.id===button.dataset.useQuickReply);
+  if(!chosen)return;
+  input.value=chosen.message;
+  input.focus();
+  box.classList.add('hidden');box.innerHTML='';
+ }));
+}
+async function loadQuickRepliesPage(){
+ await loadQuickReplies();
+ const box=$('#quickRepliesList');if(!box)return;
+ const rows=quickRepliesCache;
+ box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Command</th><th>Message preview</th><th>Actions</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>/'+esc(x.command)+'</b></td><td>'+esc(x.message)+'</td><td><div class="actions"><button type="button" class="btn secondary" data-use-quick-page="'+esc(x.id)+'">Use in inbox</button><button type="button" class="btn ghost" data-edit-quick="'+esc(x.id)+'">Edit</button><button type="button" class="btn ghost" data-delete-quick="'+esc(x.id)+'">Delete</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">No active Quick Replies yet. Create a shortcut for your most common customer question.</div>';
+ box.querySelectorAll('[data-use-quick-page]').forEach(button=>button.addEventListener('click',()=>{
+  const row=quickRepliesCache.find(x=>x.id===button.dataset.useQuickPage);if(!row)return;
+  nav('inbox');
+  const input=$('#replyForm')?.elements?.message;
+  if(input){input.value=row.message;input.focus();}
+ }));
+ box.querySelectorAll('[data-edit-quick]').forEach(button=>button.addEventListener('click',()=>editQuickReply(button.dataset.editQuick)));
+ box.querySelectorAll('[data-delete-quick]').forEach(button=>button.addEventListener('click',()=>deleteQuickReply(button.dataset.deleteQuick)));
+}
+async function editQuickReply(id){
+ const row=quickRepliesCache.find(x=>x.id===id);if(!row)return;
+ const command=prompt('Slash command (without /)',row.command);if(command===null)return;
+ const message=prompt('Quick reply message',row.message);if(message===null)return;
+ try{await api('/api/quick-replies/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({command,message})});await loadQuickRepliesPage();}
+ catch(error){alert(periMessage(error));}
+}
+async function deleteQuickReply(id){
+ const row=quickRepliesCache.find(x=>x.id===id);if(!row)return;
+ if(!confirm('Delete /'+row.command+' from the shared team library?'))return;
+ try{await api('/api/quick-replies/'+encodeURIComponent(id),{method:'DELETE'});await loadQuickRepliesPage();}
+ catch(error){alert(periMessage(error));}
+}
+$('#quickReplyForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const form=formData(event.target);
+ const command=String(form.command||'').trim().replace(/^\/+/,'');
+ const body={command,message:String(form.message||'').trim()};
+ const button=event.submitter;if(button){button.disabled=true;button.textContent='Saving…';}
+ try{await api('/api/quick-replies',{method:'POST',body:JSON.stringify(body)});event.target.reset();await loadQuickRepliesPage();alert('Quick Reply saved to the shared workspace library.');}
+ catch(error){alert(periMessage(error));}
+ finally{if(button){button.disabled=false;button.textContent='Save quick reply';}}
+});
+$('#refreshQuickReplies')?.addEventListener('click',loadQuickRepliesPage);
+
 async function loadAutomationRules(){
  const box=$('#automationRules');if(!box)return;
  box.innerHTML='<div class="empty">Loading automation rules…</div>';
