@@ -49,6 +49,7 @@ async function connect() {
       col('webhookDeliveries').createIndex({provider:1,deliveryId:1},{unique:true,name:'provider_delivery_unique'}),
       col('loyaltyOffers').createIndex({tenantId:1,customerPhone:1,status:1,expiresAt:1},{name:'tenant_customer_loyalty_active'}),
       col('automationSettings').createIndex({tenantId:1},{unique:true,name:'tenant_automation_settings_unique'}),
+      col('inventoryStates').createIndex({tenantId:1},{unique:true,name:'tenant_inventory_state_unique'}),
     ]);
     return d;
   })().finally(()=>{connecting=null;});
@@ -609,6 +610,79 @@ app.put('/api/automation/ai-reply',auth,requireRole('owner','admin'),async(req,r
     res.json({ok:true,enabled:req.body.enabled});
   } catch(e) { next(e); }
 });
+
+
+function inventoryStateEqual(a,b){return JSON.stringify(a??null)===JSON.stringify(b??null);}
+function mergeExecutiveInventoryRows(previous=[],incoming=[],storeName,mode='mutable'){
+ if(!Array.isArray(incoming))throw new HttpError(400,'Invalid inventory collection','INVENTORY_STATE_INVALID');
+ if(incoming.some(row=>String(row.store||'')!==storeName))throw new HttpError(403,'Executives can only update their assigned store','INVENTORY_STORE_FORBIDDEN');
+ const priorOwn=previous.filter(row=>String(row.store||'')===storeName),incomingById=new Map(incoming.map(row=>[String(row.id||row._id||''),row]));
+ for(const old of priorOwn){
+  const id=String(old.id||old._id||''),changed=incomingById.get(id);
+  if(!changed)throw new HttpError(403,'Inventory history cannot be deleted','INVENTORY_HISTORY_IMMUTABLE');
+  if(mode==='append'&&!inventoryStateEqual(old,changed))throw new HttpError(403,'Inventory movement history is append-only','INVENTORY_HISTORY_IMMUTABLE');
+  if(mode==='requests'&&!inventoryStateEqual(old,changed))throw new HttpError(403,'Executives cannot approve or edit existing requests','INVENTORY_REQUEST_FORBIDDEN');
+ }
+ const known=new Set(priorOwn.map(row=>String(row.id||row._id||'')));
+ for(const row of incoming){
+  const id=String(row.id||row._id||'');
+  if(!known.has(id)&&mode==='requests'&&String(row.status||'pending')!=='pending')throw new HttpError(403,'New executive requests must remain pending','INVENTORY_REQUEST_FORBIDDEN');
+ }
+ return [...previous.filter(row=>String(row.store||'')!==storeName),...incoming];
+}
+app.get('/api/inventory/state',auth,async(req,res,next)=>{try{
+ const doc=await col('inventoryStates').findOne({tenantId:req.ctx.tenantId});
+ let state=doc?.state||null,storeName=null;
+ if(['operator','executive'].includes(req.ctx.role)){
+  const store=await col('stores').findOne({_id:req.ctx.storeId,tenantId:req.ctx.tenantId,status:'active'});
+  if(!store)throw new HttpError(403,'A store assignment is required for inventory access','INVENTORY_STORE_REQUIRED');
+  storeName=store.name;
+  if(state)state={...state,
+   stock:(state.stock||[]).filter(row=>row.store===storeName),
+   movements:(state.movements||[]).filter(row=>row.store===storeName),
+   payments:(state.payments||[]).filter(row=>row.store===storeName),
+   requests:(state.requests||[]).filter(row=>row.store===storeName)
+  };
+ }
+ res.json({state,revision:Number(doc?.revision||0),storeName});
+}catch(e){next(e)}});
+app.put('/api/inventory/state',auth,async(req,res,next)=>{try{
+ const incoming=req.body?.state,revision=Number(req.body?.revision);
+ if(!incoming||typeof incoming!=='object'||Array.isArray(incoming)||!Number.isSafeInteger(revision)||revision<0)throw new HttpError(400,'Inventory state and revision are required','INVENTORY_STATE_INVALID');
+ if(Buffer.byteLength(JSON.stringify(incoming),'utf8')>4*1024*1024)throw new HttpError(413,'Inventory workspace exceeds the 4 MB save limit','INVENTORY_STATE_TOO_LARGE');
+ const doc=await col('inventoryStates').findOne({tenantId:req.ctx.tenantId}),currentRevision=Number(doc?.revision||0);
+ if(currentRevision!==revision)throw new HttpError(409,'Another user saved inventory first. Reload before editing.','INVENTORY_REVISION_CONFLICT');
+ let nextState=JSON.parse(JSON.stringify(incoming));
+ const executive=['operator','executive'].includes(req.ctx.role);
+ if(executive){
+  const store=await col('stores').findOne({_id:req.ctx.storeId,tenantId:req.ctx.tenantId,status:'active'});
+  if(!store)throw new HttpError(403,'A store assignment is required for inventory changes','INVENTORY_STORE_REQUIRED');
+  const prior=doc?.state||{};
+  for(const key of ['flowers','suppliers','prices','allotments','bunchSizes']){
+   if(!inventoryStateEqual(prior[key]??(key==='bunchSizes'?{}:[]),nextState[key]??(key==='bunchSizes'?{}:[])))throw new HttpError(403,'Only Managers can change catalogue, suppliers, pricing and allotments','INVENTORY_MANAGER_ONLY');
+  }
+  nextState={
+   ...nextState,
+   stock:mergeExecutiveInventoryRows(prior.stock||[],nextState.stock||[],store.name,'mutable'),
+   movements:mergeExecutiveInventoryRows(prior.movements||[],nextState.movements||[],store.name,'append'),
+   payments:mergeExecutiveInventoryRows(prior.payments||[],nextState.payments||[],store.name,'mutable'),
+   requests:mergeExecutiveInventoryRows(prior.requests||[],nextState.requests||[],store.name,'requests'),
+   dailySales:prior.dailySales||[]
+  };
+ }else if(!['owner','admin','manager'].includes(req.ctx.role)){
+  throw new HttpError(403,'Insufficient workspace permission','ROLE_FORBIDDEN');
+ }
+ const now=new Date(),nextRevision=currentRevision+1;
+ if(!doc){
+  if(revision!==0)throw new HttpError(409,'Inventory state changed. Reload before editing.','INVENTORY_REVISION_CONFLICT');
+  await col('inventoryStates').insertOne({tenantId:req.ctx.tenantId,state:nextState,revision:nextRevision,createdAt:now,updatedAt:now,updatedBy:req.ctx.userId});
+ }else{
+  const update=await col('inventoryStates').updateOne({tenantId:req.ctx.tenantId,revision},{$set:{state:nextState,revision:nextRevision,updatedAt:now,updatedBy:req.ctx.userId}});
+  if(!update.modifiedCount)throw new HttpError(409,'Inventory state changed. Reload before editing.','INVENTORY_REVISION_CONFLICT');
+ }
+ await audit(req.ctx,'inventory.workspace_updated',{revision:nextRevision,stockRows:(nextState.stock||[]).length,requests:(nextState.requests||[]).length});
+ res.json({ok:true,revision:nextRevision,updatedAt:now});
+}catch(e){next(e)}});
 
 app.get('/api/summary',auth,async(req,res,next)=>{try{const base=scopedStoreFilter(req.ctx,{});const [products,orders,customers,movements,stores]=await Promise.all([col('records').countDocuments({...base,type:'product'}),col('records').countDocuments({...base,type:'order'}),col('records').countDocuments({...base,type:'customer'}),col('records').countDocuments({...base,type:'stock-movement'}),col('stores').countDocuments(tenantFilter(req.ctx,{status:'active'}))]);res.json({products,orders,customers,stockMovements:movements,stores});}catch(e){next(e);}});
 
