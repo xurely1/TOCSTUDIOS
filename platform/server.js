@@ -269,7 +269,7 @@ app.post('/api/auth/temporary-owner-access',loginLimiter,async(req,res,next)=>{
     catch(e) { if(e.code===11000) throw new HttpError(410,'Temporary owner access has already been used. Re-enable it to request another session.','TEMP_ACCESS_USED'); throw e; }
     const tenant=await col('tenants').findOne({_id:membership.tenantId,status:'active'});
     if(!tenant) throw new HttpError(403,'Workspace is unavailable','TENANT_INACTIVE');
-    const staySignedIn=req.body?.staySignedIn===true;
+    const staySignedIn=req.body?.staySignedIn===true || String(req.body?.staySignedIn||'').toLowerCase()==='true';
     const sessionSeconds=staySignedIn?STAY_SIGNED_IN_SECONDS:2*60*60;
     const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion||0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:sessionSeconds,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
     res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:sessionSeconds*1000,path:'/'});
@@ -290,7 +290,7 @@ app.post('/api/auth/login',loginLimiter,async(req,res,next)=>{
     if(!membership) throw new HttpError(403,'No active workspace membership','TENANT_MEMBERSHIP_REQUIRED');
     const tenant=await col('tenants').findOne({_id:membership.tenantId,status:'active'});
     if(!tenant) throw new HttpError(403,'Workspace is unavailable','TENANT_INACTIVE');
-    const staySignedIn=req.body?.staySignedIn===true;
+    const staySignedIn=req.body?.staySignedIn===true || String(req.body?.staySignedIn||'').toLowerCase()==='true';
     const sessionSeconds=staySignedIn?STAY_SIGNED_IN_SECONDS:SESSION_SECONDS;
     const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion || 0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:sessionSeconds,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
     sessionCookie(res,token,staySignedIn);
