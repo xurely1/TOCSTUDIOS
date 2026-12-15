@@ -1415,18 +1415,33 @@ app.patch('/api/integrations/periskope/properties/:propertyId',auth,requireRole(
   if(!/^[A-Za-z0-9_-]{3,160}$/.test(id))throw new HttpError(400,'Property ID is invalid','INVALID_PROPERTY_ID');
   const body={};
   for(const key of ['name','section','mandatory'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
-  if(req.body?.options!==undefined){if(!Array.isArray(req.body.options))throw new HttpError(400,'Options must be an array','INVALID_PROPERTY_OPTIONS');body.options=req.body.options.map(x=>clean(x)).filter(Boolean).slice(0,100);}
   if(!Object.keys(body).length)throw new HttpError(400,'No changes supplied','EMPTY_PROPERTY_UPDATE');
   const data=await scopedPeriskopeRequest(req,'/properties/'+encodeURIComponent(id),{method:'POST',body});
   await audit(req.ctx,'periskope.custom_property_updated',{propertyId:id,changes:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
+app.post('/api/integrations/periskope/properties/:propertyId/options',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Custom property options are disabled in demo workspace','DEMO_ACTION_DISABLED');
+  const id=String(req.params.propertyId||'');
+  if(!/^property-[A-Za-z0-9_-]{6,150}$/.test(id))throw new HttpError(400,'Property ID is invalid','INVALID_PROPERTY_ID');
+  const operation=String(req.body?.operation||'');
+  const options=Array.isArray(req.body?.options)?req.body.options.map(x=>String(x).trim()).filter(Boolean):[];
+  if(!['add','remove'].includes(operation)||!options.length||options.length>100)throw new HttpError(400,'Choose add/remove and provide 1–100 options','INVALID_PROPERTY_OPTIONS');
+  const data=await scopedPeriskopeRequest(req,'/properties/'+encodeURIComponent(id)+'/options',{method:'POST',body:{operation,options}});
+  await audit(req.ctx,'periskope.custom_property_options_updated',{propertyId:id,operation,count:options.length});
+  res.json(data);
+}catch(e){next(e);}});
 app.delete('/api/integrations/periskope/properties',auth,requireRole('owner','admin'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Custom properties are disabled in demo workspace','DEMO_ACTION_DISABLED');
-  const ids=Array.isArray(req.body?.property_ids)?req.body.property_ids:[];
-  if(!ids.length||ids.length>50||ids.some(x=>!/^[A-Za-z0-9_-]{3,160}$/.test(String(x))))throw new HttpError(400,'Provide valid property IDs','INVALID_PROPERTY_IDS');
-  const data=await scopedPeriskopeRequest(req,'/properties',{method:'DELETE',body:{property_ids:ids}});
-  await audit(req.ctx,'periskope.custom_properties_deleted',{count:ids.length});
+  const ticketProperties=Array.isArray(req.body?.ticket_properties)?req.body.ticket_properties:[];
+  const chatProperties=Array.isArray(req.body?.chat_properties)?req.body.chat_properties:[];
+  const all=[...ticketProperties,...chatProperties];
+  if(!all.length||all.length>50||all.some(x=>!/^[A-Za-z0-9_-]{3,160}$/.test(String(x))))throw new HttpError(400,'Provide up to 50 valid chat or ticket property IDs','INVALID_PROPERTY_IDS');
+  const body={};
+  if(ticketProperties.length)body.ticket_properties=ticketProperties;
+  if(chatProperties.length)body.chat_properties=chatProperties;
+  const data=await scopedPeriskopeRequest(req,'/properties',{method:'DELETE',body});
+  await audit(req.ctx,'periskope.custom_properties_deleted',{count:all.length,chatCount:chatProperties.length,ticketCount:ticketProperties.length});
   res.json(data);
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/analytics',auth,async(req,res,next)=>{try{
