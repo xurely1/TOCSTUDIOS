@@ -654,6 +654,18 @@ function bindPeriskopeActions(){
     catch(e){$('#chatLabelStatus').textContent=periMessage(e);}
     finally{button.disabled=false;}
   });
+  $('#newPeriskopeFaq')?.addEventListener('click',createPeriskopeFaq);
+  $('#newPeriskopeDocument')?.addEventListener('click',createPeriskopeDocument);
+  $('#refreshPeriskopeKnowledge')?.addEventListener('click',loadPeriskopeKnowledge);
+  $('#knowledgeTypeFilter')?.addEventListener('change',loadPeriskopeKnowledge);
+  $('#refreshPeriskopeQueue')?.addEventListener('click',loadPeriskopeQueues);
+  $('#queueLookupForm')?.addEventListener('submit',async e=>{e.preventDefault();await lookupPeriskopeQueue(formData(e.target));});
+  $('#periskopeInviteForm')?.addEventListener('submit',async e=>{e.preventDefault();await invitePeriskopeMembers(formData(e.target));});
+  $('#periskopeAccessForm')?.addEventListener('submit',async e=>{e.preventDefault();await updatePeriskopeMemberAccess(formData(e.target));});
+  $('#periskopeRemoveMemberForm')?.addEventListener('submit',async e=>{e.preventDefault();const email=String(formData(e.target).email||'').trim().toLowerCase();if(email)await removePeriskopeMember(email);});
+  $('#saveChatAiSettings')?.addEventListener('click',savePeriskopeChatAI);
+  $('#sendRichMessage')?.addEventListener('click',sendRichPeriskopeMessage);
+  $('#createPeriskopeGroup')?.addEventListener('click',createPeriskopeGroup);
   $('#refreshCalls')?.addEventListener('click',()=>loadCalls());
   $('#loadMoreCalls')?.addEventListener('click',()=>{callsOffset+=50;loadCalls({append:true})});
   $('#callSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter')loadCalls()});
@@ -744,13 +756,14 @@ function renderGroups(){
  $('#groupCount').textContent=selectedGroupIds.filter(id=>!hiddenGroupIds.includes(id)).length+' active · '+hiddenGroupIds.length+' hidden · '+availableGroups.length+' available';
  $('#groupsList').innerHTML=visible.length?visible.map(g=>{
    const hidden=hiddenGroupIds.includes(g.chatId),selected=selectedGroupIds.includes(g.chatId);
-   const action=(hidden?'<button type="button" class="btn ghost" data-group-restore="'+esc(g.chatId)+'">Restore to Active</button>':selected?'<button type="button" class="btn ghost" data-group-hide="'+esc(g.chatId)+'">Move to Hidden</button>':'<button type="button" class="btn" data-group-select="'+esc(g.chatId)+'">Select</button>')+((selected||hidden)&&['owner','admin','manager'].includes(me?.role)?'<button type="button" class="btn ghost" data-group-settings="'+esc(g.chatId)+'">Settings</button>':'');
+   const action=(hidden?'<button type="button" class="btn ghost" data-group-restore="'+esc(g.chatId)+'">Restore to Active</button>':selected?'<button type="button" class="btn ghost" data-group-hide="'+esc(g.chatId)+'">Move to Hidden</button>':'<button type="button" class="btn" data-group-select="'+esc(g.chatId)+'">Select</button>')+((selected||hidden)&&['owner','admin','manager'].includes(me?.role)?'<button type="button" class="btn ghost" data-group-settings="'+esc(g.chatId)+'">Settings</button><button type="button" class="btn ghost" data-group-members="'+esc(g.chatId)+'">Members</button>':'');
    return '<div class="row"><div style="min-width:0;flex:1"><b>'+esc(g.name)+'</b><div class="muted">'+esc(g.chatId)+'</div>'+(g.latestMessage?'<small class="muted">Latest: '+esc(g.latestMessage.slice(0,140))+'</small>':'')+'</div><div class="actions">'+action+'</div></div>';
  }).join(''):'<div class="empty">'+(view==='hidden'?'No hidden groups. Use “Move to Hidden” on an active group to place it here.':view==='selected'?'No active groups selected. Switch to All groups and select the groups you want to monitor.':'No WhatsApp groups were returned by the connected account.')+'</div>';
  document.querySelectorAll('[data-group-select]').forEach(el=>el.addEventListener('click',()=>updateGroupState(el.dataset.groupSelect,'select')));
  document.querySelectorAll('[data-group-hide]').forEach(el=>el.addEventListener('click',()=>updateGroupState(el.dataset.groupHide,'hide')));
  document.querySelectorAll('[data-group-restore]').forEach(el=>el.addEventListener('click',()=>updateGroupState(el.dataset.groupRestore,'restore')));
  document.querySelectorAll('[data-group-settings]').forEach(el=>el.addEventListener('click',()=>editPeriskopeGroup(el.dataset.groupSettings)));
+ document.querySelectorAll('[data-group-members]').forEach(el=>el.addEventListener('click',()=>managePeriskopeGroupMembers(el.dataset.groupMembers)));
 }
 async function editPeriskopeGroup(chatId){
  const current=availableGroups.find(g=>g.chatId===chatId);
@@ -808,7 +821,7 @@ async function openConversation(id){
  $('#contextName').textContent=name;$('#contextPhone').textContent=c?.phone||'Phone not available';$('#contextStatus').textContent=c?.status||'Open';$('#contextChatLabels').value=Array.isArray(c?.labels)?c.labels.join(', '):(c?.labels||'');$('#saveChatLabels').disabled=!['owner','admin','manager'].includes(me?.role);
  $('#messageList').innerHTML='<div class="empty">Loading conversation…</div>';
  $('#loyaltyContextBody').innerHTML='<div class="loyalty-context-status">Checking verified paid purchases…</div>';
- await Promise.all([loadMessages(false),loadCustomerLoyalty(id),loadPrivateNotes(id)]);api('/api/integrations/periskope/conversations/'+encodeURIComponent(id)+'/read',{method:'POST'}).catch(()=>{});
+ await Promise.all([loadMessages(false),loadCustomerLoyalty(id),loadPrivateNotes(id),loadPeriskopeChatAI(c)]);api('/api/integrations/periskope/conversations/'+encodeURIComponent(id)+'/read',{method:'POST'}).catch(()=>{});
  window.tocInventory?.refreshWhatsAppInventoryContext();
  renderConversationList();
 }
