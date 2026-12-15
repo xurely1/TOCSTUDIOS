@@ -59,6 +59,7 @@ async function connect() {
       col('broadcastLists').createIndex({tenantId:1,name:1},{unique:true,name:'tenant_broadcast_list_name_unique'}),
       col('broadcastHistory').createIndex({tenantId:1,broadcastId:1},{unique:true,name:'tenant_broadcast_history_unique'}),
       col('broadcastHistory').createIndex({tenantId:1,createdAt:-1},{name:'tenant_broadcast_history_recent'}),
+      col('quickReplies').createIndex({tenantId:1,command:1},{unique:true,name:'tenant_quick_reply_command_unique'}),
     ]);
     return d;
   })().finally(()=>{connecting=null;});
@@ -334,6 +335,10 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
         {tenantId:tenant._id,provider:'periskope',externalMessageId:messageId},
         {$set:{text:body,media:d.media||null,messageType:String(d.message_type||'text'),updatedAt:new Date()}}
       );
+    }
+    if(event==='chat.custom_properties.updated' && chatId){
+      const values=d.custom_properties||d.properties||{};
+      await col('conversations').updateOne({tenantId:tenant._id,providerChatId:chatId},{$set:{customProperties:values,customPropertiesUpdatedAt:new Date(),updatedAt:new Date()}});
     }
     if(event==='message.created' && phone && !chatId.endsWith('@g.us')) {
       const store=await col('stores').findOne({tenantId:tenant._id,status:'active',code:'MAIN'});
@@ -1373,9 +1378,10 @@ app.get('/api/integrations/periskope/webhooks',auth,async(req,res,next)=>{try{
 app.post('/api/integrations/periskope/webhooks/ensure',auth,requireRole('owner','admin'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Webhook configuration is unavailable in demo workspace','DEMO_ACTION_DISABLED');
   const hookUrl=String(process.env.APP_ORIGIN||'https://app.tocstudios.com').replace(/\/$/,'')+'/api/webhooks/periskope';
-  const desired=['chat.created','chat.notification.created','message.created','message.updated','message.deleted','message.ack.updated','message.flagged','message.unflagged','ticket.created','ticket.updated','ticket.deleted','note.created','reaction.created','org.phone.connected','org.phone.disconnected','org.phone.updated'];
-  const current=await scopedPeriskopeRequest(req,'/webhooks',{query:{hook_url:hookUrl}});
-  const rows=Array.isArray(current)?current:(current.webhooks||current.data||[]);
+  const desired=['chat.created','chat.notification.created','chat.custom_properties.updated','message.created','message.updated','message.deleted','message.ack.updated','message.flagged','message.unflagged','ticket.created','ticket.updated','ticket.deleted','note.created','reaction.created','org.phone.connected','org.phone.disconnected','org.phone.updated','org.phone.qr'];
+  const current=await scopedPeriskopeRequest(req,'/webhooks');
+  const allRows=Array.isArray(current)?current:(current.webhooks||current.data||[]);
+  const rows=allRows.filter(x=>String(x.hook_url||'').replace(/\/$/,'')===hookUrl);
   const active=new Set(rows.filter(x=>x.is_subscribed!==false).map(x=>x.integration_name));
   const missing=desired.filter(x=>!active.has(x));
   if(!missing.length)return res.json({ok:true,hookUrl,created:[],existing:[...active]});
@@ -1453,6 +1459,56 @@ app.get('/api/integrations/periskope/automation-runs',auth,async(req,res,next)=>
   if(req.ctx.isPreviewDemo)return res.json({runs:[],demo:true});
   const rows=await col('automationRuns').find({tenantId:req.ctx.tenantId}).sort({createdAt:-1}).limit(100).toArray();
   res.json({runs:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});
+}catch(e){next(e);}});
+
+
+app.get('/api/quick-replies',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({quickReplies:[],demo:true});
+  const rows=await col('quickReplies').find({tenantId:req.ctx.tenantId,active:{$ne:false}}).sort({command:1}).limit(200).toArray();
+  res.json({quickReplies:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});
+}catch(e){next(e);}});
+app.post('/api/quick-replies',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Quick Replies are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const command=clean(req.body?.command).toLowerCase().replace(/^\/+/,'');
+  const message=clean(req.body?.message);
+  if(!/^[a-z0-9][a-z0-9_-]{1,30}$/.test(command))throw new HttpError(400,'Use a 2–31 character slash command with letters, numbers, hyphens or underscores','INVALID_QUICK_REPLY_COMMAND');
+  if(!message||message.length>4000)throw new HttpError(400,'Quick Reply text must contain 1–4,000 characters','INVALID_QUICK_REPLY_MESSAGE');
+  const now=new Date(),doc={tenantId:req.ctx.tenantId,command,message,active:true,createdAt:now,updatedAt:now,createdBy:req.ctx.userId};
+  const result=await col('quickReplies').insertOne(doc);
+  await audit(req.ctx,'quick_reply.created',{command});
+  res.status(201).json({ok:true,quickReply:{...doc,id:String(result.insertedId)}});
+}catch(e){
+  if(e?.code===11000)return next(new HttpError(409,'That slash command already exists in this workspace','QUICK_REPLY_EXISTS'));
+  next(e);
+}});
+app.patch('/api/quick-replies/:quickReplyId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Quick Replies are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const id=String(req.params.quickReplyId||'');if(!ObjectId.isValid(id))throw new HttpError(400,'Quick Reply ID is invalid','INVALID_QUICK_REPLY_ID');
+  const set={updatedAt:new Date(),updatedBy:req.ctx.userId};
+  if(req.body?.command!==undefined){
+    const command=clean(req.body.command).toLowerCase().replace(/^\/+/,'');
+    if(!/^[a-z0-9][a-z0-9_-]{1,30}$/.test(command))throw new HttpError(400,'Use a 2–31 character slash command','INVALID_QUICK_REPLY_COMMAND');
+    set.command=command;
+  }
+  if(req.body?.message!==undefined){
+    const message=clean(req.body.message);if(!message||message.length>4000)throw new HttpError(400,'Quick Reply text must contain 1–4,000 characters','INVALID_QUICK_REPLY_MESSAGE');set.message=message;
+  }
+  if(req.body?.active!==undefined)set.active=Boolean(req.body.active);
+  const result=await col('quickReplies').updateOne({_id:new ObjectId(id),tenantId:req.ctx.tenantId},{$set:set});
+  if(!result.matchedCount)throw new HttpError(404,'Quick Reply not found','QUICK_REPLY_NOT_FOUND');
+  await audit(req.ctx,'quick_reply.updated',{quickReplyId:id,fields:Object.keys(set)});
+  res.json({ok:true});
+}catch(e){
+  if(e?.code===11000)return next(new HttpError(409,'That slash command already exists in this workspace','QUICK_REPLY_EXISTS'));
+  next(e);
+}});
+app.delete('/api/quick-replies/:quickReplyId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Quick Replies are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const id=String(req.params.quickReplyId||'');if(!ObjectId.isValid(id))throw new HttpError(400,'Quick Reply ID is invalid','INVALID_QUICK_REPLY_ID');
+  const result=await col('quickReplies').deleteOne({_id:new ObjectId(id),tenantId:req.ctx.tenantId});
+  if(!result.deletedCount)throw new HttpError(404,'Quick Reply not found','QUICK_REPLY_NOT_FOUND');
+  await audit(req.ctx,'quick_reply.deleted',{quickReplyId:id});
+  res.json({ok:true});
 }catch(e){next(e);}});
 
 app.get('/api/integrations/periskope/phones',auth,async(req,res,next)=>{try{
