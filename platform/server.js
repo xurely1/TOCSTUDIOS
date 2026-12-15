@@ -280,12 +280,13 @@ app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
   res.json({connected:true,count:groups.length,groups,selectedChatIds:prefs?.selectedChatIds||[],hiddenChatIds:prefs?.hiddenChatIds||[]});
 }catch(e){next(e);}});
 app.put('/api/integrations/periskope/groups/selection',auth,requireRole('owner','admin'),async(req,res,next)=>{try{
-  const ids=req.body?.selectedChatIds;
-  if(!Array.isArray(ids)||ids.length>500||ids.some(x=>typeof x!=='string'||!x.endsWith('@g.us')||x.length>200))throw new HttpError(400,'Provide a valid list of WhatsApp group IDs','INVALID_GROUP_SELECTION');
-  const selectedChatIds=[...new Set(ids)];
-  await col('periskopeGroupPreferences').updateOne({tenantId:req.ctx.tenantId},{$set:{tenantId:req.ctx.tenantId,selectedChatIds,updatedAt:new Date(),updatedBy:req.ctx.userId}},{upsert:true});
-  await audit(req.ctx,'periskope.groups_selection_updated',{selectedCount:selectedChatIds.length});
-  res.json({ok:true,selectedChatIds});
+  const validIds=ids=>Array.isArray(ids)&&ids.length<=500&&ids.every(x=>typeof x==='string'&&x.endsWith('@g.us')&&x.length<=200);
+  if(!validIds(req.body?.selectedChatIds)||!validIds(req.body?.hiddenChatIds))throw new HttpError(400,'Provide valid active and hidden WhatsApp group ID lists','INVALID_GROUP_SELECTION');
+  const hiddenChatIds=[...new Set(req.body.hiddenChatIds)];
+  const selectedChatIds=[...new Set(req.body.selectedChatIds)].filter(id=>!hiddenChatIds.includes(id));
+  await col('periskopeGroupPreferences').updateOne({tenantId:req.ctx.tenantId},{$set:{tenantId:req.ctx.tenantId,selectedChatIds,hiddenChatIds,updatedAt:new Date(),updatedBy:req.ctx.userId}},{upsert:true});
+  await audit(req.ctx,'periskope.groups_selection_updated',{selectedCount:selectedChatIds.length,hiddenCount:hiddenChatIds.length});
+  res.json({ok:true,selectedChatIds,hiddenChatIds});
 }catch(e){next(e);}});
 app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
 app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{try{const filter=scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)});const conv=await col('conversations').findOne(filter);if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');const messages=await col('messages').find(scopedStoreFilter(req.ctx,{conversationId:String(conv._id)})).sort({createdAt:1}).limit(300).toArray();await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{unreadCount:0}});res.json({messages:messages.map(({_id,tenantId,rawPayload,...m})=>({...m,id:String(_id)}))});}catch(e){next(e);}});
