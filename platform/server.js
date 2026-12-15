@@ -1502,9 +1502,11 @@ app.post('/api/integrations/periskope/chats/bulk-actions',auth,requireRole('owne
   const chatIds=Array.isArray(req.body?.chat_ids)?[...new Set(req.body.chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
   const action=String(req.body?.action||'');
   if(!chatIds.length||chatIds.length>100||chatIds.some(id=>id.length>200))throw new HttpError(400,'Select between 1 and 100 valid chat IDs','INVALID_BULK_CHAT_ACTION');
-  if(!['mark_read','apply_labels','clear_labels','enable_ai','disable_ai','enable_flagging','disable_flagging','close','reopen'].includes(action))throw new HttpError(400,'Unsupported bulk chat action','INVALID_BULK_CHAT_ACTION');
+  if(!['mark_read','apply_labels','clear_labels','enable_ai','disable_ai','enable_flagging','disable_flagging','close','reopen','add_group_members'].includes(action))throw new HttpError(400,'Unsupported bulk chat action','INVALID_BULK_CHAT_ACTION');
   const labels=String(req.body?.labels||'').trim();
   if(action==='apply_labels'&&(!labels||labels.length>500))throw new HttpError(400,'Enter labels up to 500 characters','INVALID_CHAT_LABELS');
+  const participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\\D/g,'')).filter(Boolean))]:[];
+  if(action==='add_group_members'&&(!participants.length||participants.length>100||participants.some(x=>!/^[0-9]{8,15}$/.test(x))||chatIds.some(id=>!id.endsWith('@g.us'))))throw new HttpError(400,'Add Group Members requires 1–100 international phone numbers and group IDs only','INVALID_GROUP_BULK_ACTION');
   const failures=[],results=[];
   for(const chatId of chatIds){
     try{
@@ -1514,6 +1516,7 @@ app.post('/api/integrations/periskope/chats/bulk-actions',auth,requireRole('owne
       else if(action==='clear_labels')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{labels:''}});
       else if(action==='enable_ai'||action==='disable_ai')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:{is_agent_allowed:action==='enable_ai'}});
       else if(action==='enable_flagging'||action==='disable_flagging')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:{is_flagging_allowed:action==='enable_flagging'}});
+      else if(action==='add_group_members')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/add',{method:'POST',body:{participants}});
       else data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{status:action==='close'?'closed':'open'}});
       results.push({chatId,ok:true});
     }catch(error){failures.push({chatId,error:String(error.message||error).slice(0,180)});}
@@ -1618,6 +1621,24 @@ app.put('/api/integrations/periskope/groups/selection',auth,requireRole('owner',
   await col('periskopeGroupPreferences').updateOne({tenantId:req.ctx.tenantId},{$set:{tenantId:req.ctx.tenantId,selectedChatIds,hiddenChatIds,updatedAt:new Date(),updatedBy:req.ctx.userId}},{upsert:true});
   await audit(req.ctx,'periskope.groups_selection_updated',{selectedCount:selectedChatIds.length,hiddenCount:hiddenChatIds.length});
   res.json({ok:true,selectedChatIds,hiddenChatIds});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/chats',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({chats:[],count:0,demo:true});
+  const query={offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.max(1,Math.min(500,Number.parseInt(req.query.limit,10)||100))};
+  for(const key of ['chat_type','q','label','start_time','end_time','status'])if(req.query[key])query[key]=String(req.query[key]).slice(0,300);
+  const data=await periskopeRequest('/chats',{query});
+  const chats=Array.isArray(data.chats)?data.chats:(Array.isArray(data.data?.chats)?data.data.chats:[]);
+  res.json({chats,count:Number(data.count??chats.length),from:data.from??query.offset,to:data.to??query.offset+chats.length});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/broadcasts/:broadcastId/status',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({demo:true,status:'sample',jobs:[]});
+  const id=String(req.params.broadcastId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
+  const data=await periskopeRequest('/message/queues',{method:'POST',body:{broadcast_id:id}});
+  const jobs=Array.isArray(data)?data:(data.jobs||data.data||[]);
+  const counts={total:jobs.length,sent:jobs.filter(x=>['sent','delivered','read','played'].includes(String(x.status||'').toLowerCase())).length,failed:jobs.filter(x=>String(x.status||'').toLowerCase()==='failed').length,pending:jobs.filter(x=>['queued','scheduled','sending','pending'].includes(String(x.status||'').toLowerCase())).length,delivered:jobs.filter(x=>['delivered','read','played'].includes(String(x.status||'').toLowerCase())).length,read:jobs.filter(x=>['read','played'].includes(String(x.status||'').toLowerCase())).length};
+  await col('broadcastLogs').updateOne({tenantId:req.ctx.tenantId,broadcastId:id},{$set:{lastStatusCheckAt:new Date(),statusCounts:counts}});
+  res.json({broadcastId:id,counts,jobs});
 }catch(e){next(e);}});
 app.post('/api/integrations/periskope/groups/:chatId/sync',auth,async(req,res,next)=>{try{
   const chatId=String(req.params.chatId||'');
