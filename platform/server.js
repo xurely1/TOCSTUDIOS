@@ -300,8 +300,11 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     const phone=contact.replace(/\D/g,'');
     const body=String(d.body||d.caption||'');
     let conversation=null;
-    if(event==='message.created' && chatId.endsWith('@g.us')) {
-      await persistPeriskopeGroupMessage(tenant,{...d,chat_id:chatId},'webhook');
+    if((event==='message.created'||event==='message.updated') && chatId.endsWith('@g.us')) {
+      await persistPeriskopeGroupMessage(tenant,{...d,chat_id:chatId},event==='message.updated'?'webhook-update':'webhook');
+    }
+    if(event==='message.deleted' && chatId.endsWith('@g.us')) {
+      await col('periskopeGroupMessages').updateOne({tenantId:tenant._id,chatId,externalMessageId:deliveryId},{$set:{isDeleted:true,deletedAt:new Date(),updatedAt:new Date()}});
     }
     if(event==='message.created' && phone && !chatId.endsWith('@g.us')) {
       const store=await col('stores').findOne({tenantId:tenant._id,status:'active',code:'MAIN'});
@@ -322,7 +325,7 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
           tenantId:tenant._id,storeId:store._id,conversationId:String(conversation._id),provider:'periskope',
           externalMessageId:externalId,periskopeUniqueId:String(d.unique_id||d.id?.id||''),
           direction:fromMe?'outbound':'inbound',type:String(d.message_type||'text'),text:body,
-          deliveryStatus:String(d.ack||''),media:d.media||null,createdAt:d.timestamp?new Date(d.timestamp):now
+          deliveryStatus:String(d.ack||''),media:d.media||null,performedBy:String(d.performed_by||d.sender_phone||''),createdAt:d.timestamp?new Date(d.timestamp):now
         }},
         {upsert:true}
       );
@@ -908,7 +911,7 @@ app.put('/api/inventory/state',auth,async(req,res,next)=>{try{
 
 app.get('/api/summary',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({products:46,orders:12,customers:126,stockMovements:38,stores:3});const base=scopedStoreFilter(req.ctx,{});const [products,orders,customers,movements,stores]=await Promise.all([col('records').countDocuments({...base,type:'product'}),col('records').countDocuments({...base,type:'order'}),col('records').countDocuments({...base,type:'customer'}),col('records').countDocuments({...base,type:'stock-movement'}),col('stores').countDocuments(tenantFilter(req.ctx,{status:'active'}))]);res.json({products,orders,customers,stockMovements:movements,stores});}catch(e){next(e);}});
 
-async function periskopeRequest(path,{method='GET',query=null,body=null}={}) {
+async function periskopeRequest(path,{method='GET',query=null,body=null,phone=null}={}) {
   const apiKey=String(process.env.PERISKOPE_API_KEY||'').trim();
   if(!apiKey)throw new HttpError(503,'Periskope API key is not configured for this environment','PERISKOPE_NOT_CONFIGURED');
   const url=new URL('https://api.periskope.app/v1'+path);
@@ -916,7 +919,7 @@ async function periskopeRequest(path,{method='GET',query=null,body=null}={}) {
     if(value!==undefined&&value!==null&&String(value).trim()!=='')url.searchParams.set(key,String(value));
   }
   const headers={Authorization:'Bearer '+apiKey,Accept:'application/json'};
-  const configuredPhone=String(process.env.PERISKOPE_PHONE||'').trim();
+  const configuredPhone=String(phone||process.env.PERISKOPE_PHONE||'').trim();
   if(configuredPhone)headers['x-phone']=configuredPhone.startsWith('phone-')?configuredPhone:configuredPhone.replace(/\D/g,'');
   if(body!==null){headers['Content-Type']='application/json';}
   const response=await fetch(url,{method,headers,body:body===null?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
@@ -927,6 +930,11 @@ async function periskopeRequest(path,{method='GET',query=null,body=null}={}) {
     throw new HttpError(502,'Periskope API request failed ('+response.status+'). Please retry.','PERISKOPE_API_FAILED');
   }
   return payload;
+}
+async function scopedPeriskopeRequest(req,path,options={}) {
+  const selected=String(req.get('x-periskope-phone')||'').trim();
+  if(selected&&!/^phone-[A-Za-z0-9_-]{6,100}$/.test(selected)&&!/^\d{8,20}$/.test(selected))throw new HttpError(400,'Selected WhatsApp phone is invalid','INVALID_PERISKOPE_PHONE');
+  return periskopeRequest(path,{...options,phone:selected||undefined});
 }
 const PERISKOPE_CALL_FILTERS=['start_time','end_time','q','chat_id','direction','result','handled_via','has_recording','transcript_status','member_email','min_duration_seconds','max_duration_seconds'];
 app.get('/api/integrations/periskope/calls',auth,async(req,res,next)=>{try{
@@ -940,7 +948,7 @@ app.get('/api/integrations/periskope/calls',auth,async(req,res,next)=>{try{
   }
   if(['operator','executive'].includes(req.ctx.role))query.member_email=req.user.email;
   if(query.direction&&!['incoming','outgoing'].includes(query.direction))throw new HttpError(400,'Direction must be incoming or outgoing','INVALID_CALL_FILTER');
-  const data=await periskopeRequest('/calls',{query});
+  const data=await scopedPeriskopeRequest(req,'/calls',{query});
   const calls=Array.isArray(data.calls)?data.calls:(Array.isArray(data.data?.calls)?data.data.calls:[]);
   res.json({connected:true,calls,count:Number(data.count??calls.length),from:data.from??offset,to:data.to??(offset+calls.length),start_time:data.start_time??null,end_time:data.end_time??null});
 }catch(e){next(e);}});
@@ -949,16 +957,16 @@ app.get('/api/integrations/periskope/calls/:callId',auth,async(req,res,next)=>{t
   const callId=String(req.params.callId||'');
   if(!callId||callId.length>220||!/[A-Za-z0-9]/.test(callId))throw new HttpError(400,'Call ID is invalid','INVALID_CALL_ID');
   if(['operator','executive'].includes(req.ctx.role)){
-    const scoped=await periskopeRequest('/calls',{query:{limit:500,member_email:req.user.email,q:callId}});
+    const scoped=await scopedPeriskopeRequest(req,'/calls',{query:{limit:500,member_email:req.user.email,q:callId}});
     const rows=Array.isArray(scoped.calls)?scoped.calls:[];
     if(!rows.some(row=>String(row.call_id||'')===callId||String(row.notification_id||'')===callId))throw new HttpError(404,'Call not found in your assigned Periskope access','PERISKOPE_RECORD_NOT_FOUND');
   }
-  const data=await periskopeRequest('/calls/'+encodeURIComponent(callId));
+  const data=await scopedPeriskopeRequest(req,'/calls/'+encodeURIComponent(callId));
   res.json(data.call||data.data?.call||data);
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/tickets',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({tickets:[],count:0,demo:true});
-  const data=await periskopeRequest('/tickets',{query:{offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||100))}});
+  const data=await scopedPeriskopeRequest(req,'/tickets',{query:{offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||100))}});
   let tickets=Array.isArray(data.tickets)?data.tickets:(Array.isArray(data.data?.tickets)?data.data.tickets:[]);
   if(['operator','executive'].includes(req.ctx.role))tickets=tickets.filter(t=>String(t.assignee||'').toLowerCase()===String(req.user.email||'').toLowerCase());
   res.json({tickets,count:Number(data.count??tickets.length),from:data.from??0,to:data.to??tickets.length});
@@ -970,7 +978,7 @@ app.post('/api/integrations/periskope/tickets',auth,async(req,res,next)=>{try{
   if(!chatId||!subject)throw new HttpError(400,'A chat ID and ticket subject are required','INVALID_TICKET');
   const body={chat_id:chatId,subject};
   for(const key of ['labels','assignee','quoted_message_id','due_date','priority','status'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
-  const data=await periskopeRequest('/tickets/create',{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/tickets/create',{method:'POST',body});
   await audit(req.ctx,'periskope.ticket_created',{chatId,subject:subject.slice(0,120)});
   res.status(201).json(data);
 }catch(e){next(e);}});
@@ -981,13 +989,13 @@ app.patch('/api/integrations/periskope/tickets/:ticketId',auth,async(req,res,nex
   if(!/^[A-Za-z0-9_-]{1,180}$/.test(ticketId))throw new HttpError(400,'Ticket ID is invalid','INVALID_TICKET_ID');
   const body={};for(const key of ['assignee','closed_by','closed_message','custom_properties','due_date','labels','priority','status','subject'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
   if(!Object.keys(body).length)throw new HttpError(400,'Provide at least one ticket field to update','EMPTY_TICKET_UPDATE');
-  const data=await periskopeRequest('/tickets/'+encodeURIComponent(ticketId),{method:'PATCH',body});
+  const data=await scopedPeriskopeRequest(req,'/tickets/'+encodeURIComponent(ticketId),{method:'PATCH',body});
   await audit(req.ctx,'periskope.ticket_updated',{ticketId,fields:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/tasks',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({tasks:[],count:0,demo:true});
-  const data=await periskopeRequest('/tasks',{query:{offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||100))}});
+  const data=await scopedPeriskopeRequest(req,'/tasks',{query:{offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||100))}});
   let tasks=Array.isArray(data.tasks)?data.tasks:(Array.isArray(data.data?.tasks)?data.data.tasks:[]);
   if(['operator','executive'].includes(req.ctx.role))tasks=tasks.filter(t=>String(t.assignee||'').toLowerCase()===String(req.user.email||'').toLowerCase());
   res.json({tasks,count:Number(data.count??tasks.length),from:data.from??0,to:data.to??tasks.length});
@@ -1000,7 +1008,7 @@ app.post('/api/integrations/periskope/tasks',auth,async(req,res,next)=>{try{
   if(!['todo','chat','message','ticket'].includes(type))throw new HttpError(400,'Invalid task type','INVALID_TASK');
   const body={title,type};
   for(const key of ['association','status','priority','assignee','due_date','notes','remind_at'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
-  const data=await periskopeRequest('/tasks/create',{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/tasks/create',{method:'POST',body});
   await audit(req.ctx,'periskope.task_created',{title:title.slice(0,120),type});
   res.status(201).json(data);
 }catch(e){next(e);}});
@@ -1011,14 +1019,14 @@ app.patch('/api/integrations/periskope/tasks/:taskId',auth,async(req,res,next)=>
   const body={};for(const key of ['title','status','priority','assignee','due_date','notes','remind_at','last_updated_by'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
   if(['operator','executive'].includes(req.ctx.role)&&body.assignee&&body.assignee!==req.user.email)throw new HttpError(403,'You may not reassign tasks to another member','ROLE_FORBIDDEN');
   if(!Object.keys(body).length)throw new HttpError(400,'Provide at least one task field to update','EMPTY_TASK_UPDATE');
-  const data=await periskopeRequest('/tasks/'+encodeURIComponent(taskId),{method:'PATCH',body});
+  const data=await scopedPeriskopeRequest(req,'/tasks/'+encodeURIComponent(taskId),{method:'PATCH',body});
   await audit(req.ctx,'periskope.task_updated',{taskId,fields:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/contacts',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({contacts:[],count:0,demo:true});
   if(['operator','executive'].includes(req.ctx.role))throw new HttpError(403,'Contact directory access is restricted to Managers','ROLE_FORBIDDEN');
-  const data=await periskopeRequest('/contacts',{query:{offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||100))}});
+  const data=await scopedPeriskopeRequest(req,'/contacts',{query:{offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||100))}});
   const contacts=Array.isArray(data.contacts)?data.contacts:(Array.isArray(data.data?.contacts)?data.data.contacts:[]);
   res.json({contacts,count:Number(data.count??contacts.length),from:data.from??0,to:data.to??contacts.length});
 }catch(e){next(e);}});
@@ -1029,7 +1037,7 @@ app.post('/api/integrations/periskope/contacts',auth,async(req,res,next)=>{try{
   if(!contactName||!/^\d{8,15}$/.test(contactId))throw new HttpError(400,'Provide a contact name and country-code phone number (digits only)','INVALID_CONTACT');
   const body={contact_name:contactName,contact_id:contactId};
   if(req.body?.labels!==undefined)body.labels=req.body.labels;
-  const data=await periskopeRequest('/contacts/create',{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/contacts/create',{method:'POST',body});
   await audit(req.ctx,'periskope.contact_created',{contactId});
   res.status(201).json(data);
 }catch(e){next(e);}});
@@ -1051,7 +1059,7 @@ app.post('/api/integrations/periskope/broadcast',auth,async(req,res,next)=>{try{
     if(!Number.isFinite(delay)||delay<0||delay>60)throw new HttpError(400,'Broadcast delay must be between 0 and 60 seconds','INVALID_BROADCAST_DELAY');
     body.delay=delay;
   }
-  const data=await periskopeRequest('/message/broadcast',{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/message/broadcast',{method:'POST',body});
   await audit(req.ctx,'periskope.broadcast_created',{recipientCount:chatIds.length,scheduled:Boolean(body.scheduled_at)});
   res.status(201).json({ok:true,recipientCount:chatIds.length,...data});
 }catch(e){next(e);}});
@@ -1072,9 +1080,9 @@ app.post('/api/integrations/periskope/groups/:chatId/sync',auth,requireRole('own
   if((prefs?.hiddenChatIds||[]).includes(chatId))throw new HttpError(403,'Unhide this group before syncing it','GROUP_HIDDEN');
   if(Array.isArray(prefs?.selectedChatIds)&&prefs.selectedChatIds.length&&!prefs.selectedChatIds.includes(chatId))throw new HttpError(403,'Activate this group before syncing it','GROUP_NOT_ACTIVE');
   const limit=Math.min(1000,Math.max(1,Number.parseInt(req.body?.limit,10)||500));
-  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/messages',{query:{limit,offset:0}});
+  const data=await scopedPeriskopeRequest(req,'/chats/'+encodeURIComponent(chatId)+'/messages',{query:{limit,offset:0}});
   const messages=Array.isArray(data.messages)?data.messages:(data.data?.messages||[]);
-  const group=await periskopeRequest('/chats/'+encodeURIComponent(chatId));
+  const group=await scopedPeriskopeRequest(req,'/chats/'+encodeURIComponent(chatId));
   const groupData=group.chat||group.data?.chat||group;
   const groupName=String(groupData.chat_name||groupData.name||req.body?.groupName||chatId);
   let stored=0,signals=0;
@@ -1151,7 +1159,7 @@ app.get('/api/integrations/periskope/scheduled',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({scheduled_messages:[],demo:true});
   const query={limit:Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||100)),offset:Math.max(0,Number.parseInt(req.query.offset,10)||0)};
   for(const key of ['q','chat_id','status','start_time','end_time','is_repeat'])if(req.query[key]!==undefined)query[key]=String(req.query[key]).slice(0,500);
-  const data=await periskopeRequest('/message/scheduled',{query});
+  const data=await scopedPeriskopeRequest(req,'/message/scheduled',{query});
   res.json(data);
 }catch(e){next(e);}});
 app.post('/api/integrations/periskope/scheduled',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
@@ -1168,7 +1176,7 @@ app.post('/api/integrations/periskope/scheduled',auth,requireRole('owner','admin
     if(Array.isArray(cfg.repeat_days))body.repeat_config.repeat_days=cfg.repeat_days.filter(x=>['monday','tuesday','wednesday','thursday','friday','saturday','sunday'].includes(x));
     if(cfg.repeat_ends){const end=new Date(cfg.repeat_ends);if(!Number.isFinite(end.getTime())||end<=scheduledAt)throw new HttpError(400,'Repeat end must be after the first scheduled time','INVALID_REPEAT_END');body.repeat_config.repeat_ends=end.toISOString();}
   }
-  const data=await periskopeRequest('/message/scheduled',{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/message/scheduled',{method:'POST',body});
   await audit(req.ctx,'periskope.scheduled_message_created',{chatId,scheduledAt:body.scheduled_at,repeating:Boolean(body.is_repeat)});
   res.status(201).json(data);
 }catch(e){next(e);}});
@@ -1181,7 +1189,7 @@ app.patch('/api/integrations/periskope/scheduled/:scheduledId',auth,requireRole(
   if(req.body?.skip_next!==undefined)body.skip_next=Boolean(req.body.skip_next);
   if(req.body?.scheduled_at!==undefined){const d=new Date(req.body.scheduled_at);if(!Number.isFinite(d.getTime())||d.getTime()<Date.now()+60000)throw new HttpError(400,'Choose a future scheduled time','INVALID_SCHEDULED_TIME');body.scheduled_at=d.toISOString();}
   if(!Object.keys(body).length)throw new HttpError(400,'No supported schedule change was supplied','EMPTY_SCHEDULE_UPDATE');
-  const data=await periskopeRequest('/message/scheduled/'+encodeURIComponent(id),{method:'PATCH',body});
+  const data=await scopedPeriskopeRequest(req,'/message/scheduled/'+encodeURIComponent(id),{method:'PATCH',body});
   await audit(req.ctx,'periskope.scheduled_message_updated',{scheduledId:id,changes:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
@@ -1189,13 +1197,13 @@ app.delete('/api/integrations/periskope/scheduled/:scheduledId',auth,requireRole
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Scheduled messages are disabled in demo workspace','DEMO_ACTION_DISABLED');
   const id=String(req.params.scheduledId||'');
   if(!/^[A-Za-z0-9-]{8,120}$/.test(id))throw new HttpError(400,'Scheduled message ID is invalid','INVALID_SCHEDULED_ID');
-  const data=await periskopeRequest('/message/scheduled/'+encodeURIComponent(id),{method:'DELETE'});
+  const data=await scopedPeriskopeRequest(req,'/message/scheduled/'+encodeURIComponent(id),{method:'DELETE'});
   await audit(req.ctx,'periskope.scheduled_message_deleted',{scheduledId:id});
   res.json(data);
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/webhooks',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({webhooks:[],demo:true});
-  const data=await periskopeRequest('/webhooks');
+  const data=await scopedPeriskopeRequest(req,'/webhooks');
   const rows=Array.isArray(data)?data:(data.webhooks||data.data||[]);
   res.json({webhooks:rows});
 }catch(e){next(e);}});
@@ -1203,18 +1211,18 @@ app.post('/api/integrations/periskope/webhooks/ensure',auth,requireRole('owner',
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Webhook configuration is unavailable in demo workspace','DEMO_ACTION_DISABLED');
   const hookUrl=String(process.env.APP_ORIGIN||'https://app.tocstudios.com').replace(/\/$/,'')+'/api/webhooks/periskope';
   const desired=['chat.created','chat.notification.created','message.created','message.updated','message.ack.updated','message.flagged','message.unflagged','ticket.created','ticket.updated','ticket.deleted','note.created','reaction.created','org.phone.connected','org.phone.disconnected','org.phone.updated'];
-  const current=await periskopeRequest('/webhooks',{query:{hook_url:hookUrl}});
+  const current=await scopedPeriskopeRequest(req,'/webhooks',{query:{hook_url:hookUrl}});
   const rows=Array.isArray(current)?current:(current.webhooks||current.data||[]);
   const active=new Set(rows.filter(x=>x.is_subscribed!==false).map(x=>x.integration_name));
   const missing=desired.filter(x=>!active.has(x));
   if(!missing.length)return res.json({ok:true,hookUrl,created:[],existing:[...active]});
-  const created=await periskopeRequest('/webhooks',{method:'POST',body:{hookUrl,integrationName:missing,integrationMetadata:{name:'TOC Studios · BrightDay Operations'}}});
+  const created=await scopedPeriskopeRequest(req,'/webhooks',{method:'POST',body:{hookUrl,integrationName:missing,integrationMetadata:{name:'TOC Studios · BrightDay Operations'}}});
   await audit(req.ctx,'periskope.webhooks_ensured',{hookUrl,created:missing});
   res.status(201).json({ok:true,hookUrl,created:missing,result:created});
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/properties',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({properties:[],demo:true});
-  const data=await periskopeRequest('/properties');
+  const data=await scopedPeriskopeRequest(req,'/properties');
   res.json({properties:Array.isArray(data)?data:(data.properties||data.data||[])});
 }catch(e){next(e);}});
 app.post('/api/integrations/periskope/properties',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
@@ -1228,7 +1236,7 @@ app.post('/api/integrations/periskope/properties',auth,requireRole('owner','admi
     if(!Array.isArray(req.body?.options)||!req.body.options.length)throw new HttpError(400,'Dropdown and picklist properties need options','INVALID_PROPERTY_OPTIONS');
     body.options=req.body.options.map(x=>clean(x)).filter(Boolean).slice(0,100);
   }
-  const data=await periskopeRequest('/properties/create',{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/properties/create',{method:'POST',body});
   await audit(req.ctx,'periskope.custom_property_created',{name,type,kind});
   res.status(201).json(data);
 }catch(e){next(e);}});
@@ -1240,7 +1248,7 @@ app.patch('/api/integrations/periskope/properties/:propertyId',auth,requireRole(
   for(const key of ['name','section','mandatory'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
   if(req.body?.options!==undefined){if(!Array.isArray(req.body.options))throw new HttpError(400,'Options must be an array','INVALID_PROPERTY_OPTIONS');body.options=req.body.options.map(x=>clean(x)).filter(Boolean).slice(0,100);}
   if(!Object.keys(body).length)throw new HttpError(400,'No changes supplied','EMPTY_PROPERTY_UPDATE');
-  const data=await periskopeRequest('/properties/'+encodeURIComponent(id),{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/properties/'+encodeURIComponent(id),{method:'POST',body});
   await audit(req.ctx,'periskope.custom_property_updated',{propertyId:id,changes:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
@@ -1248,7 +1256,7 @@ app.delete('/api/integrations/periskope/properties',auth,requireRole('owner','ad
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Custom properties are disabled in demo workspace','DEMO_ACTION_DISABLED');
   const ids=Array.isArray(req.body?.property_ids)?req.body.property_ids:[];
   if(!ids.length||ids.length>50||ids.some(x=>!/^[A-Za-z0-9_-]{3,160}$/.test(String(x))))throw new HttpError(400,'Provide valid property IDs','INVALID_PROPERTY_IDS');
-  const data=await periskopeRequest('/properties',{method:'DELETE',body:{property_ids:ids}});
+  const data=await scopedPeriskopeRequest(req,'/properties',{method:'DELETE',body:{property_ids:ids}});
   await audit(req.ctx,'periskope.custom_properties_deleted',{count:ids.length});
   res.json(data);
 }catch(e){next(e);}});
@@ -1258,7 +1266,7 @@ app.get('/api/integrations/periskope/analytics',auth,async(req,res,next)=>{try{
   const since=new Date(Date.now()-days*86400000);
   const messages=await col('messages').find({tenantId:req.ctx.tenantId,createdAt:{$gte:since}}).sort({createdAt:1}).limit(10000).toArray();
   const groupMessages=await col('periskopeGroupMessages').countDocuments({tenantId:req.ctx.tenantId,createdAt:{$gte:since}});
-  const ticketsPayload=await periskopeRequest('/tickets',{query:{limit:500}});
+  const ticketsPayload=await scopedPeriskopeRequest(req,'/tickets',{query:{limit:500}});
   const tickets=Array.isArray(ticketsPayload.tickets)?ticketsPayload.tickets:(ticketsPayload.data?.tickets||[]);
   const incoming=messages.filter(x=>x.direction==='inbound'),outgoing=messages.filter(x=>x.direction==='outbound');
   const chats=new Set(messages.map(x=>String(x.conversationId||'' )).filter(Boolean));
@@ -1287,7 +1295,7 @@ app.get('/api/integrations/periskope/automation-runs',auth,async(req,res,next)=>
 app.get('/api/integrations/periskope/phones',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({phones:[],demo:true});
   if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Phone administration is restricted to Managers','ROLE_FORBIDDEN');
-  const data=await periskopeRequest('/phones/all');
+  const data=await scopedPeriskopeRequest(req,'/phones/all');
   const phones=Array.isArray(data)?data:(Array.isArray(data.phones)?data.phones:(Array.isArray(data.data)?data.data:[]));
   res.json({phones});
 }catch(e){next(e);}});
@@ -1296,7 +1304,7 @@ app.get('/api/integrations/periskope/health',auth,async(req,res,next)=>{try{
   const keyConfigured=Boolean(String(process.env.PERISKOPE_API_KEY||'').trim());
   if(!keyConfigured)return res.json({configured:false,connected:false,reason:'API key is not configured'});
   try{
-    const data=await periskopeRequest('/phones/all');
+    const data=await scopedPeriskopeRequest(req,'/phones/all');
     const phones=Array.isArray(data)?data:(data.phones||data.data||[]);
     res.json({configured:true,connected:true,phoneCount:phones.length,phones:phones.map(p=>({phoneId:p.phone_id,name:p.phone_name,phone:p.org_phone,ready:p.is_ready??p.wa_state==='CONNECTED',state:p.wa_state}))});
   }catch(e){
@@ -1311,7 +1319,7 @@ app.post('/api/integrations/periskope/chats/:chatId/ai',auth,async(req,res,next)
   if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
   const body={};for(const key of ['ai_reply','ai_flagging'])if(req.body?.[key]!==undefined)body[key]=Boolean(req.body[key]);
   if(!Object.keys(body).length)throw new HttpError(400,'Provide ai_reply or ai_flagging','INVALID_AI_SETTINGS');
-  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body});
+  const data=await scopedPeriskopeRequest(req,'/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body});
   await audit(req.ctx,'periskope.chat_ai_updated',{chatId,settings:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
@@ -1321,7 +1329,7 @@ app.get('/api/integrations/periskope/conversations/:conversationId/notes',auth,a
   if(!ObjectId.isValid(id))throw new HttpError(400,'Conversation ID is invalid','INVALID_CONVERSATION');
   const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(id)}));
   if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
-  const data=await periskopeRequest('/chats/'+encodeURIComponent(conv.providerChatId||conv.phone+'@c.us')+'/notes',{query:{limit:100,offset:0}});
+  const data=await scopedPeriskopeRequest(req,'/chats/'+encodeURIComponent(conv.providerChatId||conv.phone+'@c.us')+'/notes',{query:{limit:100,offset:0}});
   const notes=Array.isArray(data.notes)?data.notes:(Array.isArray(data.data?.notes)?data.data.notes:[]);
   res.json({notes,count:Number(data.count??notes.length)});
 }catch(e){next(e);}});
@@ -1333,7 +1341,7 @@ app.post('/api/integrations/periskope/conversations/:conversationId/notes',auth,
   if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
   const message=clean(req.body?.message);
   if(!message||message.length>4000)throw new HttpError(400,'Enter a private note up to 4,000 characters','INVALID_NOTE');
-  const data=await periskopeRequest('/note/create',{method:'POST',body:{chat_id:conv.providerChatId||conv.phone+'@c.us',message}});
+  const data=await scopedPeriskopeRequest(req,'/note/create',{method:'POST',body:{chat_id:conv.providerChatId||conv.phone+'@c.us',message}});
   await audit(req.ctx,'periskope.private_note_created',{conversationId:id});
   res.status(201).json(data);
 }catch(e){next(e);}});
@@ -1343,7 +1351,7 @@ app.post('/api/integrations/periskope/conversations/:conversationId/read',auth,a
   if(!ObjectId.isValid(id))throw new HttpError(400,'Conversation ID is invalid','INVALID_CONVERSATION');
   const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(id)}));
   if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
-  await periskopeRequest('/chats/'+encodeURIComponent(conv.providerChatId||conv.phone+'@c.us')+'/read',{method:'POST'});
+  await scopedPeriskopeRequest(req,'/chats/'+encodeURIComponent(conv.providerChatId||conv.phone+'@c.us')+'/read',{method:'POST'});
   await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{unreadCount:0,updatedAt:new Date()}});
   res.json({ok:true});
 }catch(e){next(e);}});
@@ -1356,7 +1364,7 @@ app.post('/api/integrations/periskope/conversations/:conversationId/messages/:me
   const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}]}));
   if(!message||String(message.conversationId)!==String(conv._id))throw new HttpError(404,'Message not found','MESSAGE_NOT_FOUND');
   const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
-  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/react',{method:'POST',body:{reaction}});
+  const data=await scopedPeriskopeRequest(req,'/message/'+encodeURIComponent(externalId)+'/react',{method:'POST',body:{reaction}});
   await audit(req.ctx,'periskope.message_reaction_added',{conversationId,messageId:externalId,reaction});
   res.json({ok:true,...(data||{})});
 }catch(e){next(e);}});
@@ -1365,7 +1373,7 @@ app.patch('/api/integrations/periskope/chats/labels',auth,requireRole('owner','a
   const chatIds=Array.isArray(req.body?.chat_ids)?[...new Set(req.body.chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
   const labels=String(req.body?.labels??'');
   if(!chatIds.length||chatIds.length>200||chatIds.some(x=>x.length>200)||labels.length>500)throw new HttpError(400,'Provide 1–200 valid chat IDs and a labels value up to 500 characters','INVALID_CHAT_LABELS');
-  const data=await periskopeRequest('/chats/labels',{method:'PATCH',body:{chat_ids:chatIds,labels}});
+  const data=await scopedPeriskopeRequest(req,'/chats/labels',{method:'PATCH',body:{chat_ids:chatIds,labels}});
   await audit(req.ctx,'periskope.chat_labels_updated',{chatCount:chatIds.length});
   res.json({ok:true,...(data||{})});
 }catch(e){next(e);}});
@@ -1374,7 +1382,7 @@ app.patch('/api/integrations/periskope/contacts/labels',auth,requireRole('owner'
   const contactIds=Array.isArray(req.body?.contact_ids)?[...new Set(req.body.contact_ids.map(x=>String(x).replace(/\D/g,'' )).filter(Boolean))]:[];
   const labels=String(req.body?.labels??'');
   if(!contactIds.length||contactIds.length>200||contactIds.some(x=>!/^[0-9]{8,15}$/.test(x))||labels.length>500)throw new HttpError(400,'Provide 1–200 valid contact numbers and a labels value up to 500 characters','INVALID_CONTACT_LABELS');
-  const data=await periskopeRequest('/contacts/labels',{method:'PATCH',body:{contact_ids:contactIds,labels}});
+  const data=await scopedPeriskopeRequest(req,'/contacts/labels',{method:'PATCH',body:{contact_ids:contactIds,labels}});
   await audit(req.ctx,'periskope.contact_labels_updated',{contactCount:contactIds.length});
   res.json({ok:true,...(data||{})});
 }catch(e){next(e);}});
@@ -1387,7 +1395,7 @@ app.post('/api/integrations/periskope/groups/:chatId/settings',auth,requireRole(
   if(!allowed.includes(chatId))throw new HttpError(403,'Select or discover the group in Group Intelligence before changing its settings','GROUP_ACCESS_REQUIRED');
   const body={};for(const key of ['addMembersAdminsOnly','description','image','infoAdminsOnly','messagesAdminsOnly','name','ephemeral','joinApprovalAdminsOnly'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
   if(!Object.keys(body).length)throw new HttpError(400,'Provide at least one group setting','EMPTY_GROUP_UPDATE');
-  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/settings',{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/chats/'+encodeURIComponent(chatId)+'/settings',{method:'POST',body});
   await audit(req.ctx,'periskope.group_settings_updated',{chatId,fields:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
@@ -1395,14 +1403,14 @@ app.get('/api/integrations/periskope/knowledge-base',auth,async(req,res,next)=>{
   if(req.ctx.isPreviewDemo)return res.json({items:[],total:0,demo:true});
   const type=String(req.query.type||'');
   if(type&&!['faq','document'].includes(type))throw new HttpError(400,'Knowledge base type must be faq or document','INVALID_KB_TYPE');
-  const data=await periskopeRequest('/knowledge-base',{query:{offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||100)),type:type||undefined}});
+  const data=await scopedPeriskopeRequest(req,'/knowledge-base',{query:{offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||100)),type:type||undefined}});
   res.json({items:data.data||data.items||[],total:Number(data.total??data.count??0),offset:Number(data.offset||0),limit:Number(data.limit||100)});
 }catch(e){next(e);}});
 app.post('/api/integrations/periskope/knowledge-base/faqs',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Knowledge base changes are disabled in demo','DEMO_ACTION_DISABLED');
   const question=clean(req.body?.question),answer=clean(req.body?.answer);
   if(!question||question.length>1000||!answer||answer.length>10000)throw new HttpError(400,'Provide a question (up to 1,000 characters) and answer (up to 10,000 characters)','INVALID_FAQ');
-  const data=await periskopeRequest('/knowledge-base/faq/create',{method:'POST',body:{question,answer,is_active:req.body?.is_active!==false}});
+  const data=await scopedPeriskopeRequest(req,'/knowledge-base/faq/create',{method:'POST',body:{question,answer,is_active:req.body?.is_active!==false}});
   await audit(req.ctx,'periskope.knowledge_faq_created',{question:question.slice(0,160)});
   res.status(201).json(data);
 }catch(e){next(e);}});
@@ -1411,14 +1419,14 @@ app.patch('/api/integrations/periskope/knowledge-base/faqs/:contextId',auth,requ
   const id=String(req.params.contextId||'');if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'FAQ ID is invalid','INVALID_FAQ_ID');
   const body={};if(req.body?.question!==undefined)body.question=clean(req.body.question);if(req.body?.answer!==undefined)body.answer=clean(req.body.answer);if(req.body?.is_active!==undefined)body.is_active=Boolean(req.body.is_active);
   if(!Object.keys(body).length)throw new HttpError(400,'Provide FAQ fields to update','EMPTY_FAQ_UPDATE');
-  const data=await periskopeRequest('/knowledge-base/faq/'+encodeURIComponent(id),{method:'PATCH',body:[body]});
+  const data=await scopedPeriskopeRequest(req,'/knowledge-base/faq/'+encodeURIComponent(id),{method:'PATCH',body:[body]});
   await audit(req.ctx,'periskope.knowledge_faq_updated',{contextId:id,fields:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
 app.delete('/api/integrations/periskope/knowledge-base/faqs/:contextId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Knowledge base changes are disabled in demo','DEMO_ACTION_DISABLED');
   const id=String(req.params.contextId||'');if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'FAQ ID is invalid','INVALID_FAQ_ID');
-  const data=await periskopeRequest('/knowledge-base/faq/'+encodeURIComponent(id),{method:'DELETE'});
+  const data=await scopedPeriskopeRequest(req,'/knowledge-base/faq/'+encodeURIComponent(id),{method:'DELETE'});
   await audit(req.ctx,'periskope.knowledge_faq_deleted',{contextId:id});
   res.json({ok:true,...(data||{})});
 }catch(e){next(e);}});
@@ -1427,14 +1435,14 @@ app.post('/api/integrations/periskope/knowledge-base/documents',auth,requireRole
   const rawUrl=String(req.body?.url||'').trim();
   let parsed;try{parsed=new URL(rawUrl);}catch{throw new HttpError(400,'Provide a valid public document URL','INVALID_DOCUMENT_URL');}
   if(parsed.protocol!=='https:')throw new HttpError(400,'Knowledge base document URLs must use HTTPS','INVALID_DOCUMENT_URL');
-  const data=await periskopeRequest('/knowledge-base/document/create',{method:'POST',body:{document:{url:parsed.toString()}}});
+  const data=await scopedPeriskopeRequest(req,'/knowledge-base/document/create',{method:'POST',body:{document:{url:parsed.toString()}}});
   await audit(req.ctx,'periskope.knowledge_document_created',{fileName:data.file_name||parsed.hostname});
   res.status(201).json(data);
 }catch(e){next(e);}});
 app.delete('/api/integrations/periskope/knowledge-base/documents/:documentId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Knowledge base changes are disabled in demo','DEMO_ACTION_DISABLED');
   const id=String(req.params.documentId||'');if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Document ID is invalid','INVALID_DOCUMENT_ID');
-  const data=await periskopeRequest('/knowledge-base/document/'+encodeURIComponent(id),{method:'DELETE'});
+  const data=await scopedPeriskopeRequest(req,'/knowledge-base/document/'+encodeURIComponent(id),{method:'DELETE'});
   await audit(req.ctx,'periskope.knowledge_document_deleted',{documentId:id});
   res.json({ok:true,...(data||{})});
 }catch(e){next(e);}});
@@ -1452,7 +1460,7 @@ app.post('/api/integrations/periskope/team/invite',auth,requireRole('owner','adm
   const body={emails,role};
   if(req.body?.labels!==undefined)body.labels=req.body.labels;
   if(req.body?.orgPhones!==undefined)body.orgPhones=req.body.orgPhones;
-  const data=await periskopeRequest('/members/invite',{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/members/invite',{method:'POST',body});
   await audit(req.ctx,'periskope.team_members_invited',{count:emails.length,role});
   res.status(201).json(data);
 }catch(e){next(e);}});
@@ -1462,7 +1470,7 @@ app.patch('/api/integrations/periskope/team/access',auth,requireRole('owner','ad
   if(!emails.length||emails.length>50||emails.some(x=>!validEmail(x)))throw new HttpError(400,'Provide 1–50 valid team email addresses','INVALID_MEMBER_ACCESS');
   const body={emails};if(req.body?.labels!==undefined)body.labels=req.body.labels;if(req.body?.orgPhones!==undefined)body.orgPhones=req.body.orgPhones;
   if(Object.keys(body).length===1)throw new HttpError(400,'Provide labels and/or orgPhones to update','EMPTY_MEMBER_ACCESS');
-  const data=await periskopeRequest('/members/access',{method:'PATCH',body});
+  const data=await scopedPeriskopeRequest(req,'/members/access',{method:'PATCH',body});
   await audit(req.ctx,'periskope.team_member_access_updated',{count:emails.length,fields:Object.keys(body).filter(k=>k!=='emails')});
   res.json(data);
 }catch(e){next(e);}});
@@ -1470,26 +1478,26 @@ app.delete('/api/integrations/periskope/team/:email',auth,requireRole('owner','a
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Team changes are disabled in demo','DEMO_ACTION_DISABLED');
   const email=String(req.params.email||'').toLowerCase();if(!validEmail(email))throw new HttpError(400,'Member email is invalid','INVALID_MEMBER_EMAIL');
   if(email===req.user.email)throw new HttpError(400,'You cannot remove your own Periskope account here','SELF_REMOVAL_BLOCKED');
-  const data=await periskopeRequest('/members/'+encodeURIComponent(email),{method:'DELETE'});
+  const data=await scopedPeriskopeRequest(req,'/members/'+encodeURIComponent(email),{method:'DELETE'});
   await audit(req.ctx,'periskope.team_member_removed',{email});
   res.json({ok:true,...(data||{})});
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/queue/health',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({health:null,demo:true});
-  const data=await periskopeRequest('/message/queues/health');
+  const data=await scopedPeriskopeRequest(req,'/message/queues/health');
   res.json(data);
 }catch(e){next(e);}});
 app.post('/api/integrations/periskope/queue/jobs',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({jobs:[],demo:true});
   const body={};if(req.body?.queue_id)body.queue_id=String(req.body.queue_id);if(req.body?.broadcast_id)body.broadcast_id=String(req.body.broadcast_id);
   if(Object.keys(body).length!==1)throw new HttpError(400,'Provide either a queue ID or a broadcast ID','INVALID_QUEUE_LOOKUP');
-  const data=await periskopeRequest('/message/queues',{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/message/queues',{method:'POST',body});
   res.json({jobs:Array.isArray(data)?data:(data.jobs||data.data||[]),raw:data});
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/chats/:chatId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Chat settings are unavailable in demo','DEMO_ACTION_DISABLED');
   const chatId=String(req.params.chatId||'');if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
-  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId));
+  const data=await scopedPeriskopeRequest(req,'/chats/'+encodeURIComponent(chatId));
   res.json(data.chat||data.data?.chat||data);
 }catch(e){next(e);}});
 app.patch('/api/integrations/periskope/chats/:chatId/ai',auth,async(req,res,next)=>{try{
@@ -1499,7 +1507,7 @@ app.patch('/api/integrations/periskope/chats/:chatId/ai',auth,async(req,res,next
   if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
   const body={};for(const key of ['ai_reply','ai_flagging'])if(req.body?.[key]!==undefined)body[key]=Boolean(req.body[key]);
   if(!Object.keys(body).length)throw new HttpError(400,'Provide ai_reply or ai_flagging','INVALID_AI_SETTINGS');
-  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body});
+  const data=await scopedPeriskopeRequest(req,'/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body});
   await audit(req.ctx,'periskope.chat_ai_updated',{chatId,settings:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
@@ -1533,7 +1541,7 @@ app.post('/api/integrations/periskope/chats/:chatId/send',auth,async(req,res,nex
     const match=await col('conversations').findOne(scopedStoreFilter(req.ctx,{$or:[{providerChatId:chatId},{phone:chatId.replace(/@c\.us$/,'')},{phone:chatId.replace(/\D/g,'')}]}));
     if(!match)throw new HttpError(404,'Conversation not found in your assigned workspace','CONVERSATION_NOT_FOUND');
   }
-  const data=await periskopeRequest('/message/send',{method:'POST',body:payload});
+  const data=await scopedPeriskopeRequest(req,'/message/send',{method:'POST',body:payload});
   await audit(req.ctx,'periskope.message_send_queued',{chatId,hasMedia:Boolean(payload.media),hasPoll:Boolean(payload.poll)});
   res.status(202).json(data);
 }catch(e){next(e);}});
@@ -1542,7 +1550,7 @@ app.post('/api/integrations/periskope/groups',auth,requireRole('owner','admin','
   const groupName=clean(req.body?.group_name),participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\D/g,'')).filter(Boolean))]:[];
   if(!groupName||participants.length<2||participants.length>256||participants.some(x=>!/^[0-9]{8,15}$/.test(x)))throw new HttpError(400,'Provide a group name and 2–256 international participant numbers','INVALID_GROUP');
   const options={};for(const key of ['addMembersAdminsOnly','description','image','infoAdminsOnly','messagesAdminsOnly','force_add_participants'])if(req.body?.options?.[key]!==undefined)options[key]=req.body.options[key];
-  const data=await periskopeRequest('/chats/create',{method:'POST',body:{group_name:groupName,participants,options}});
+  const data=await scopedPeriskopeRequest(req,'/chats/create',{method:'POST',body:{group_name:groupName,participants,options}});
   await audit(req.ctx,'periskope.group_created',{groupName,participantCount:participants.length});
   res.status(201).json(data);
 }catch(e){next(e);}});
@@ -1560,7 +1568,7 @@ app.post('/api/integrations/periskope/groups/:chatId/members/:action',auth,requi
     if(!participants.length||participants.length>100||participants.some(x=>!/^[0-9]{8,15}$/.test(x)))throw new HttpError(400,'Provide 1–100 international participant numbers','INVALID_GROUP_PARTICIPANTS');
     body={participants};if(action==='add')body.force_add_participants=Boolean(req.body?.force_add_participants);
   }
-  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/'+endpoint,{method:'POST',body});
+  const data=await scopedPeriskopeRequest(req,'/chats/'+encodeURIComponent(chatId)+'/'+endpoint,{method:'POST',body});
   await audit(req.ctx,'periskope.group_members_'+action,{chatId,participantCount:body.participants?.length||0});
   res.json(data);
 }catch(e){next(e);}});
