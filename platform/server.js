@@ -56,6 +56,9 @@ async function connect() {
       col('periskopeGroupSignals').createIndex({tenantId:1,status:1,createdAt:-1},{name:'tenant_group_signals_review'}),
       col('automationRules').createIndex({tenantId:1,enabled:1},{name:'tenant_automation_rules'}),
       col('automationRuns').createIndex({tenantId:1,ruleId:1,externalMessageId:1},{unique:true,name:'tenant_automation_runs_unique'}),
+      col('broadcastLists').createIndex({tenantId:1,name:1},{unique:true,name:'tenant_broadcast_list_name_unique'}),
+      col('broadcastHistory').createIndex({tenantId:1,broadcastId:1},{unique:true,name:'tenant_broadcast_history_unique'}),
+      col('broadcastHistory').createIndex({tenantId:1,createdAt:-1},{name:'tenant_broadcast_history_recent'}),
     ]);
     return d;
   })().finally(()=>{connecting=null;});
@@ -1118,8 +1121,64 @@ app.post('/api/integrations/periskope/broadcast',auth,requireRole('owner','admin
   }
   const data=await scopedPeriskopeRequest(req,'/message/broadcast',{method:'POST',body});
   const broadcastId=String(data.broadcast_id||data.id||'');
+  if(broadcastId){
+    const history={
+      tenantId:req.ctx.tenantId,broadcastId,recipientCount:chatIds.length,label:label||null,
+      chatIds,message,media,poll,scheduledAt:body.scheduled_at||null,delay:body.delay??null,
+      requestBody:body,createdAt:new Date(),createdBy:req.ctx.userId
+    };
+    await col('broadcastHistory').updateOne({tenantId:req.ctx.tenantId,broadcastId},{$setOnInsert:history},{upsert:true});
+  }
   await audit(req.ctx,'periskope.broadcast_created',{recipientCount:chatIds.length,label:label||null,scheduled:Boolean(body.scheduled_at),broadcastId});
   res.status(201).json({ok:true,recipientCount:chatIds.length,label:label||null,...data});
+}catch(e){next(e);}});
+
+app.get('/api/integrations/periskope/broadcast-lists',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({lists:[],demo:true});
+  const rows=await col('broadcastLists').find({tenantId:req.ctx.tenantId}).sort({updatedAt:-1,createdAt:-1}).limit(100).toArray();
+  res.json({lists:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/broadcast-lists',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Saved recipient lists are disabled in demo workspace','DEMO_ACTION_DISABLED');
+  const name=clean(req.body?.name).slice(0,100),description=clean(req.body?.description||'').slice(0,300);
+  const chatIds=Array.isArray(req.body?.chatIds)?[...new Set(req.body.chatIds.map(x=>String(x).trim()).filter(Boolean))]:[];
+  if(!name||!chatIds.length||chatIds.length>1000||chatIds.some(x=>x.length>200))throw new HttpError(400,'Provide a name and 1–1,000 valid chat IDs','INVALID_BROADCAST_LIST');
+  const now=new Date();
+  const result=await col('broadcastLists').insertOne({tenantId:req.ctx.tenantId,name,description,chatIds,createdBy:req.ctx.userId,createdAt:now,updatedAt:now});
+  await audit(req.ctx,'periskope.broadcast_list_created',{listId:String(result.insertedId),name,count:chatIds.length});
+  res.status(201).json({ok:true,id:String(result.insertedId),name,count:chatIds.length});
+}catch(e){
+  if(e?.code===11000)return next(new HttpError(409,'A saved recipient list with this name already exists','BROADCAST_LIST_EXISTS'));
+  next(e);
+}});
+app.patch('/api/integrations/periskope/broadcast-lists/:listId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Saved recipient lists are disabled in demo workspace','DEMO_ACTION_DISABLED');
+  const id=String(req.params.listId||'');if(!ObjectId.isValid(id))throw new HttpError(400,'List ID is invalid','INVALID_BROADCAST_LIST_ID');
+  const set={updatedAt:new Date(),updatedBy:req.ctx.userId};
+  if(req.body?.name!==undefined){const name=clean(req.body.name).slice(0,100);if(!name)throw new HttpError(400,'List name is required','INVALID_BROADCAST_LIST');set.name=name;}
+  if(req.body?.description!==undefined)set.description=clean(req.body.description).slice(0,300);
+  if(req.body?.chatIds!==undefined){
+    if(!Array.isArray(req.body.chatIds)||!req.body.chatIds.length||req.body.chatIds.length>1000)throw new HttpError(400,'A saved list must contain 1–1,000 chat IDs','INVALID_BROADCAST_LIST');
+    set.chatIds=[...new Set(req.body.chatIds.map(x=>String(x).trim()).filter(Boolean))];
+    if(set.chatIds.some(x=>x.length>200))throw new HttpError(400,'A chat ID is too long','INVALID_BROADCAST_LIST');
+  }
+  const result=await col('broadcastLists').updateOne({_id:new ObjectId(id),tenantId:req.ctx.tenantId},{$set:set});
+  if(!result.matchedCount)throw new HttpError(404,'Saved recipient list not found','BROADCAST_LIST_NOT_FOUND');
+  await audit(req.ctx,'periskope.broadcast_list_updated',{listId:id});
+  res.json({ok:true});
+}catch(e){next(e);}});
+app.delete('/api/integrations/periskope/broadcast-lists/:listId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Saved recipient lists are disabled in demo workspace','DEMO_ACTION_DISABLED');
+  const id=String(req.params.listId||'');if(!ObjectId.isValid(id))throw new HttpError(400,'List ID is invalid','INVALID_BROADCAST_LIST_ID');
+  const result=await col('broadcastLists').deleteOne({_id:new ObjectId(id),tenantId:req.ctx.tenantId});
+  if(!result.deletedCount)throw new HttpError(404,'Saved recipient list not found','BROADCAST_LIST_NOT_FOUND');
+  await audit(req.ctx,'periskope.broadcast_list_deleted',{listId:id});
+  res.json({ok:true});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/broadcasts',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({broadcasts:[],demo:true});
+  const rows=await col('broadcastHistory').find({tenantId:req.ctx.tenantId}).sort({createdAt:-1}).limit(100).toArray();
+  res.json({broadcasts:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/broadcasts/:broadcastId',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({demo:true});
@@ -1476,8 +1535,9 @@ app.patch('/api/integrations/periskope/chats/labels',auth,requireRole('owner','a
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Chat label updates are disabled in the demo workspace','DEMO_ACTION_DISABLED');
   const chatIds=Array.isArray(req.body?.chat_ids)?[...new Set(req.body.chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
   const labels=String(req.body?.labels??'');
+  const replace=req.body?.replace!==false;
   if(!chatIds.length||chatIds.length>200||chatIds.some(x=>x.length>200)||labels.length>500)throw new HttpError(400,'Provide 1–200 valid chat IDs and a labels value up to 500 characters','INVALID_CHAT_LABELS');
-  const data=await scopedPeriskopeRequest(req,'/chats/labels',{method:'PATCH',body:{chat_ids:chatIds,labels}});
+  const data=await scopedPeriskopeRequest(req,'/chats/labels',{method:'PATCH',body:{chat_ids:chatIds,labels,replace}});
   await audit(req.ctx,'periskope.chat_labels_updated',{chatCount:chatIds.length});
   res.json({ok:true,...(data||{})});
 }catch(e){next(e);}});
