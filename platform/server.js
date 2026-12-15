@@ -277,7 +277,7 @@ app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
   const source=Array.isArray(payload)?payload:(payload.chats||payload.data?.chats||payload.data||payload.results||[]);
   const groups=source.filter(x=>String(x.chat_id||x.id||'').endsWith('@g.us')).map(x=>({chatId:String(x.chat_id||x.id),name:String(x.chat_name||x.name||x.title||'Unnamed WhatsApp group'),latestMessage:String(x.latest_message?.body||x.latest_message?.text||x.latest_message||''),latestMessageAt:x.latest_message?.timestamp||x.latest_message_timestamp||null,memberCount:x.member_count??null}));
   const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
-  res.json({connected:true,count:groups.length,groups,selectedChatIds:prefs?.selectedChatIds||[]});
+  res.json({connected:true,count:groups.length,groups,selectedChatIds:prefs?.selectedChatIds||[],hiddenChatIds:prefs?.hiddenChatIds||[]});
 }catch(e){next(e);}});
 app.put('/api/integrations/periskope/groups/selection',auth,requireRole('owner','admin'),async(req,res,next)=>{try{
   const ids=req.body?.selectedChatIds;
