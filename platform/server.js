@@ -894,7 +894,7 @@ app.post('/api/integrations/periskope/contacts',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Contact creation is disabled in the demo workspace','DEMO_ACTION_DISABLED');
   if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Manager approval is required to create contacts','ROLE_FORBIDDEN');
   const contactName=clean(req.body?.contact_name),contactId=String(req.body?.contact_id||'').replace(/\D/g,'');
-  if(!contactName||!/^\\d{8,15}$/.test(contactId))throw new HttpError(400,'Provide a contact name and country-code phone number (digits only)','INVALID_CONTACT');
+  if(!contactName||!/^\d{8,15}$/.test(contactId))throw new HttpError(400,'Provide a contact name and country-code phone number (digits only)','INVALID_CONTACT');
   const body={contact_name:contactName,contact_id:contactId};
   if(req.body?.labels!==undefined)body.labels=req.body.labels;
   const data=await periskopeRequest('/contacts/create',{method:'POST',body});
