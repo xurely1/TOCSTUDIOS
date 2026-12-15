@@ -123,7 +123,7 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
       const now=new Date(),externalId=String(d.message_id||d.id?._serialized||d.unique_id||deliveryId);
       const update=await col('conversations').findOneAndUpdate(
         {tenantId:tenant._id,storeId:store._id,providerChatId:chatId||phone},
-        {$set:{lastMessageAt:d.timestamp?new Date(d.timestamp):now,lastMessagePreview:body.slice(0,180)||('['+String(d.message_type||'message')+']'),updatedAt:now,status:'open'},$setOnInsert:{tenantId:tenant._id,storeId:store._id,providerChatId:chatId||phone,phone,customerName:phone,channel:'whatsapp',createdAt:now,unreadCount:0},$inc:{unreadCount:fromMe?0:1}},
+        {$set:{lastMessageAt:d.timestamp?new Date(d.timestamp):now,lastMessagePreview:body.slice(0,180)||('['+String(d.message_type||'message')+']'),updatedAt:now,status:'open'},$setOnInsert:{tenantId:tenant._id,storeId:store._id,providerChatId:chatId||phone,phone,customerName:phone,channel:'whatsapp',createdAt:now},$inc:{unreadCount:fromMe?0:1}},
         {upsert:true,returnDocument:'after'}
       );
       const conv=update.value||update;
