@@ -146,12 +146,37 @@ body{background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,Bl
  <div class="calls-grid"><div class="panel calls-list"><div class="toolbar"><b>Call history</b><span class="muted" id="callsPageCount">Latest 50</span></div><div id="callsList" class="call-list"><div class="empty">Loading Periskope call history…</div></div><button class="btn ghost" id="loadMoreCalls" style="width:100%;margin-top:10px">Load more</button></div><div class="panel call-detail-panel" id="callDetailPanel"><div class="empty">Select a call to review its summary, recording and transcript.</div></div></div>
 </section>
 <section id="ticketsPage" class="hidden">
- <div class="heading"><div><h1>Periskope Tickets</h1><div class="muted">Customer queries escalated into trackable work.</div></div><div class="actions"><span id="ticketsStatus" class="peri-status"><i></i> Connected data</span><button class="btn" id="newPeriskopeTicket">Create ticket</button><button class="btn ghost" id="refreshTickets">Refresh</button></div></div>
- <div class="panel"><div class="toolbar"><b id="ticketsCount">Tickets</b><span class="muted">Open, in-progress and closed support items</span></div><div id="ticketsList" class="peri-table-wrap"><div class="empty">Loading tickets…</div></div></div>
+ <div class="heading"><div><h1>Periskope Tickets</h1><div class="muted">Customer queries escalated into trackable work.</div></div><div class="actions"><span id="ticketsStatus" class="peri-status"><i></i> Connected data</span><button class="btn ghost" id="refreshTickets">Refresh</button></div></div>
+ <div class="grid two" style="grid-template-columns:minmax(280px,.7fr) minmax(0,1.3fr);gap:14px;margin:0">
+  <div class="panel"><h2>Create a support ticket</h2><form id="periskopeTicketForm" class="peri-form">
+   <label>WhatsApp chat ID<input name="chat_id" required placeholder="919876543210@c.us or …@g.us"></label>
+   <label>Ticket subject<input name="subject" required maxlength="180" placeholder="Customer request / issue"></label>
+   <label>Priority<select name="priority"><option value="2">Medium</option><option value="1">Low</option><option value="3">High</option></select></label>
+   <label>Assignee email (optional)<input name="assignee" type="email" placeholder="team@brightday.co.in"></label>
+   <label>Labels (comma-separated)<input name="labels" placeholder="customer-support, urgent"></label>
+   <label>Due date (optional)<input name="due_date" type="date"></label>
+   <label>Quoted WhatsApp message ID (optional)<input name="quoted_message_id" maxlength="220"></label>
+   <button class="btn" type="submit">Create ticket in Periskope</button>
+  </form></div>
+  <div class="panel"><div class="toolbar"><h2>Support tickets</h2><b id="ticketsCount">Tickets</b></div><div id="ticketsList" class="peri-table-wrap"><div class="empty">Loading tickets…</div></div></div>
+ </div>
 </section>
 <section id="tasksPage" class="hidden">
- <div class="heading"><div><h1>Team Tasks</h1><div class="muted">Action items and reminders assigned through Periskope.</div></div><div class="actions"><button class="btn" id="newPeriskopeTask">Create task</button><button class="btn ghost" id="refreshTasks">Refresh</button></div></div>
- <div class="panel"><div class="toolbar"><b id="tasksCount">Tasks</b><span class="muted">Assigned follow-ups from WhatsApp conversations</span></div><div id="tasksList" class="peri-table-wrap"><div class="empty">Loading tasks…</div></div></div>
+ <div class="heading"><div><h1>Team Tasks</h1><div class="muted">Action items, assignments, reminders and follow-ups in Periskope.</div></div><button class="btn ghost" id="refreshTasks">Refresh tasks</button></div>
+ <div class="grid two" style="grid-template-columns:minmax(280px,.7fr) minmax(0,1.3fr);gap:14px;margin:0">
+  <div class="panel"><h2>Create a task</h2><form id="periskopeTaskForm" class="peri-form">
+   <label>Task title<input name="title" required maxlength="500" placeholder="Call customer to confirm bouquet"></label>
+   <label>Task type<select name="type"><option value="todo">Standalone task</option><option value="chat">Link to WhatsApp chat</option><option value="ticket">Link to support ticket</option><option value="message">Link to WhatsApp message</option></select></label>
+   <label>Association ID (required for linked tasks)<input name="associationId" placeholder="Chat ID, ticket ID or message ID"></label>
+   <label>Priority<select name="priority"><option value="2">Medium</option><option value="1">Low</option><option value="3">High</option></select></label>
+   <label>Assignee email (optional)<input name="assignee" type="email" placeholder="team@brightday.co.in"></label>
+   <label>Due date (optional)<input name="due_date" type="datetime-local"></label>
+   <label>Reminder time (optional)<input name="remind_at" type="datetime-local"></label>
+   <label>Notes<textarea name="notes" maxlength="2000" placeholder="Additional instructions…"></textarea></label>
+   <button class="btn" type="submit">Create task in Periskope</button>
+  </form></div>
+  <div class="panel"><div class="toolbar"><h2>Team task queue</h2><b id="tasksCount">Tasks</b></div><div id="tasksList" class="peri-table-wrap"><div class="empty">Loading tasks…</div></div></div>
+ </div>
 </section>
 <section id="contactsPage" class="hidden">
  <div class="heading"><div><h1>WhatsApp Contacts</h1><div class="muted">Contact directory from connected Periskope numbers.</div></div><div class="actions"><button class="btn" id="newPeriskopeContact">Add contact</button><button class="btn ghost" id="refreshContacts">Refresh</button></div></div>
@@ -468,6 +493,30 @@ async function createPeriskopeTask(){
   try{await api('/api/integrations/periskope/tasks',{method:'POST',body:JSON.stringify({title:title.trim(),type:'todo',status:'open',priority:2,notes})});await loadPeriskopeTasks();alert('Task created.');}
   catch(e){alert(periMessage(e));}
 }
+
+$('#periskopeTaskForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const form=formData(event.target);
+ const type=String(form.type||'todo'),associationId=String(form.associationId||'').trim();
+ if(type!=='todo'&&!associationId)return alert('Enter the association ID for this linked task.');
+ const association=type==='chat'?{chat_id:associationId}:type==='ticket'?{ticket_id:associationId}:type==='message'?{message_id:associationId}:undefined;
+ const body={title:form.title.trim(),type,priority:Number(form.priority)||2,status:'open',notes:form.notes||undefined,assignee:form.assignee||undefined,due_date:form.due_date?new Date(form.due_date).toISOString():undefined,remind_at:form.remind_at?new Date(form.remind_at).toISOString():undefined,association};
+ const button=event.submitter;if(button){button.disabled=true;button.textContent='Creating…';}
+ try{await api('/api/integrations/periskope/tasks',{method:'POST',body:JSON.stringify(body)});event.target.reset();await loadPeriskopeTasks();alert('Task created in Periskope.');}
+ catch(error){alert(periMessage(error));}
+ finally{if(button){button.disabled=false;button.textContent='Create task in Periskope';}}
+});
+$('#periskopeTicketForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const form=formData(event.target);
+ const labels=String(form.labels||'').split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean);
+ const body={chat_id:form.chat_id.trim(),subject:form.subject.trim(),priority:Number(form.priority)||2,assignee:form.assignee||undefined,labels:labels.length?labels:undefined,due_date:form.due_date?new Date(form.due_date+'T23:59:00').toISOString():undefined,quoted_message_id:form.quoted_message_id||undefined,status:'open'};
+ const button=event.submitter;if(button){button.disabled=true;button.textContent='Creating…';}
+ try{await api('/api/integrations/periskope/tickets',{method:'POST',body:JSON.stringify(body)});event.target.reset();await loadPeriskopeTickets();alert('Ticket created in Periskope.');}
+ catch(error){alert(periMessage(error));}
+ finally{if(button){button.disabled=false;button.textContent='Create ticket in Periskope';}}
+});
+
 async function loadPeriskopeTasks(){
   const target=$('#tasksList');target.innerHTML='<div class="empty">Loading tasks…</div>';
   try{
