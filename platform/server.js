@@ -275,7 +275,7 @@ app.post('/api/auth/preview-owner-access',loginLimiter,async(req,res,next)=>{
     if(!tenant) throw new HttpError(403,'Workspace is unavailable','TENANT_INACTIVE');
     const sessionSeconds=2*60*60;
     const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion||0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:sessionSeconds,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
-    sessionCookie(res,token);
+    res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:sessionSeconds*1000,path:'/'});
     await audit({tenantId:tenant._id,userId:String(user._id)},'auth.preview_direct_owner_access',{branch:process.env.VERCEL_GIT_COMMIT_REF});
     res.json({user:publicUser(user,{...membership,tenantName:tenant.name}),previewAccess:true,expiresIn:sessionSeconds});
   } catch(e){next(e);}
