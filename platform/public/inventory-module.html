@@ -1,0 +1,264 @@
+<style>
+#tocInventoryModule{color:var(--ink);font-size:13px}
+#tocInventoryModule .inventory-module-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+#tocInventoryModule .inventory-module-heading h1{font-size:27px;letter-spacing:-1px;margin:0;color:var(--ink)}
+#tocInventoryModule .inventory-module-heading p{margin:6px 0 0;color:var(--muted);font-size:12px}
+#tocInventoryModule .inventory-module-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#tocInventoryModule .inventory-sync-pill{font-size:10px;font-weight:750;border-radius:20px;background:#e7f6f1;color:#147a67;padding:7px 10px}
+#tocInventoryModule .inventory-sync-pill.error{background:#fff0ee;color:#a23f3a}
+#tocInventoryModule .inventory-import-label{display:inline-flex;align-items:center;border:1px solid #e4e6ee;background:#fff;color:#525a70;padding:9px 12px;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer}
+#tocInventoryModule .inventory-setup-note{border:1px solid #e5e8f0;border-radius:11px;background:#fff;padding:11px 13px;color:#6d768d;font-size:11px;margin-bottom:14px}
+#tocInventoryModule .tabs{display:flex;gap:7px;overflow:auto;padding:0 0 14px;margin:0}
+#tocInventoryModule .tab{white-space:nowrap;border:1px solid #e4e6ee;background:#fff;color:#646d84;border-radius:9px;padding:9px 12px;font-size:11px;font-weight:700}
+#tocInventoryModule .tab.active{background:#7667e9;color:#fff;border-color:#7667e9}
+#tocInventoryModule .hidden{display:none!important}
+#tocInventoryModule .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:4px 0 17px}
+#tocInventoryModule .pagehead h2{font-size:22px;letter-spacing:-.7px;margin:0;color:var(--ink)}
+#tocInventoryModule .pagehead p{color:var(--muted);margin:5px 0 0;font-size:12px}
+#tocInventoryModule .section{margin-top:14px}
+#tocInventoryModule .sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+#tocInventoryModule .sectionhead h3,#tocInventoryModule .card h3{margin:0;font-size:14px;color:#29314a}
+#tocInventoryModule .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow);min-width:0}
+#tocInventoryModule .grid{display:grid;gap:12px;margin-top:0}
+#tocInventoryModule .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tocInventoryModule .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tocInventoryModule .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+#tocInventoryModule .formgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#tocInventoryModule .formgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tocInventoryModule .formgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tocInventoryModule .field{min-width:0}
+#tocInventoryModule label{display:block;color:var(--muted);font-size:11px;font-weight:700;margin:0 0 5px}
+#tocInventoryModule input,#tocInventoryModule select,#tocInventoryModule textarea{width:100%;min-width:0;border:1px solid #e4e7ef;border-radius:8px;padding:9px 10px;background:#fff;color:var(--ink);font:inherit}
+#tocInventoryModule button{cursor:pointer;border:0;border-radius:9px;padding:9px 12px;background:var(--accent);color:#fff;font-size:11px;font-weight:750}
+#tocInventoryModule button.secondary{background:#f0eeff;color:#5b4fc2;border:1px solid #e7e3ff}
+#tocInventoryModule button.danger{background:#b84642;color:#fff}
+#tocInventoryModule button:disabled{opacity:.55;cursor:not-allowed}
+#tocInventoryModule .actions{display:flex;gap:7px;flex-wrap:wrap}
+#tocInventoryModule .inline{display:flex;align-items:center;gap:8px}
+#tocInventoryModule .pill{border-radius:999px;padding:6px 9px;background:#f1f2f7;font-size:10px;font-weight:750}
+#tocInventoryModule .metric{font-size:24px;font-weight:800;letter-spacing:-.7px;margin-top:5px;color:#202840}
+#tocInventoryModule .metriclabel{font-size:11px;color:var(--muted);font-weight:700}
+#tocInventoryModule .metricnote,#tocInventoryModule .metric-note{font-size:10px;color:var(--muted);margin-top:5px}
+#tocInventoryModule .storecards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#tocInventoryModule .storecard{border:1px solid var(--line);border-radius:11px;padding:12px;background:#fff;min-width:0}
+#tocInventoryModule .storecard strong{display:block;font-size:12px}
+#tocInventoryModule .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+#tocInventoryModule table{width:100%;border-collapse:collapse;min-width:680px;background:#fff}
+#tocInventoryModule th,#tocInventoryModule td{text-align:left;padding:10px 11px;border-bottom:1px solid #eff0f5;vertical-align:middle;font-size:11px}
+#tocInventoryModule th{background:#f7f7fc;color:#80889e;font-size:9px;text-transform:uppercase;letter-spacing:.06em}
+#tocInventoryModule tr:last-child td{border-bottom:0}
+#tocInventoryModule .badge{display:inline-block;padding:4px 7px;border-radius:999px;background:#e8f6f1;color:#147a67;font-size:10px;font-weight:750}
+#tocInventoryModule .badge.pending{background:#fff4df;color:#875d13}
+#tocInventoryModule .badge.rejected{background:#fbe8e6;color:#963d36}
+#tocInventoryModule .notice{padding:10px 12px;border-radius:9px;background:#eef5ff;color:#435f99;margin:0 0 12px;font-size:11px}
+#tocInventoryModule .notice.warn{background:#fff4df;color:#875d13}
+#tocInventoryModule .notice.error{background:#fff0ee;color:#a23f3a}
+#tocInventoryModule .empty{padding:20px;text-align:center;color:var(--muted);font-size:11px}
+#tocInventoryModule .muted{color:var(--muted)}
+#tocInventoryModule .tiny{font-size:10px;color:var(--muted)}
+#tocInventoryModule .smalltext{font-size:11px}
+#tocInventoryModule .bar{height:7px;border-radius:99px;background:#edf0f5;overflow:hidden;margin-top:8px}
+#tocInventoryModule .bar span{display:block;height:100%;background:var(--teal);border-radius:99px}
+#tocInventoryModule .searchrow{display:flex;gap:8px;flex-wrap:wrap}
+#tocInventoryModule .searchrow input{max-width:300px}
+#tocInventoryModule .supplier-export{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:12px;margin:12px 0;background:#f7f8fc;border:1px solid var(--line);border-radius:10px}
+#tocInventoryModule .supplier-assignment{min-width:140px;width:100%;max-width:200px;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:white}
+#tocInventoryModule .inventory-module-footer{margin-top:14px;padding:12px 2px;color:var(--muted);font-size:10px}
+.inventory-wa-form{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px}
+.inventory-wa-form .wide{grid-column:1/-1}
+.inventory-wa-form label{display:block;font-size:10px;color:var(--muted);font-weight:700;margin-bottom:5px}
+.inventory-wa-form input,.inventory-wa-form select{width:100%;border:1px solid #e4e7ef;border-radius:8px;padding:9px;background:#fff;color:var(--ink);font:inherit}
+.inventory-wa-stock-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eff0f5;font-size:11px}
+.inventory-wa-status{display:inline-block;margin:8px 0;padding:5px 8px;border-radius:99px;font-size:10px;font-weight:750}
+.inventory-wa-status.good{background:#e8f6f1;color:#147a67}.inventory-wa-status.warn{background:#fff4df;color:#875d13}
+.inventory-wa-confirmation{margin-top:8px;padding:8px;border-radius:8px;background:#e8f6f1;color:#147a67;font-size:10px;font-weight:700}
+@media(max-width:980px){#tocInventoryModule .grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}#tocInventoryModule .formgrid,#tocInventoryModule .formgrid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){#tocInventoryModule .grid.two,#tocInventoryModule .grid.three,#tocInventoryModule .grid.four,#tocInventoryModule .formgrid,#tocInventoryModule .formgrid.two,#tocInventoryModule .formgrid.three,#tocInventoryModule .storecards{grid-template-columns:1fr}#tocInventoryModule .inventory-module-heading{align-items:flex-start;flex-direction:column}#tocInventoryModule .pagehead h2{font-size:20px}#tocInventoryModule .card{padding:13px}.inventory-wa-form{grid-template-columns:1fr 92px}}
+</style><div id="tocInventoryModule">
+ <div class="inventory-module-heading">
+  <div><div class="hero-label">BrightDay Florals · TOC Studios</div><h1>Inventory Management</h1><p>Multi-store flower operations, purchasing, pricing and approvals.</p></div>
+  <div class="inventory-module-actions"><span id="inventorySyncStatus" class="inventory-sync-pill">Connecting to workspace…</span><button class="btn ghost" id="exportBtn" type="button">Export backup</button><label class="inventory-import-label">Import backup<input id="importFile" type="file" accept="application/json" hidden></label><button class="btn ghost" type="button" data-page="inbox">Open WhatsApp</button></div>
+ </div>
+ <div class="inventory-setup-note">Inventory changes are stored in your TOC workspace database. Store locations follow the Stores configured for this workspace. Start by recording actual opening stock and purchase receipts.</div>
+ <nav class="tabs inventory-tabs">
+  <button class="tab active" data-view="manager">Overview & reports</button>
+  <button class="tab" data-view="florist">Store operations</button>
+  <button class="tab" data-view="inventory">Inventory ledger</button>
+  <button class="tab" data-view="pricing">Invoice & pricing</button>
+  <button class="tab" data-view="catalogue">Catalogue & suppliers</button>
+ </nav>
+ <div id="toast" class="notice hidden"></div>
+ <section id="view-manager" class="view">
+  <div class="pagehead"><div><h2>Manager overview</h2><p>Daily stock, wastage, spend and approval control across all stores.</p></div><div class="inline"><label for="managerDate">Business date</label><input id="managerDate" type="date" style="width:auto"></div></div>
+  <div class="actions" style="margin:0 0 14px"><button class="secondary" onclick="setView('whatsapp')">Open WhatsApp inbox</button><button class="secondary" onclick="setView('groups')">Open group intelligence</button></div>
+  <div class="grid four" id="managerMetrics"></div>
+
+<div class="section card">
+ <div class="sectionhead"><h3>Flower profit intelligence</h3><span class="tiny">Purchases today do not automatically reduce today's profit</span></div>
+ <p class="muted smalltext">Profit is based on sales revenue less the estimated cost of flowers sold and wastage. Today's purchases are tracked separately because flowers can sell over the following three days.</p>
+ <div class="formgrid three">
+  <div class="field"><label for="intelDate">Business date</label><input id="intelDate" type="date"></div>
+  <div class="field"><label for="intelStore">Store</label><select id="intelStore"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div>
+  <div class="field"><label for="intelRevenueInput">Today's sales revenue (₹)</label><input id="intelRevenueInput" type="number" min="0" step=".01" value="0"></div>
+ </div>
+ <div class="actions" style="margin-top:10px"><button onclick="saveIntelSales()">Save sales revenue</button><button class="secondary" onclick="renderIntelProfit()">Refresh report</button></div>
+ <div class="grid four" style="margin-top:14px">
+  <div class="storecard"><div class="metriclabel">Sales revenue</div><div class="metric" id="intelRevenue">₹0</div></div>
+  <div class="storecard"><div class="metriclabel">Estimated cost of flowers sold</div><div class="metric" id="intelSoldCost">₹0</div></div>
+  <div class="storecard"><div class="metriclabel">Wastage cost</div><div class="metric" id="intelWasteCost">₹0</div></div>
+  <div class="storecard"><div class="metriclabel">Estimated gross profit</div><div class="metric" id="intelGrossProfit">₹0</div><div class="tiny" id="intelMargin">0% margin</div></div>
+ </div>
+ <div class="grid two" style="margin-top:12px">
+  <div class="storecard"><div class="metriclabel">Purchases made today (separate)</div><div class="metric" id="intelPurchases">₹0</div><div class="tiny">Not automatically deducted from today's profit</div></div>
+  <div class="storecard"><div class="metriclabel">Estimated value of closing flower stock</div><div class="metric" id="intelStockValue">₹0</div><div class="tiny">Unsold stock remains inventory, subject to freshness and wastage</div></div>
+ </div>
+
+ <div class="section">
+  <div class="sectionhead"><h3>Flower freshness and stock age</h3><span class="tiny">Oldest stock is assumed to sell first</span></div>
+  <div id="intelAging"></div>
+ </div>
+ <p class="tiny" style="margin-top:10px">This is an operational estimate. For reliable results, record actual sales revenue, sold stems, wastage, receipts and transfers. Purchase age should be tracked by delivery batch so stock older than three days can be flagged.</p>
+</div>
+
+  <div class="section split">
+    <div class="card"><div class="sectionhead"><h3>Store performance</h3><span class="tiny">Current saved demo data</span></div><div id="storePerformance" class="storecards"></div></div>
+    <div class="card"><div class="sectionhead"><h3>Waste target</h3><span class="badge" id="wasteBadge">Target ≤ 10%</span></div><div class="metric" id="wasteRate">0%</div><p class="muted smalltext">Waste cost ÷ flower purchase spend</p><div class="bar"><span id="wasteBar" style="width:0%"></span></div><p id="wasteHint" class="metricnote"></p><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><div class="inline" style="justify-content:space-between"><span class="muted">Pending flower requests</span><strong id="pendingCount">0</strong></div><div class="inline" style="justify-content:space-between;margin-top:9px"><span class="muted">Inventory alerts</span><strong id="alertCount">0</strong></div><button style="width:100%;margin-top:14px" onclick="scrollToRequests()">Review flower requests</button></div>
+  </div>
+  <div class="section card"><div class="sectionhead"><h3>Recent inventory activity</h3><button class="secondary small" onclick="setView('inventory')">Open inventory</button></div><div id="recentActivity"></div></div>
+
+    <div class="section card"><div class="sectionhead"><h3>Flower bunch sizes</h3><span class="tiny">Set the actual stems per bunch for each variety</span></div><p class="smalltext muted">Required to convert the weekday/weekend order plan from bunches into stem allocations. Values vary by flower; set each variety once and update when supplier bunch sizes change.</p><div class="formgrid three"><div class="field"><label>Flower variety</label><input id="bunchFlower" list="flowerOptions" placeholder="Choose a flower"></div><div class="field"><label>Stems per bunch</label><input id="bunchStems" type="number" min="1" step="1" placeholder="e.g. 20"></div><div class="field"><label>&nbsp;</label><button onclick="saveBunchSize()">Save bunch size</button></div></div><div id="bunchSizeTable"></div></div><div class="section card supplier-orders"><div class="sectionhead"><div><h3>Flower request queue</h3><p class="smalltext muted" style="margin:4px 0 0">Assign a supplier to each request, then create a polished, supplier-specific order sheet.</p></div><div class="inline"><label for="requestFilter">Status</label><select id="requestFilter" onchange="renderRequests()" style="width:auto"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div></div><div class="supplier-export"><div class="field"><label for="supplierPdfSelect">Supplier order PDF</label><select id="supplierPdfSelect" style="min-width:220px"><option value="">Assign suppliers first</option></select></div><button class="primary" type="button" onclick="printSupplierRequests()">Generate supplier PDF</button><span class="tiny muted">Each PDF contains only that supplier’s assigned requests.</span></div><div id="requestTable"></div></div>
+
+</section>
+<section id="view-florist" class="view hidden">
+  <div class="pagehead"><div><h2>Store operations</h2><p>Record receipts, receiving rejects, daily discard and sold/used stems.</p></div><div class="field" style="min-width:180px"><label>Active store</label><select id="storeSelect"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div></div>
+  <div class="grid four" id="storeMetrics"></div>
+  <div class="section card">
+    <div class="sectionhead"><h3>Today's flower selling prices</h3><span class="tiny">Prices saved by the manager for this store</span></div>
+    <p class="muted smalltext">Check these prices before quoting customers. Prices are shown per stem and are based on the saved invoice cost and selected margin.</p>
+    <div id="storeDailyPricing"></div>
+  </div>
+  <div class="section grid two">
+    <div class="card"><h3>Register stock received</h3><div class="formgrid two">
+      <div class="field"><label>Flower (search or select)</label><input id="receiveFlower" list="flowerOptions" placeholder="Start typing a flower"></div>
+      <div class="field"><label>Supplier / source</label><input id="receiveSupplier" placeholder="Supplier name"></div>
+      <div class="field"><label>Stems received</label><input id="receiveQty" type="number" min="1" value="100"></div>
+      <div class="field"><label>Rejected at receipt</label><input id="receiveReject" type="number" min="0" value="0"></div>
+      <div class="field"><label>Total invoice cost (₹)</label><input id="receiveCost" type="number" min="0" step=".01" value="1500"></div>
+      <div class="field"><label>Batch / invoice reference</label><input id="receiveBatch" placeholder="Optional"></div>
+    </div><button style="margin-top:14px" onclick="receiveStock()">Save receipt</button><p class="tiny">Usable stock = received stems minus rejects. Purchase cost is recorded for reporting.</p></div>
+    <div class="card"><h3>Record daily discard / sold stems</h3><div class="formgrid two">
+      <div class="field"><label>Flower</label><input id="movementFlower" list="flowerOptions" placeholder="Start typing a flower"></div>
+      <div class="field"><label>Movement</label><select id="movementType"><option value="waste">Discarded / wilted</option><option value="sold">Sold / used</option><option value="transferOut">Transfer out</option><option value="transferIn">Transfer in</option></select></div>
+      <div class="field"><label>Stem quantity</label><input id="movementQty" type="number" min="1" value="5"></div>
+      <div class="field"><label>Note</label><input id="movementNote" placeholder="Reason / destination"></div>
+    </div><button style="margin-top:14px" onclick="recordMovement()">Record movement</button><p class="tiny">The prototype blocks negative closing stock and calculates discard cost from average usable-stem cost.</p></div>
+  </div>
+
+  <div class="section card">
+    <div class="sectionhead"><h3>Daily cash and digital payment total</h3><span class="tiny">Enter the amounts counted by the florist at closing</span></div>
+    <p class="muted smalltext">For the selected store and date, enter the total received by each payment method. The app adds them up automatically.</p>
+    <div class="formgrid three">
+      <div class="field"><label for="paymentDate">Business date</label><input id="paymentDate" type="date"></div>
+      <div class="field"><label for="cashAmount">Cash received (₹)</label><input id="cashAmount" type="number" min="0" step="0.01" value="0" oninput="updatePaymentTotal()"></div>
+      <div class="field"><label for="upiAmount">UPI received (₹)</label><input id="upiAmount" type="number" min="0" step="0.01" value="0" oninput="updatePaymentTotal()"></div>
+      <div class="field"><label for="cardAmount">Card received (₹)</label><input id="cardAmount" type="number" min="0" step="0.01" value="0" oninput="updatePaymentTotal()"></div>
+      <div class="field"><label for="otherAmount">Other payments (₹)</label><input id="otherAmount" type="number" min="0" step="0.01" value="0" oninput="updatePaymentTotal()"></div>
+      <div class="field"><label for="paymentNotes">Notes (optional)</label><input id="paymentNotes" placeholder="e.g. refund or payment issue"></div>
+    </div>
+    <div class="grid four" style="margin-top:14px">
+      <div class="storecard"><div class="metriclabel">Cash</div><div class="metric" id="cashPreview">₹0</div></div>
+      <div class="storecard"><div class="metriclabel">UPI</div><div class="metric" id="upiPreview">₹0</div></div>
+      <div class="storecard"><div class="metriclabel">Card</div><div class="metric" id="cardPreview">₹0</div></div>
+      <div class="storecard"><div class="metriclabel">Total received</div><div class="metric" id="paymentTotalPreview">₹0</div></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button onclick="saveDailyPayments()">Save daily total</button>
+      <button class="secondary" onclick="clearPaymentForm()">Clear amounts</button>
+    </div>
+    <p class="tiny">Saving again for the same store and date updates that day's figures instead of creating a duplicate.</p>
+  </div>
+  <div class="section card"><div class="sectionhead"><h3>Saved daily payment totals</h3><span class="tiny">For the selected store</span></div><div id="paymentHistory"></div></div>
+  <div class="section card"><div class="sectionhead"><h3>Current store stock</h3><div class="searchrow"><input id="storeStockSearch" placeholder="Search flowers…" oninput="renderStoreStock()"></div></div><div id="storeStockTable"></div></div>
+
+  <div class="section card"><div class="sectionhead"><h3>Request flowers</h3><span class="tiny">Submit a request for manager approval</span></div>  <div class="section grid two">
+    <div class="card"><h3>Ask for flowers</h3><div class="formgrid two">
+      <div class="field"><label>Store</label><select id="reqStore"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div>
+      <div class="field"><label>Flower</label><input id="reqFlower" list="flowerOptions" placeholder="Start typing a flower"></div>
+      <div class="field"><label>Requested stems</label><input id="reqQty" type="number" min="1" value="100"></div>
+      <div class="field" style="grid-column:1/-1"><div id="requestStockCheck" class="notice warn">Select a flower and store to check allocation and combined stock.</div></div>
+      <div class="field"><label>Delivery date</label><input id="reqDate" type="date"></div>
+      <div class="field" style="grid-column:1/-1"><label>Reason / notes (optional)</label><input id="reqNote" placeholder="Optional: expected demand, special event, etc."></div>
+    </div><button style="margin-top:14px" onclick="submitRequest()">Submit request</button></div>
+    <div class="card"><h3>Ordering recommendation</h3><p class="muted">Prototype rule: if 60% or more of a bunch has been used, a replacement may be considered. If less than 60% has been used, check other stores before ordering. Requests above the planned allocation are allowed, flagged for manager review, and still require approval. Florist notes and manager justification are optional.</p><div class="formgrid two"><div class="field"><label>Flower to check</label><input id="ruleFlower" list="flowerOptions" placeholder="Select flower"></div><div class="field"><label>Store</label><select id="ruleStore"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div></div><button class="secondary" style="margin-top:12px" onclick="checkOrderRule()">Check stock rule</button><div id="ruleResult" style="margin-top:12px"></div></div>
+  </div>
+</div>
+<div class="section card" id="storeReceivingPanel"><div class="sectionhead"><h3>Register stock received</h3><span class="tiny">Review the planned delivery and confirm availability. Record a discrepancy only if the received stock differs.</span></div><p class="smalltext muted">Pending allotments appear here. Enter the transport amount for the delivery, check quantities received, then confirm. Transport is divided equally across all allocated store-item lines in that master allotment.</p><div id="pendingReceipts"></div></div></section>
+
+<section id="view-inventory" class="view hidden">
+  <div class="pagehead"><div><h2>Inventory ledger</h2><p>Receipts, rejects, discard, sales/use and closing balances.</p></div><div class="field" style="min-width:180px"><label>Store</label><select id="inventoryStore" onchange="renderInventory()"><option>All stores</option><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div></div>
+  <div class="section card"><div class="sectionhead"><h3>Stock balances</h3><div class="searchrow"><input id="inventorySearch" placeholder="Search flower…" oninput="renderInventory()"></div></div><div id="inventoryTable"></div></div>
+  <div class="section card"><div class="sectionhead"><h3>Movement history</h3><span class="tiny">Newest first</span></div><div id="movementHistory"></div></div>
+</section>
+<section id="view-pricing" class="view hidden">
+  <div class="pagehead"><div><h2>Invoice & pricing calculator</h2><p>Calculate cost per usable stem and selling prices for 40%, 50% and 60% gross margins.</p></div></div>
+  <div class="section grid two">
+    <div class="card"><h3>Invoice line calculator</h3><div class="formgrid two">
+      <div class="field"><label>Flower</label><input id="priceFlower" list="flowerOptions" placeholder="Start typing a flower"></div>
+      <div class="field"><label>Supplier</label><input id="priceSupplier" placeholder="Supplier name"></div>
+      <div class="field"><label>Invoice reference</label><input id="priceInvoice" placeholder="Invoice number"></div>
+      <div class="field"><label>Store</label><select id="priceStore"><option>Narsingi</option><option>Gachibowli</option><option>Kokapet</option></select></div>
+      <div class="field"><label>Stems billed</label><input id="priceBilled" type="number" min="1" value="100"></div>
+      <div class="field"><label>Rejected at receipt</label><input id="priceReject" type="number" min="0" value="5"></div>
+      <div class="field"><label>Invoice flower cost (₹)</label><input id="priceCost" type="number" min="0" step=".01" value="1500"></div>
+      <div class="field"><label>Freight / other allocated cost (₹)</label><input id="priceFreight" type="number" min="0" step=".01" value="100"></div>
+      <div class="field"><label>Unrecovered prior wastage to recover (₹)</label><input id="priceWaste" type="number" min="0" step=".01" value="0"></div>
+      <div class="field"><label>Expected sellable stems</label><input id="priceExpected" type="number" min="1" value="90"></div>
+    </div><button style="margin-top:14px" onclick="calculatePrice()">Calculate prices</button><div id="priceResult" style="margin-top:14px"></div><button class="secondary" style="margin-top:10px" onclick="savePriceRecord()">Save pricing history</button></div>
+    <div class="card"><h3>Pricing guidance</h3><p class="muted">Gross margin differs from markup. Selling price = cost per usable stem ÷ (1 − target margin).</p><div id="marginExplainer" class="grid three"></div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>Pricing history</h3><div id="pricingHistory"></div></div>
+  </div>
+  <div class="section card">
+    <div class="sectionhead"><div><h3>Daily store allotment</h3><p class="smalltext muted">Saved invoice items appear here automatically. Allocate each item across the three stores; store quantities cannot exceed the invoice quantity.</p></div></div>
+    <div class="formgrid three">
+      <div class="field"><label>Allotment date</label><input id="allotDate" type="date"></div>
+      <div class="field"><label>Master invoice / batch reference</label><input id="allotInvoice" placeholder="Use invoice reference from pricing"></div>
+      <div class="field"><label>Total transport expense (₹)</label><input id="allotTransport" type="number" min="0" step=".01" value="0"></div>
+    </div>
+    <div id="allotmentRows" style="margin-top:14px"></div>
+    <div class="grid three" style="margin-top:12px">
+      <div class="storecard"><div class="metriclabel">Invoice items</div><div class="metric" id="allotItemCount">0</div></div>
+      <div class="storecard"><div class="metriclabel">Allocated quantity</div><div class="metric" id="allotQtySummary">0 / 0</div></div>
+      <div class="storecard"><div class="metriclabel">Transport allocation</div><div class="metric" id="allotTransportSummary">₹0</div></div>
+    </div>
+    <button style="margin-top:12px" onclick="saveDailyAllotment()">Save daily allotment & update store stock</button>
+    <div id="allotmentHistory" style="margin-top:14px"></div>
+  </div>
+</section>
+<section id="view-catalogue" class="view hidden">
+  <div class="pagehead"><div><h2>Flower & item catalogue</h2><p>Manage flowers, shop supplies, and one-time purchases in one list.</p></div></div>
+  <div class="section grid two">
+    <div class="card"><h3>Add / edit catalogue item</h3><input id="catalogueEditId" type="hidden"><div class="formgrid two"><div class="field"><label>Item name</label><input id="catalogueName" placeholder="e.g. Rose - Peach, Stapler, Ribbon"></div><div class="field"><label>Item category</label><input id="catalogueCategory" placeholder="e.g. Rose, Shop supplies, Tools"></div><div class="field"><label>Item type</label><select id="catalogueType"><option value="flower">Flower</option><option value="non-flower">Non-flower item</option><option value="one-time">One-time purchase</option></select></div><div class="field"><label>Supplier</label><select id="catalogueSupplier"><option value="">No supplier assigned</option></select></div></div><div class="actions" style="margin-top:12px"><button onclick="saveFlower()">Save item</button><button class="secondary" onclick="clearFlowerForm()">Clear</button></div></div>
+    <div class="card"><h3>Catalogue summary</h3><div class="grid two"><div><div class="metric" id="activeFlowerCount">0</div><div class="metriclabel">Active items</div></div><div><div class="metric" id="inactiveFlowerCount">0</div><div class="metriclabel">Inactive items</div></div></div><p class="tiny">Deactivated items remain in past stock records.</p></div>
+  </div>
+
+  <div class="section card"><div class="sectionhead"><h3>Supplier directory</h3><span class="tiny">Create suppliers here, then assign them to catalogue items</span></div><div class="formgrid three"><div class="field"><label>Supplier name</label><input id="supplierNameInput" placeholder="e.g. Hyderabad Flower Market"></div><div class="field"><label>Supplier category</label><select id="supplierCategoryInput"><option>Flowers</option><option>Wraps</option><option>Ribbons</option><option>Dry Flower</option><option>Non Flower Essentials</option></select></div><div class="field"><label>&nbsp;</label><button onclick="saveSupplier()">Add supplier</button></div></div><div id="supplierDirectoryTable" style="margin-top:14px"></div></div>
+
+  <div class="section card">
+   <div class="sectionhead"><h3>Bulk add items from Excel or CSV</h3><span class="tiny">Add many names at once</span></div>
+   <p class="muted smalltext">You can include flowers, greenery, wrapping materials, ribbons, tape, staplers, tools, and one-time purchases. Upload a CSV file, or copy rows from Excel and paste them below. For Excel, use columns named <b>name</b>, <b>category</b>, and <b>type</b> (type is optional). Accepted types: flower, non-flower, one-time.</p>
+   <div class="formgrid two">
+    <div class="field"><label>Upload CSV file</label><input id="catalogueCsvFile" type="file" accept=".csv,text/csv"></div>
+    <div class="field"><label>Or paste rows copied from Excel / CSV</label><textarea id="catalogueBulkText" rows="5" placeholder="name,category,type&#10;Rose - Peach,Rose,flower&#10;Ribbon,Wrapping supplies,non-flower&#10;Stapler,Shop tools,one-time"></textarea></div>
+   </div>
+   <div class="actions" style="margin-top:12px"><button onclick="bulkImportCatalogue()">Import items</button><button class="secondary" onclick="clearCatalogueBulk()">Clear</button></div>
+   <p class="tiny">Duplicate names are skipped. Items are added to the catalogue only; this does not create a purchase, change stock, or add a cost until a purchase/stock receipt is recorded.</p>
+   <div id="catalogueBulkStatus" class="smalltext" style="margin-top:8px"></div>
+  </div>
+
+  <div class="section card"><div class="sectionhead"><h3>All catalogue items</h3><div class="searchrow"><input id="catalogueSearch" placeholder="Search by item or category…" oninput="renderCatalogue()"><select id="catalogueStatus" onchange="renderCatalogue()" style="width:auto"><option value="active">Active only</option><option value="all">All</option><option value="inactive">Inactive only</option></select></div></div><div id="catalogueTable"></div></div>
+</section>
+<datalist id="flowerOptions"></datalist>
+
+
+ <datalist id="flowerOptions"></datalist><datalist id="supplierOptions"></datalist>
+ <div class="inventory-module-footer">Workspace-level inventory data · Role-scoped access · Stock is deducted only when a sale/use movement is recorded.</div>
+</div>
