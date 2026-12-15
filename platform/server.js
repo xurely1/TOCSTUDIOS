@@ -1081,14 +1081,30 @@ app.get('/api/integrations/periskope/broadcasts/:broadcastId',auth,async(req,res
   if(!/^[A-Za-z0-9-]{8,120}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
   const data=await scopedPeriskopeRequest(req,'/message/queues',{method:'POST',body:{broadcast_id:id}});
   const rows=Array.isArray(data)?data:(data.jobs||data.queues||data.data||[]);
-  res.json({broadcastId:id,jobs:rows});
+  const successful=new Set(['sent','delivered','read','played','accepted']);
+  const failed=new Set(['failed','error','rejected','undeliverable']);
+  const pending=new Set(['queued','scheduled','sending','pending','processing','in_progress','inprogress']);
+  const sentChats=rows.filter(x=>successful.has(String(x.status||'').toLowerCase())).length;
+  const failedChats=rows.filter(x=>failed.has(String(x.status||'').toLowerCase())).length;
+  const pendingChats=rows.filter(x=>pending.has(String(x.status||'').toLowerCase())).length;
+  const uniqueChats=new Set(rows.map(x=>String(x.chat_id||'')).filter(Boolean));
+  const totalChats=uniqueChats.size||rows.length;
+  const status=rows.length?(pendingChats>0?'inprogress':(failedChats===rows.length?'failed':'completed')):'unknown';
+  res.json({broadcastId:id,status,totalChats,sentChats,failedChats,pendingChats,jobs:rows});
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/broadcasts/:broadcastId/status',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({demo:true});
   const id=String(req.params.broadcastId||'');
   if(!/^[A-Za-z0-9-]{8,120}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
-  const data=await scopedPeriskopeRequest(req,'/queue/broadcast',{query:{broadcast_id:id}});
-  res.json(data);
+  const data=await scopedPeriskopeRequest(req,'/message/queues',{method:'POST',body:{broadcast_id:id}});
+  const rows=Array.isArray(data)?data:(data.jobs||data.queues||data.data||[]);
+  const successful=new Set(['sent','delivered','read','played','accepted']);
+  const failed=new Set(['failed','error','rejected','undeliverable']);
+  const pending=new Set(['queued','scheduled','sending','pending','processing','in_progress','inprogress']);
+  const sentChats=rows.filter(x=>successful.has(String(x.status||'').toLowerCase())).length;
+  const failedChats=rows.filter(x=>failed.has(String(x.status||'').toLowerCase())).length;
+  const pendingChats=rows.filter(x=>pending.has(String(x.status||'').toLowerCase())).length;
+  res.json({broadcastId:id,status:rows.length?(pendingChats?'inprogress':'completed'):'unknown',totalChats:rows.length,sentChats,failedChats,pendingChats,jobs:rows});
 }catch(e){next(e);}});
 app.delete('/api/integrations/periskope/broadcasts/:broadcastId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Broadcast cancellation is disabled in demo workspace','DEMO_ACTION_DISABLED');
