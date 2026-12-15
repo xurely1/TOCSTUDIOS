@@ -287,7 +287,7 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     // Periskope's documented envelope uses "event"; retain event_type compatibility.
     const event=String(envelope.event||envelope.event_type||envelope.eventType||'');
     const d=envelope.data||{};
-    deliveryId=String(d.message_id||d.id?._serialized||d.unique_id||crypto.createHash('sha256').update(raw).digest('hex'));
+    deliveryId=crypto.createHash('sha256').update(event+'\n').update(raw).digest('hex');
     await connect();
     const slug=String(process.env.PERISKOPE_TENANT_SLUG||'brightday-florals');
     const tenant=await col('tenants').findOne({slug,status:'active'});
@@ -305,7 +305,7 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
       await persistPeriskopeGroupMessage(tenant,{...d,chat_id:chatId},event==='message.updated'?'webhook-update':'webhook');
     }
     if(event==='message.deleted' && chatId.endsWith('@g.us')) {
-      await col('periskopeGroupMessages').updateOne({tenantId:tenant._id,chatId,externalMessageId:deliveryId},{$set:{isDeleted:true,deletedAt:new Date(),updatedAt:new Date()}});
+      await col('periskopeGroupMessages').updateOne({tenantId:tenant._id,chatId,externalMessageId:String(d.message_id||d.id?._serialized||d.unique_id||'' )},{$set:{isDeleted:true,deletedAt:new Date(),updatedAt:new Date()}});
     }
     if(event==='message.ack.updated' && d.message_id) {
       await col('messages').updateOne(
