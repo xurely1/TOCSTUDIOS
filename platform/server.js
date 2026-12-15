@@ -50,6 +50,19 @@ async function connect() {
       col('loyaltyOffers').createIndex({tenantId:1,customerPhone:1,status:1,expiresAt:1},{name:'tenant_customer_loyalty_active'}),
       col('automationSettings').createIndex({tenantId:1},{unique:true,name:'tenant_automation_settings_unique'}),
       col('inventoryStates').createIndex({tenantId:1},{unique:true,name:'tenant_inventory_state_unique'}),
+      col('periskopeGroupMessages').createIndex({tenantId:1,chatId:1,messageId:1},{unique:true,name:'tenant_group_message_unique'}),
+      col('flaggedMessages').createIndex({tenantId:1,messageId:1},{unique:true,name:'tenant_flagged_message_unique'}),
+      col('flaggedMessages').createIndex({tenantId:1,createdAt:-1},{name:'tenant_flagged_messages_recent'}),
+
+
+      col('periskopeGroupMessages').createIndex({tenantId:1,chatId:1,createdAt:-1},{name:'tenant_group_messages_recent'}),
+      col('groupProductSignals').createIndex({tenantId:1,signalKey:1},{unique:true,name:'tenant_group_signal_unique'}),
+      col('groupProductSignals').createIndex({tenantId:1,reviewStatus:1,createdAt:-1},{name:'tenant_group_signals_review'}),
+      col('automationRules').createIndex({tenantId:1,updatedAt:-1},{name:'tenant_automation_rules'}),
+      col('automationRuns').createIndex({tenantId:1,createdAt:-1},{name:'tenant_automation_runs'}),
+      col('broadcastLogs').createIndex({tenantId:1,createdAt:-1},{name:'tenant_broadcast_history'}),
+      col('quickReplies').createIndex({tenantId:1,shortcut:1},{unique:true,name:'tenant_quick_reply_shortcut'}),
+
     ]);
     return d;
   })().finally(()=>{connecting=null;});
@@ -144,6 +157,146 @@ app.disable('x-powered-by');
 app.set('trust proxy',1);
 app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'",'data:'],connectSrc:["'self'"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'none'"],formAction:["'self'"]}}}));
 
+
+// Extract reviewable catalogue signals from WhatsApp group messages.
+// These are deliberately suggestions only; inventory balances are never changed here.
+function extractGroupProductSignals(message) {
+  const text=String(message?.body||message?.text||message?.caption||'').trim();
+  if(!text||text.length>5000)return [];
+  const lower=text.toLowerCase();
+  const catalogue=[
+    {name:'Rose - Red',terms:['red rose','red roses','red rose bunch','red rose bunches']},
+    {name:'Rose - White',terms:['white rose','white roses']},
+    {name:'Rose - Pink',terms:['pink rose','pink roses']},
+    {name:'Sunflower - Yellow',terms:['sunflower','sunflowers']},
+    {name:'Orchid - Mixed',terms:['orchid','orchids']},
+    {name:'Carnation - Mixed',terms:['carnation','carnations']},
+    {name:'Gerbera - Mixed',terms:['gerbera','gerberas']},
+    {name:'Lily - Mixed',terms:['lily','lilies','asiatic lily','oriental lily']},
+    {name:'Chrysanthemum - Mixed',terms:['chrysanthemum','chrysanthemums','mums']},
+    {name:'Gypsies - Mixed',terms:['gypsies','gypsy']},
+    {name:'Eucalyptus - Green',terms:['eucalyptus']},
+    {name:'Alstroemeria - Mixed',terms:['alstroemeria']},
+    {name:'Gerbera - Mixed',terms:['gerbera','gerberas']}
+  ];
+  const found=catalogue.map(item=>{
+    const terms=item.terms.map(term=>({term,index:lower.indexOf(term)})).filter(x=>x.index>=0).sort((x,y)=>x.index-y.index);
+    return terms.length?{...item,match:terms[0]}:null;
+  }).filter(Boolean);
+  if(!found.length)return [];
+  const unavailable=/out of stock|not available|unavailable|sold out|no stock|shortage|finished stock/i.test(text);
+  const available=/available|in stock|have .*left|ready stock|stock arrived|received stock|left in stock/i.test(text)&&!unavailable;
+  const priceMatch=text.match(/(?:₹|\brs\.?\s*|\binr\s*)(\d[\d,]*(?:\.\d{1,2})?)/i);
+  const globalPrice=priceMatch?Number(priceMatch[1].replace(/,/g,'')):null;
+  const quantityFor=(item)=>{
+    const at=item.match.index;
+    const local=text.slice(Math.max(0,at-34),Math.min(text.length,at+item.match.term.length+34));
+    const localMatch=local.match(/(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)?/i)
+      ||local.match(/(?:qty|quantity|stock|available|have|need|require|left|only)\s*[:=-]?\s*(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)?/i);
+    if(localMatch)return {quantity:Number(localMatch[1]),unit:localMatch[2]||null};
+    if(found.length===1){
+      const global=text.match(/\b(?:qty|quantity|stock|available|have|need|require|left|only|order(?:ing)?)\s*[:=-]?\s*(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)?\b/i)
+        ||text.match(/\b(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)\b/i);
+      if(global)return {quantity:Number(global[1]),unit:global[2]||null};
+    }
+    return {quantity:null,unit:null};
+  };
+  return found.map(item=>{
+    const q=quantityFor(item);
+    const price=found.length===1?globalPrice:null;
+    const kind=price!==null?'price':(q.quantity!==null||available||unavailable?'availability':'mention');
+    const confidence=(q.quantity!==null?0.22:0)+(price!==null?0.22:0)+(available||unavailable?0.24:0)+0.32;
+    return {
+      productName:item.name,signalType:kind,quantity:q.quantity,unit:q.unit,
+      price,currency:price!==null?'INR':null,
+      availability:unavailable?'unavailable':available?'available':'unknown',
+      confidence:Math.min(0.96,Number(confidence.toFixed(2))),evidence:text.slice(0,1800)
+    };
+  });
+}
+async function persistPeriskopeGroupMessage(tenantId,chatId,message,groupName='') {
+  const messageId=String(message?.message_id||message?.id?._serialized||message?.unique_id||'');
+  if(!messageId)return {stored:false,signals:0};
+  const createdAt=message.timestamp?new Date(message.timestamp):new Date();
+  const doc={
+    tenantId,chatId,messageId,groupName:String(groupName||''),
+    body:String(message.body||message.text||message.caption||'').slice(0,5000),
+    author:String(message.author||message.sender_phone||message.from||''),
+    fromMe:Boolean(message.from_me||message.id?.fromMe),
+    messageType:String(message.message_type||message.type||'chat'),
+    media:message.media||null,
+    createdAt:Number.isFinite(createdAt.getTime())?createdAt:new Date(),
+    updatedAt:new Date()
+  };
+  await col('periskopeGroupMessages').updateOne(
+    {tenantId,chatId,messageId},
+    {$setOnInsert:{...doc,receivedAt:new Date()}},
+    {upsert:true}
+  );
+  const candidates=extractGroupProductSignals(message);
+  for(const item of candidates){
+    const signalKey=chatId+':'+messageId+':'+item.productName;
+    await col('groupProductSignals').updateOne(
+      {tenantId,signalKey},
+      {$setOnInsert:{
+        tenantId,signalKey,chatId,groupName:String(groupName||''),messageId,
+        ...item,reviewStatus:'pending',createdAt:doc.createdAt,receivedAt:new Date()
+      }},
+      {upsert:true}
+    );
+  }
+  return {stored:true,signals:candidates.length};
+}
+async function executeAutomationRules(tenantId,{chatId,body,isGroup=false,messageId='',customerPhone=''}) {
+  const rules=await col('automationRules').find({tenantId,enabled:true,trigger:isGroup?'group_message':'customer_message'}).limit(50).toArray();
+  const text=String(body||'').toLowerCase();
+  const results=[];
+  for(const rule of rules){
+    const keywords=Array.isArray(rule.keywords)?rule.keywords.map(x=>String(x).toLowerCase().trim()).filter(Boolean):[];
+    const matched=!keywords.length||keywords.some(k=>text.includes(k));
+    if(!matched)continue;
+    const run={tenantId,ruleId:String(rule._id),ruleName:rule.name,chatId,messageId,status:'started',createdAt:new Date()};
+    try{
+      let result={};
+      const priorityValue=({low:1,normal:2,high:3,urgent:3})[String(rule.priority||'normal')]||2;
+      if(rule.action==='create_ticket'&&!isGroup){
+        result=await periskopeRequest('/tickets/create',{method:'POST',body:{
+          chat_id:chatId,
+          subject:String(rule.actionTitle||('Automation: '+rule.name)).slice(0,180),
+          priority:priorityValue,
+          labels:rule.labels||undefined
+        }});
+      }else if(rule.action==='create_task'){
+        result=await periskopeRequest('/tasks/create',{method:'POST',body:{
+          title:String(rule.actionTitle||('Follow up: '+rule.name)).slice(0,300),
+          type:'chat',
+          association:{chat_id:chatId},
+          status:'open',
+          priority:priorityValue,
+          notes:('Created automatically from '+(isGroup?'WhatsApp group':'customer')+' message. '+String(body||'')).slice(0,1500)
+        }});
+      }else if(rule.action==='apply_label'){
+        const label=String(rule.labels||'').trim();
+        if(!label)throw new Error('Rule has no label to apply');
+        await periskopeRequest('/chats/labels',{method:'PATCH',body:{chat_ids:[chatId],labels:label}});
+        result={label};
+      }else{
+        throw new Error('Unsupported or incompatible rule action');
+      }
+      run.status='completed';
+      run.resultId=String(result.ticket_id||result.task_id||result.id||'');
+      await col('automationRules').updateOne({_id:rule._id,tenantId},{$inc:{runCount:1},$set:{lastRunAt:new Date(),lastRunStatus:'completed'}});
+    }catch(error){
+      run.status='failed';run.error=String(error.message||error).slice(0,300);
+      await col('automationRules').updateOne({_id:rule._id,tenantId},{$set:{lastRunAt:new Date(),lastRunStatus:'failed'}});
+    }
+    run.finishedAt=new Date();
+    await col('automationRuns').insertOne(run);
+    results.push({ruleId:String(rule._id),status:run.status});
+  }
+  return results;
+}
+
 // Periskope webhook: raw body required for HMAC-SHA256 verification.
 app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'512kb'}),async(req,res)=>{
   let deliveryId='';
@@ -160,7 +313,9 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     // Periskope's documented envelope uses "event"; retain event_type compatibility.
     const event=String(envelope.event||envelope.event_type||envelope.eventType||'');
     const d=envelope.data||{};
-    deliveryId=String(d.message_id||d.id?._serialized||d.unique_id||crypto.createHash('sha256').update(raw).digest('hex'));
+    const eventEntityId=String(d.message_id||d.id?._serialized||d.unique_id||'');
+    const payloadDigest=crypto.createHash('sha256').update(raw).digest('hex').slice(0,32);
+    deliveryId=event+':'+(eventEntityId||payloadDigest)+':'+payloadDigest;
     await connect();
     const slug=String(process.env.PERISKOPE_TENANT_SLUG||'brightday-florals');
     const tenant=await col('tenants').findOne({slug,status:'active'});
@@ -228,6 +383,29 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
             );
           }
         }
+      }
+    } else if(event==='message.created' && chatId.endsWith('@g.us')) {
+      const pref=await col('periskopeGroupPreferences').findOne({tenantId:tenant._id});
+      const allowed=[...(pref?.selectedChatIds||[])];
+      if(allowed.includes(chatId)) {
+        const group=await col('periskopeChats').findOne({tenantId:tenant._id,chatId});
+        await persistPeriskopeGroupMessage(tenant._id,chatId,d,group?.name||group?.chatName||'');
+        if(!fromMe) await executeAutomationRules(tenant._id,{chatId,body,messageId:deliveryId,isGroup:true});
+      }
+    }
+    if(event==='message.created' && conversation && !fromMe) {
+      await executeAutomationRules(tenant._id,{chatId:chatId||phone+'@c.us',body,messageId:deliveryId,isGroup:false,customerPhone:phone});
+    }
+    if(event==='message.ack.updated'){
+      const externalId=String(d.message_id||d.id?._serialized||d.unique_id||'');
+      if(externalId){
+        await col('messages').updateOne({tenantId:tenant._id,provider:'periskope',externalMessageId:externalId},{$set:{deliveryStatus:String(d.ack||''),deliveryInfo:d.delivery_info||null,deliveryUpdatedAt:new Date()}});
+        await col('periskopeGroupMessages').updateOne({tenantId:tenant._id,messageId:externalId},{$set:{deliveryStatus:String(d.ack||''),deliveryInfo:d.delivery_info||null,deliveryUpdatedAt:new Date()}});
+      }
+    } else if(event==='message.flagged'){
+      const messageId=String(d.message_id||d.id?._serialized||d.unique_id||'');
+      if(messageId){
+        await col('flaggedMessages').updateOne({tenantId:tenant._id,messageId},{$set:{tenantId:tenant._id,messageId,chatId:String(d.chat_id||d.id?.remote||''),body:String(d.body||'').slice(0,4000),author:String(d.author||d.sender_phone||''),senderPhone:String(d.sender_phone||''),flagStatus:Boolean(d.flag_status),flagMetadata:d.flag_metadata||null,messageType:String(d.message_type||'text'),fromMe:Boolean(d.from_me||d.id?.fromMe),media:d.media||null,createdAt:d.timestamp?new Date(d.timestamp):new Date(),updatedAt:new Date()}},{upsert:true});
       }
     }
     await col('webhookDeliveries').updateOne({provider:'periskope',deliveryId},{$set:{processingStatus:'processed',processedAt:new Date()}},{upsert:true});
@@ -701,6 +879,51 @@ app.put('/api/automation/ai-reply',auth,requireRole('owner','admin'),async(req,r
 });
 
 
+app.get('/api/automation/rules',auth,async(req,res,next)=>{try{
+  const rules=await col('automationRules').find({tenantId:req.ctx.tenantId}).sort({updatedAt:-1}).limit(100).toArray();
+  res.json({rules:rules.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});
+}catch(e){next(e);}});
+app.post('/api/automation/rules',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Automation rule creation is disabled in demo','DEMO_ACTION_DISABLED');
+  const name=clean(req.body?.name),trigger=String(req.body?.trigger||''),action=String(req.body?.action||'');
+  if(!name||name.length>100)throw new HttpError(400,'Enter a rule name up to 100 characters','INVALID_AUTOMATION_RULE');
+  if(!['customer_message','group_message'].includes(trigger))throw new HttpError(400,'Choose a supported incoming-message trigger','INVALID_AUTOMATION_TRIGGER');
+  if(!['create_ticket','create_task','apply_label'].includes(action))throw new HttpError(400,'Choose a supported action','INVALID_AUTOMATION_ACTION');
+  if(trigger==='group_message'&&action==='create_ticket')throw new HttpError(400,'Group-message rules can create tasks or apply labels; customer tickets are restricted to 1:1 chats','GROUP_TICKET_AUTOMATION_UNSUPPORTED');
+  const keywords=Array.isArray(req.body?.keywords)?[...new Set(req.body.keywords.map(x=>clean(x).toLowerCase()).filter(Boolean))].slice(0,20):[];
+  const labels=String(req.body?.labels||'').slice(0,300);
+  if(action==='apply_label'&&!labels.trim())throw new HttpError(400,'Enter the label to apply','INVALID_AUTOMATION_LABEL');
+  const doc={tenantId:req.ctx.tenantId,name,trigger,action,keywords,labels,actionTitle:clean(req.body?.actionTitle).slice(0,180),priority:['low','normal','high','urgent'].includes(req.body?.priority)?req.body.priority:'normal',enabled:Boolean(req.body?.enabled),runCount:0,createdBy:req.ctx.userId,createdAt:new Date(),updatedAt:new Date()};
+  const result=await col('automationRules').insertOne(doc);
+  await audit(req.ctx,'automation.rule_created',{ruleId:String(result.insertedId),trigger,action,enabled:doc.enabled});
+  res.status(201).json({ok:true,rule:{...doc,id:String(result.insertedId)}});
+}catch(e){next(e);}});
+app.patch('/api/automation/rules/:ruleId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(!ObjectId.isValid(req.params.ruleId))throw new HttpError(400,'Rule ID is invalid','INVALID_AUTOMATION_RULE_ID');
+  const allowed={enabled:'boolean',name:'string',actionTitle:'string',labels:'string'};
+  const set={updatedAt:new Date(),updatedBy:req.ctx.userId};
+  for(const [key,type] of Object.entries(allowed))if(req.body?.[key]!==undefined){if(typeof req.body[key]!==type)throw new HttpError(400,'Invalid '+key,'INVALID_AUTOMATION_RULE');set[key]=key==='name'?clean(req.body[key]).slice(0,100):String(req.body[key]).slice(0,300);}
+  if(req.body?.keywords!==undefined){if(!Array.isArray(req.body.keywords)||req.body.keywords.length>20)throw new HttpError(400,'keywords must be an array of up to 20 values','INVALID_AUTOMATION_RULE');set.keywords=[...new Set(req.body.keywords.map(x=>clean(x).toLowerCase()).filter(Boolean))];}
+  if(!Object.keys(set).some(k=>k!=='updatedAt'&&k!=='updatedBy'))throw new HttpError(400,'No supported changes supplied','EMPTY_AUTOMATION_UPDATE');
+  const result=await col('automationRules').updateOne({tenantId:req.ctx.tenantId,_id:new ObjectId(req.params.ruleId)},{$set:set});
+  if(!result.modifiedCount)throw new HttpError(404,'Automation rule not found or unchanged','AUTOMATION_RULE_NOT_FOUND');
+  await audit(req.ctx,'automation.rule_updated',{ruleId:req.params.ruleId,fields:Object.keys(set)});
+  res.json({ok:true});
+}catch(e){next(e);}});
+app.delete('/api/automation/rules/:ruleId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(!ObjectId.isValid(req.params.ruleId))throw new HttpError(400,'Rule ID is invalid','INVALID_AUTOMATION_RULE_ID');
+  const result=await col('automationRules').deleteOne({tenantId:req.ctx.tenantId,_id:new ObjectId(req.params.ruleId)});
+  if(!result.deletedCount)throw new HttpError(404,'Automation rule not found','AUTOMATION_RULE_NOT_FOUND');
+  await audit(req.ctx,'automation.rule_deleted',{ruleId:req.params.ruleId});
+  res.json({ok:true});
+}catch(e){next(e);}});
+app.get('/api/automation/runs',auth,async(req,res,next)=>{try{
+  const limit=Math.max(1,Math.min(200,Number.parseInt(req.query.limit,10)||50));
+  const rows=await col('automationRuns').find({tenantId:req.ctx.tenantId}).sort({createdAt:-1}).limit(limit).toArray();
+  res.json({runs:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)})),count:rows.length});
+}catch(e){next(e);}});
+
+
 function inventoryStateEqual(a,b){return JSON.stringify(a??null)===JSON.stringify(b??null);}
 function mergeExecutiveInventoryRows(previous=[],incoming=[],storeName,mode='mutable'){
  if(!Array.isArray(incoming))throw new HttpError(400,'Invalid inventory collection','INVENTORY_STATE_INVALID');
@@ -774,6 +997,48 @@ app.put('/api/inventory/state',auth,async(req,res,next)=>{try{
  res.json({ok:true,revision:nextRevision,updatedAt:now});
 }catch(e){next(e)}});
 
+app.get('/api/analytics/overview',auth,async(req,res,next)=>{try{
+  const days=Math.max(1,Math.min(90,Number.parseInt(req.query.days,10)||7));
+  const since=new Date(Date.now()-days*24*60*60*1000);
+  if(req.ctx.isPreviewDemo)return res.json({demo:true,days,metrics:{incoming:18,outgoing:14,activeChats:3,groupMessages:7,pendingSignals:3,automationRuns:0,medianFirstResponseMinutes:4},daily:[],topGroups:[],ticketMetrics:{open:0,inProgress:0,unassigned:0},source:'sample'});
+  const [messages,conversations,groupMessages,signals,runs,broadcasts]=await Promise.all([
+    col('messages').find({tenantId:req.ctx.tenantId,createdAt:{$gte:since}}).project({conversationId:1,direction:1,createdAt:1,createdBy:1}).limit(20000).toArray(),
+    col('conversations').find({tenantId:req.ctx.tenantId,lastMessageAt:{$gte:since}}).project({phone:1,customerName:1,lastMessageAt:1,status:1}).limit(5000).toArray(),
+    col('periskopeGroupMessages').find({tenantId:req.ctx.tenantId,createdAt:{$gte:since}}).project({chatId:1,groupName:1,createdAt:1,fromMe:1}).limit(20000).toArray(),
+    col('groupProductSignals').find({tenantId:req.ctx.tenantId,createdAt:{$gte:since}}).project({reviewStatus:1}).limit(10000).toArray(),
+    col('automationRuns').find({tenantId:req.ctx.tenantId,createdAt:{$gte:since}}).project({status:1,createdAt:1}).limit(10000).toArray(),
+    col('broadcastLogs').find({tenantId:req.ctx.tenantId,createdAt:{$gte:since}}).project({status:1,createdAt:1,recipientCount:1}).limit(1000).toArray()
+  ]);
+  const incoming=messages.filter(m=>m.direction==='inbound').length;
+  const outgoing=messages.filter(m=>m.direction==='outbound').length;
+  const groupInbound=groupMessages.filter(m=>!m.fromMe).length;
+  const groupOutbound=groupMessages.filter(m=>m.fromMe).length;
+  const byDay=new Map();
+  const addDay=(d,key)=>{const day=new Date(d).toISOString().slice(0,10);const row=byDay.get(day)||{date:day,incoming:0,outgoing:0,groupMessages:0};row[key]+=1;byDay.set(day,row);};
+  messages.forEach(m=>addDay(m.createdAt,m.direction==='outbound'?'outgoing':'incoming'));
+  groupMessages.forEach(m=>addDay(m.createdAt,'groupMessages'));
+  const groupCounts=new Map();
+  groupMessages.forEach(m=>{const key=m.chatId;const r=groupCounts.get(key)||{chatId:key,name:m.groupName||key,messages:0};r.messages++;groupCounts.set(key,r);});
+  const responseTimes=[];
+  const byConversation=new Map();
+  messages.forEach(m=>{const a=byConversation.get(m.conversationId)||[];a.push(m);byConversation.set(m.conversationId,a);});
+  for(const rows of byConversation.values()){
+    rows.sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+    for(let i=0;i<rows.length;i++)if(rows[i].direction==='inbound'){
+      const reply=rows.slice(i+1).find(x=>x.direction==='outbound');
+      if(reply){const minutes=(new Date(reply.createdAt)-new Date(rows[i].createdAt))/60000;if(minutes>=0&&minutes<10080){responseTimes.push(minutes);break;}}
+    }
+  }
+  responseTimes.sort((a,b)=>a-b);
+  const median=responseTimes.length?(responseTimes.length%2?responseTimes[Math.floor(responseTimes.length/2)]:(responseTimes[responseTimes.length/2-1]+responseTimes[responseTimes.length/2])/2):null;
+  let ticketMetrics={open:0,inProgress:0,unassigned:0};
+  try{
+    const t=await periskopeRequest('/tickets',{query:{limit:500,offset:0}});
+    const rows=Array.isArray(t.tickets)?t.tickets:(Array.isArray(t.data?.tickets)?t.data.tickets:[]);
+    ticketMetrics={open:rows.filter(x=>String(x.status||'').toLowerCase()==='open').length,inProgress:rows.filter(x=>String(x.status||'').toLowerCase().replace(/[ _-]/g,'')==='inprogress').length,unassigned:rows.filter(x=>!x.assignee).length};
+  }catch{}
+  res.json({days,metrics:{incoming,outgoing,activeChats:conversations.length,groupMessages:groupInbound+groupOutbound,groupInbound,groupOutbound,pendingSignals:signals.filter(x=>x.reviewStatus==='pending').length,approvedSignals:signals.filter(x=>x.reviewStatus==='approved').length,automationRuns:runs.length,automationFailures:runs.filter(x=>x.status==='failed').length,broadcasts:broadcasts.length,medianFirstResponseMinutes:median},daily:[...byDay.values()].sort((a,b)=>a.date.localeCompare(b.date)),topGroups:[...groupCounts.values()].sort((a,b)=>b.messages-a.messages).slice(0,10),ticketMetrics,source:'stored Periskope webhook and sync data'});
+}catch(e){next(e);}});
 app.get('/api/summary',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({products:46,orders:12,customers:126,stockMovements:38,stores:3});const base=scopedStoreFilter(req.ctx,{});const [products,orders,customers,movements,stores]=await Promise.all([col('records').countDocuments({...base,type:'product'}),col('records').countDocuments({...base,type:'order'}),col('records').countDocuments({...base,type:'customer'}),col('records').countDocuments({...base,type:'stock-movement'}),col('stores').countDocuments(tenantFilter(req.ctx,{status:'active'}))]);res.json({products,orders,customers,stockMovements:movements,stores});}catch(e){next(e);}});
 
 async function periskopeRequest(path,{method='GET',query=null,body=null}={}) {
@@ -920,8 +1185,152 @@ app.post('/api/integrations/periskope/broadcast',auth,async(req,res,next)=>{try{
     body.delay=delay;
   }
   const data=await periskopeRequest('/message/broadcast',{method:'POST',body});
-  await audit(req.ctx,'periskope.broadcast_created',{recipientCount:chatIds.length,scheduled:Boolean(body.scheduled_at)});
-  res.status(201).json({ok:true,recipientCount:chatIds.length,...data});
+  const broadcastId=String(data.broadcast_id||data.id||data.queue_id||'');
+  const logDoc={tenantId:req.ctx.tenantId,broadcastId,chatIds,recipientCount:chatIds.length,message,scheduledAt:body.scheduled_at?new Date(body.scheduled_at):null,delay:body.delay??2,status:body.scheduled_at?'scheduled':'queued',providerResponse:{...data},createdBy:req.ctx.userId,createdAt:new Date(),updatedAt:new Date()};
+  await col('broadcastLogs').insertOne(logDoc);
+  await audit(req.ctx,'periskope.broadcast_created',{recipientCount:chatIds.length,scheduled:Boolean(body.scheduled_at),broadcastId});
+  res.status(201).json({ok:true,recipientCount:chatIds.length,broadcastId,...data});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/broadcasts',auth,async(req,res,next)=>{try{
+  const limit=Math.max(1,Math.min(200,Number.parseInt(req.query.limit,10)||50));
+  const rows=await col('broadcastLogs').find({tenantId:req.ctx.tenantId}).sort({createdAt:-1}).limit(limit).toArray();
+  res.json({broadcasts:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)})),count:rows.length});
+}catch(e){next(e);}});
+app.get('/api/quick-replies',auth,async(req,res,next)=>{try{
+  const rows=await col('quickReplies').find({tenantId:req.ctx.tenantId,archived:{$ne:true}}).sort({shortcut:1}).limit(200).toArray();
+  res.json({quickReplies:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});
+}catch(e){next(e);}});
+app.post('/api/quick-replies',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  const shortcut=clean(req.body?.shortcut).toLowerCase().replace(/\s+/g,'-').slice(0,40);
+  const title=clean(req.body?.title).slice(0,100),message=String(req.body?.message||'').trim();
+  if(!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(shortcut)||!title||!message||message.length>4000)throw new HttpError(400,'Enter a shortcut, title and message up to 4,000 characters','INVALID_QUICK_REPLY');
+  const doc={tenantId:req.ctx.tenantId,shortcut,title,message,createdBy:req.ctx.userId,createdAt:new Date(),updatedAt:new Date(),archived:false};
+  const result=await col('quickReplies').insertOne(doc);
+  await audit(req.ctx,'periskope.quick_reply_created',{shortcut});
+  res.status(201).json({ok:true,quickReply:{...doc,id:String(result.insertedId)}});
+}catch(e){if(e?.code===11000)return next(new HttpError(409,'That shortcut already exists','QUICK_REPLY_EXISTS'));next(e);}});
+app.patch('/api/quick-replies/:replyId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(!ObjectId.isValid(req.params.replyId))throw new HttpError(400,'Quick reply ID is invalid','INVALID_QUICK_REPLY_ID');
+  const set={updatedAt:new Date()};
+  if(req.body?.title!==undefined)set.title=clean(req.body.title).slice(0,100);
+  if(req.body?.message!==undefined)set.message=String(req.body.message||'').trim().slice(0,4000);
+  if(req.body?.archived!==undefined)set.archived=Boolean(req.body.archived);
+  if(!Object.keys(set).some(k=>k!=='updatedAt'))throw new HttpError(400,'No supported changes supplied','EMPTY_QUICK_REPLY_UPDATE');
+  const result=await col('quickReplies').updateOne({tenantId:req.ctx.tenantId,_id:new ObjectId(req.params.replyId)},{$set:set});
+  if(!result.modifiedCount)throw new HttpError(404,'Quick reply not found or unchanged','QUICK_REPLY_NOT_FOUND');
+  res.json({ok:true});
+}catch(e){next(e);}});
+app.delete('/api/quick-replies/:replyId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(!ObjectId.isValid(req.params.replyId))throw new HttpError(400,'Quick reply ID is invalid','INVALID_QUICK_REPLY_ID');
+  const result=await col('quickReplies').deleteOne({tenantId:req.ctx.tenantId,_id:new ObjectId(req.params.replyId)});
+  if(!result.deletedCount)throw new HttpError(404,'Quick reply not found','QUICK_REPLY_NOT_FOUND');
+  await audit(req.ctx,'periskope.quick_reply_deleted',{replyId:req.params.replyId});
+  res.json({ok:true});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/scheduled-messages',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({scheduled_messages:[],count:0,demo:true});
+  const query={offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||100))};
+  for(const key of ['q','chat_id','performed_by','status','start_time','end_time','is_repeat'])if(req.query[key]!==undefined)query[key]=String(req.query[key]).slice(0,500);
+  const data=await periskopeRequest('/message/scheduled',{query});
+  const rows=Array.isArray(data.scheduled_messages)?data.scheduled_messages:(Array.isArray(data.data?.scheduled_messages)?data.data.scheduled_messages:[]);
+  res.json({scheduled_messages:rows,count:Number(data.count??rows.length),from:data.from??0,to:data.to??rows.length});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/scheduled-messages',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Scheduling real messages is disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const chatId=String(req.body?.chat_id||'').trim(),message=String(req.body?.message||'').trim(),scheduledAt=new Date(req.body?.scheduled_at);
+  if(!chatId||chatId.length>200||(!message&&!req.body?.media)||!Number.isFinite(scheduledAt.getTime())||scheduledAt.getTime()<Date.now()+60000)throw new HttpError(400,'Provide a chat, message or media, and a future scheduled time at least one minute away','INVALID_SCHEDULED_MESSAGE');
+  const body={chat_id:chatId,message:message||undefined,scheduled_at:scheduledAt.toISOString()};
+  if(req.body?.media&&typeof req.body.media==='object')body.media=req.body.media;
+  if(req.body?.is_repeat!==undefined)body.is_repeat=Boolean(req.body.is_repeat);
+  if(body.is_repeat){
+    const config=req.body?.repeat_config;
+    if(!config||typeof config!=='object'||!['day','week','month','year'].includes(String(config.repeat_interval||'')))throw new HttpError(400,'Repeating messages need a repeat interval: day, week, month or year','INVALID_REPEAT_CONFIG');
+    body.repeat_config={repeat_interval:config.repeat_interval};
+    if(config.repeat_value!==undefined)body.repeat_config.repeat_value=Math.min(365,Math.max(1,Number(config.repeat_value)||1));
+    if(Array.isArray(config.repeat_days))body.repeat_config.repeat_days=config.repeat_days.filter(x=>['monday','tuesday','wednesday','thursday','friday','saturday','sunday'].includes(String(x).toLowerCase()));
+    if(config.repeat_ends){const end=new Date(config.repeat_ends);if(!Number.isFinite(end.getTime())||end<=scheduledAt)throw new HttpError(400,'Repeat end must be after the first scheduled run','INVALID_REPEAT_CONFIG');body.repeat_config.repeat_ends=end.toISOString();}
+  }
+  const data=await periskopeRequest('/message/scheduled',{method:'POST',body});
+  await audit(req.ctx,'periskope.scheduled_message_created',{chatId,scheduledAt:body.scheduled_at,repeating:Boolean(body.is_repeat),scheduledId:data.scheduled_id||''});
+  res.status(201).json(data);
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/scheduled-messages/:scheduledId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Scheduled message updates are disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.scheduledId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Scheduled message ID is invalid','INVALID_SCHEDULED_ID');
+  const body={};
+  if(req.body?.message!==undefined){const m=String(req.body.message||'').trim();if(!m||m.length>4000)throw new HttpError(400,'Enter a message up to 4,000 characters','INVALID_SCHEDULED_MESSAGE');body.message=m;}
+  if(req.body?.scheduled_at!==undefined){const d=new Date(req.body.scheduled_at);if(!Number.isFinite(d.getTime())||d.getTime()<Date.now()+60000)throw new HttpError(400,'Choose a future scheduled time at least one minute away','INVALID_SCHEDULED_TIME');body.scheduled_at=d.toISOString();}
+  for(const key of ['is_repeat','repeat_config','paused','skip_next'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  if(!Object.keys(body).length)throw new HttpError(400,'No supported scheduled message changes supplied','EMPTY_SCHEDULE_UPDATE');
+  const data=await periskopeRequest('/message/scheduled/'+encodeURIComponent(id),{method:'PATCH',body});
+  await audit(req.ctx,'periskope.scheduled_message_updated',{scheduledId:id,fields:Object.keys(body)});
+  res.json(data);
+}catch(e){next(e);}});
+app.delete('/api/integrations/periskope/scheduled-messages/:scheduledId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Scheduled message deletion is disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.scheduledId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Scheduled message ID is invalid','INVALID_SCHEDULED_ID');
+  const data=await periskopeRequest('/message/scheduled/'+encodeURIComponent(id),{method:'DELETE'});
+  await audit(req.ctx,'periskope.scheduled_message_deleted',{scheduledId:id});
+  res.json({ok:true,...data});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/properties',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({properties:[],demo:true});
+  const query={};for(const key of ['type','q','property_value_type','sort_order'])if(req.query[key])query[key]=String(req.query[key]).slice(0,200);
+  const data=await periskopeRequest('/properties',{query});
+  const rows=Array.isArray(data)?data:(Array.isArray(data.properties)?data.properties:(Array.isArray(data.data)?data.data:[]));
+  res.json({properties:rows});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/properties',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Custom property creation is disabled in demo','DEMO_ACTION_DISABLED');
+  const name=clean(req.body?.name),type=String(req.body?.type||''),kind=String(req.body?.kind||'text');
+  if(!name||name.length>100||!['chat','ticket'].includes(type)||!['text','date','file','dropdown','picklist'].includes(kind))throw new HttpError(400,'Provide a name, type chat/ticket, and a supported property kind','INVALID_CUSTOM_PROPERTY');
+  const body={name,type,kind};
+  if(req.body?.section)body.section=clean(req.body.section).slice(0,80);
+  if(req.body?.mandatory!==undefined&&type==='ticket')body.mandatory=Boolean(req.body.mandatory);
+  if(Array.isArray(req.body?.options)&&['dropdown','picklist'].includes(kind))body.options=req.body.options.slice(0,100).map(x=>String(x).trim().slice(0,100)).filter(Boolean);
+  const data=await periskopeRequest('/properties/create',{method:'POST',body});
+  await audit(req.ctx,'periskope.custom_property_created',{name,type,kind});
+  res.status(201).json(data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/properties/:propertyId/update',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Custom property updates are disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.propertyId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Property ID is invalid','INVALID_PROPERTY_ID');
+  const body={};
+  if(req.body?.name!==undefined){const name=clean(req.body.name);if(!name||name.length>100)throw new HttpError(400,'Property name must contain 1–100 characters','INVALID_PROPERTY_NAME');body.name=name;}
+  if(req.body?.section!==undefined)body.section=req.body.section===null?'':clean(req.body.section).slice(0,80);
+  if(req.body?.mandatory!==undefined){if(typeof req.body.mandatory!=='boolean')throw new HttpError(400,'mandatory must be true or false','INVALID_PROPERTY_MANDATORY');body.mandatory=req.body.mandatory;}
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide name, section or mandatory','EMPTY_PROPERTY_UPDATE');
+  const data=await periskopeRequest('/properties/'+encodeURIComponent(id),{method:'POST',body});
+  await audit(req.ctx,'periskope.custom_property_updated',{propertyId:id,fields:Object.keys(body)});
+  res.json(data);
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/flagged-messages/:messageId/review',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(!ObjectId.isValid(req.params.messageId))throw new HttpError(400,'Flagged message ID is invalid','INVALID_FLAGGED_MESSAGE_ID');
+  const action=String(req.body?.action||'');
+  if(!['handled','dismissed','pending'].includes(action))throw new HttpError(400,'Choose handled, dismissed or pending','INVALID_FLAGGED_REVIEW');
+  const result=await col('flaggedMessages').updateOne({tenantId:req.ctx.tenantId,_id:new ObjectId(req.params.messageId)},{$set:{reviewStatus:action,reviewedBy:req.ctx.userId,reviewedAt:new Date(),updatedAt:new Date()}});
+  if(!result.modifiedCount)throw new HttpError(404,'Flagged message not found or unchanged','FLAGGED_MESSAGE_NOT_FOUND');
+  await audit(req.ctx,'periskope.flagged_message_reviewed',{messageId:req.params.messageId,status:action});
+  res.json({ok:true,reviewStatus:action});
+}catch(e){next(e);}});
+app.delete('/api/integrations/periskope/broadcasts/:broadcastId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Broadcast cancellation is disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.broadcastId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
+  const data=await periskopeRequest('/message/broadcast/'+encodeURIComponent(id),{method:'DELETE'});
+  await col('broadcastLogs').updateOne({tenantId:req.ctx.tenantId,broadcastId:id},{$set:{status:String(data.status||'stopped'),stoppedAt:new Date(),updatedAt:new Date()}});
+  await audit(req.ctx,'periskope.broadcast_stopped',{broadcastId:id,status:data.status||'stopped'});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/queue/jobs',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({jobs:[],demo:true});
+  const queueId=String(req.body?.queue_id||'').trim(),broadcastId=String(req.body?.broadcast_id||'').trim();
+  if(!queueId&&!broadcastId)throw new HttpError(400,'Provide a queue ID or broadcast ID','INVALID_QUEUE_LOOKUP');
+  const data=await periskopeRequest('/message/queues',{method:'POST',body:{...(queueId?{queue_id:queueId}:{}),...(broadcastId?{broadcast_id:broadcastId}:{})}});
+  res.json({jobs:Array.isArray(data)?data:(data.jobs||data.data||[]),raw:data});
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/phones',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({phones:[],demo:true});
@@ -1118,26 +1527,156 @@ app.get('/api/integrations/periskope/queue/health',auth,async(req,res,next)=>{tr
   const data=await periskopeRequest('/message/queues/health');
   res.json(data);
 }catch(e){next(e);}});
-app.post('/api/integrations/periskope/queue/jobs',auth,async(req,res,next)=>{try{
-  if(req.ctx.isPreviewDemo)return res.json({jobs:[],demo:true});
-  const body={};if(req.body?.queue_id)body.queue_id=String(req.body.queue_id);if(req.body?.broadcast_id)body.broadcast_id=String(req.body.broadcast_id);
-  if(Object.keys(body).length!==1)throw new HttpError(400,'Provide either a queue ID or a broadcast ID','INVALID_QUEUE_LOOKUP');
-  const data=await periskopeRequest('/message/queues',{method:'POST',body});
-  res.json({jobs:Array.isArray(data)?data:(data.jobs||data.data||[]),raw:data});
-}catch(e){next(e);}});
 app.get('/api/integrations/periskope/chats/:chatId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Chat settings are unavailable in demo','DEMO_ACTION_DISABLED');
   const chatId=String(req.params.chatId||'');if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
   const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId));
   res.json(data.chat||data.data?.chat||data);
 }catch(e){next(e);}});
+app.patch('/api/integrations/periskope/chats/:chatId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Chat updates are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const chatId=String(req.params.chatId||'');
+  if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
+  const body={};
+  if(req.body?.labels!==undefined)body.labels=req.body.labels===null?null:String(req.body.labels).slice(0,500);
+  if(req.body?.custom_properties!==undefined){
+    if(!req.body.custom_properties||typeof req.body.custom_properties!=='object'||Array.isArray(req.body.custom_properties)||Object.keys(req.body.custom_properties).length>30)throw new HttpError(400,'custom_properties must be an object with at most 30 entries','INVALID_CHAT_PROPERTIES');
+    body.custom_properties=req.body.custom_properties;
+  }
+  if(req.body?.assigned_to!==undefined)body.assigned_to=req.body.assigned_to===null?null:clean(req.body.assigned_to).slice(0,254);
+  if(req.body?.status!==undefined){if(!['open','closed'].includes(req.body.status))throw new HttpError(400,'Chat status must be open or closed','INVALID_CHAT_STATUS');body.status=req.body.status;}
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide labels, custom_properties, assigned_to or status','EMPTY_CHAT_UPDATE');
+  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body});
+  await audit(req.ctx,'periskope.chat_updated',{chatId,fields:Object.keys(body)});
+  res.json(data.chat||data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/chats/bulk-actions',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Bulk chat actions are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const chatIds=Array.isArray(req.body?.chat_ids)?[...new Set(req.body.chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
+  const action=String(req.body?.action||'');
+  if(!chatIds.length||chatIds.length>100||chatIds.some(id=>id.length>200))throw new HttpError(400,'Select between 1 and 100 valid chat IDs','INVALID_BULK_CHAT_ACTION');
+  if(!['mark_read','apply_labels','clear_labels','enable_ai','disable_ai','enable_flagging','disable_flagging','close','reopen','add_group_members','assign','unassign','set_custom_properties'].includes(action))throw new HttpError(400,'Unsupported bulk chat action','INVALID_BULK_CHAT_ACTION');
+  const labels=String(req.body?.labels||'').trim();
+  const participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\D/g,'')).filter(Boolean))]:[];
+  const customProperties=req.body?.custom_properties;
+  const assignee=clean(req.body?.assigned_to).slice(0,254);
+  if(action==='apply_labels'&&(!labels||labels.length>500))throw new HttpError(400,'Enter labels up to 500 characters','INVALID_CHAT_LABELS');
+  if(action==='add_group_members'&&(!participants.length||participants.length>100||participants.some(x=>!/^[0-9]{8,15}$/.test(x))||chatIds.some(id=>!id.endsWith('@g.us'))))throw new HttpError(400,'Add Group Members requires 1–100 international phone numbers and group IDs only','INVALID_GROUP_BULK_ACTION');
+  if(action==='assign'&&!/^\S+@\S+\.\S+$/.test(assignee))throw new HttpError(400,'Enter a valid member email address','INVALID_CHAT_ASSIGNEE');
+  if(action==='set_custom_properties'&&(!customProperties||typeof customProperties!=='object'||Array.isArray(customProperties)||!Object.keys(customProperties).length||Object.keys(customProperties).length>30))throw new HttpError(400,'Provide a JSON object containing 1–30 custom property values','INVALID_CHAT_PROPERTIES');
+  const failures=[],results=[];
+  for(const chatId of chatIds){
+    try{
+      let data={};
+      if(action==='mark_read')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/read',{method:'POST'});
+      else if(action==='apply_labels')data=await periskopeRequest('/chats/labels',{method:'PATCH',body:{chat_ids:[chatId],labels,replace:false}});
+      else if(action==='clear_labels')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{labels:''}});
+      else if(action==='enable_ai'||action==='disable_ai')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:{is_agent_allowed:action==='enable_ai'}});
+      else if(action==='enable_flagging'||action==='disable_flagging')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:{is_flagging_allowed:action==='enable_flagging'}});
+      else if(action==='add_group_members')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/add',{method:'POST',body:{participants}});
+      else if(action==='assign')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{assigned_to:assignee}});
+      else if(action==='unassign')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{assigned_to:null}});
+      else if(action==='set_custom_properties')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{custom_properties:customProperties}});
+      else data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{status:action==='close'?'closed':'open'}});
+      results.push({chatId,ok:true});
+    }catch(error){failures.push({chatId,error:String(error.message||error).slice(0,180)});}
+  }
+  await audit(req.ctx,'periskope.bulk_chat_action',{action,selectedCount:chatIds.length,successCount:results.length,failedCount:failures.length});
+  res.json({ok:failures.length===0,action,selectedCount:chatIds.length,successCount:results.length,failedCount:failures.length,results,failures});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/messages/:messageId/edit',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message editing is disabled in demo','DEMO_ACTION_DISABLED');
+  const conversationId=String(req.params.conversationId||''),messageId=String(req.params.messageId||''),text=String(req.body?.text||'').trim();
+  if(!ObjectId.isValid(conversationId)||!messageId||messageId.length>220||!text||text.length>4000)throw new HttpError(400,'Provide a valid message and text up to 4,000 characters','INVALID_MESSAGE_EDIT');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(conversationId)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}],conversationId:String(conv._id)}));
+  if(!message||message.direction!=='outbound')throw new HttpError(403,'Only messages sent by this connected number can be edited','MESSAGE_EDIT_FORBIDDEN');
+  const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
+  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/edit',{method:'POST',body:{edited_body:text}});
+  await col('messages').updateOne({_id:message._id,tenantId:req.ctx.tenantId},{$set:{text,editedAt:new Date()}});
+  await audit(req.ctx,'periskope.message_edited',{conversationId,messageId:externalId});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/messages/:messageId/delete',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message deletion is disabled in demo','DEMO_ACTION_DISABLED');
+  const conversationId=String(req.params.conversationId||''),messageId=String(req.params.messageId||'');
+  if(!ObjectId.isValid(conversationId)||!messageId||messageId.length>220)throw new HttpError(400,'Conversation and message IDs are required','INVALID_MESSAGE_DELETE');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(conversationId)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}],conversationId:String(conv._id)}));
+  if(!message||message.direction!=='outbound')throw new HttpError(403,'Only messages sent by this connected number can be deleted','MESSAGE_DELETE_FORBIDDEN');
+  const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
+  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/delete',{method:'POST'});
+  await col('messages').updateOne({_id:message._id,tenantId:req.ctx.tenantId},{$set:{isDeleted:true,deletedAt:new Date()}});
+  await audit(req.ctx,'periskope.message_deleted',{conversationId,messageId:externalId});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/messages/:messageId/forward',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message forwarding is disabled in demo','DEMO_ACTION_DISABLED');
+  const conversationId=String(req.params.conversationId||''),messageId=String(req.params.messageId||'');
+  const forwardChatIds=Array.isArray(req.body?.forward_chat_ids)?[...new Set(req.body.forward_chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
+  if(!ObjectId.isValid(conversationId)||!messageId||messageId.length>220||!forwardChatIds.length||forwardChatIds.length>20||forwardChatIds.some(id=>id.length>200))throw new HttpError(400,'Provide a message and 1–20 recipient chat IDs','INVALID_MESSAGE_FORWARD');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(conversationId)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}],conversationId:String(conv._id)}));
+  if(!message)throw new HttpError(404,'Message not found','MESSAGE_NOT_FOUND');
+  const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
+  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/forward',{method:'POST',body:{forward_chat_ids:forwardChatIds}});
+  await audit(req.ctx,'periskope.message_forwarded',{conversationId,messageId:externalId,recipientCount:forwardChatIds.length});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/messages/:messageId/pin',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message pinning is disabled in demo','DEMO_ACTION_DISABLED');
+  const conversationId=String(req.params.conversationId||''),messageId=String(req.params.messageId||''),pin=Boolean(req.body?.pin),time=Number(req.body?.time||30);
+  if(!ObjectId.isValid(conversationId)||!messageId||messageId.length>220||![1,7,30].includes(time))throw new HttpError(400,'Provide a valid message and pin duration 1, 7 or 30 days','INVALID_MESSAGE_PIN');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(conversationId)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}],conversationId:String(conv._id)}));
+  if(!message)throw new HttpError(404,'Message not found','MESSAGE_NOT_FOUND');
+  const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
+  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/pin',{method:'POST',body:{pin,time}});
+  await audit(req.ctx,'periskope.message_pin_updated',{conversationId,messageId:externalId,pin,time});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/flagged-messages',auth,async(req,res,next)=>{try{
+  const limit=Math.max(1,Math.min(200,Number.parseInt(req.query.limit,10)||100));
+  const rows=await col('flaggedMessages').find({tenantId:req.ctx.tenantId}).sort({createdAt:-1}).limit(limit).toArray();
+  res.json({messages:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)})),count:rows.length});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/webhooks',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({webhooks:[],demo:true});
+  const data=await periskopeRequest('/webhooks');
+  res.json({webhooks:Array.isArray(data)?data:(data.webhooks||data.data||[])});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/webhooks',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Webhook configuration is disabled in demo','DEMO_ACTION_DISABLED');
+  const hookUrl=String(req.body?.hookUrl||process.env.APP_ORIGIN||'').replace(/\/$/,'');
+  const expected=String(process.env.APP_ORIGIN||'https://app.tocstudios.com').replace(/\/$/,'')+'/api/webhooks/periskope';
+  if(hookUrl!==expected)throw new HttpError(400,'Webhook URL must be this workspace’s TOC endpoint','INVALID_WEBHOOK_URL');
+  const allowed=['message.created','message.ack.updated','message.flagged'];
+  const wanted=Array.isArray(req.body?.events)?[...new Set(req.body.events.filter(x=>allowed.includes(String(x))))]:allowed;
+  if(!wanted.length)throw new HttpError(400,'Select at least one supported event','INVALID_WEBHOOK_EVENTS');
+  const existingData=await periskopeRequest('/webhooks');
+  const existing=Array.isArray(existingData)?existingData:(existingData.webhooks||[]);
+  const current=new Set(existing.filter(x=>String(x.hook_url||'').replace(/\/$/,'')===expected&&x.is_subscribed!==false).map(x=>x.integration_name));
+  const missing=wanted.filter(x=>!current.has(x));
+  if(!missing.length)return res.json({ok:true,created:0,message:'All requested webhooks already exist.',webhooks:existing.filter(x=>String(x.hook_url||'').replace(/\/$/,'')===expected)});
+  const data=await periskopeRequest('/webhooks',{method:'POST',body:{hookUrl:expected,integrationName:missing}});
+  await audit(req.ctx,'periskope.webhooks_registered',{events:missing});
+  res.status(201).json({ok:true,created:missing.length,webhooks:Array.isArray(data)?data:(data.webhooks||data.data||[])});
+}catch(e){next(e);}});
 app.patch('/api/integrations/periskope/chats/:chatId/ai',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'AI controls are unavailable in demo','DEMO_ACTION_DISABLED');
   if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Manager permission is required to change Periskope AI settings','ROLE_FORBIDDEN');
   const chatId=String(req.params.chatId||'');
   if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
-  const body={};for(const key of ['ai_reply','ai_flagging'])if(req.body?.[key]!==undefined)body[key]=Boolean(req.body[key]);
-  if(!Object.keys(body).length)throw new HttpError(400,'Provide ai_reply or ai_flagging','INVALID_AI_SETTINGS');
+  const body={};
+  if(req.body?.ai_reply!==undefined)body.is_agent_allowed=Boolean(req.body.ai_reply);
+  if(req.body?.ai_flagging!==undefined)body.is_flagging_allowed=Boolean(req.body.ai_flagging);
+  if(req.body?.is_agent_allowed!==undefined)body.is_agent_allowed=Boolean(req.body.is_agent_allowed);
+  if(req.body?.is_flagging_allowed!==undefined)body.is_flagging_allowed=Boolean(req.body.is_flagging_allowed);
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide ai_reply/ai_flagging settings','INVALID_AI_SETTINGS');
   const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body});
   await audit(req.ctx,'periskope.chat_ai_updated',{chatId,settings:Object.keys(body)});
   res.json(data);
@@ -1225,6 +1764,95 @@ app.put('/api/integrations/periskope/groups/selection',auth,requireRole('owner',
   await audit(req.ctx,'periskope.groups_selection_updated',{selectedCount:selectedChatIds.length,hiddenCount:hiddenChatIds.length});
   res.json({ok:true,selectedChatIds,hiddenChatIds});
 }catch(e){next(e);}});
+app.get('/api/integrations/periskope/chats',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({chats:[],count:0,demo:true});
+  const query={offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.max(1,Math.min(500,Number.parseInt(req.query.limit,10)||100))};
+  for(const key of ['chat_type','q','label','start_time','end_time','status'])if(req.query[key])query[key]=String(req.query[key]).slice(0,300);
+  const data=await periskopeRequest('/chats',{query});
+  const chats=Array.isArray(data.chats)?data.chats:(Array.isArray(data.data?.chats)?data.data.chats:[]);
+  res.json({chats,count:Number(data.count??chats.length),from:data.from??query.offset,to:data.to??query.offset+chats.length});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/broadcasts/:broadcastId/status',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({demo:true,status:'sample',jobs:[]});
+  const id=String(req.params.broadcastId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
+  const data=await periskopeRequest('/message/queues',{method:'POST',body:{broadcast_id:id}});
+  const jobs=Array.isArray(data)?data:(data.jobs||data.data||[]);
+  const counts={total:jobs.length,sent:jobs.filter(x=>['sent','delivered','read','played'].includes(String(x.status||'').toLowerCase())).length,failed:jobs.filter(x=>String(x.status||'').toLowerCase()==='failed').length,pending:jobs.filter(x=>['queued','scheduled','sending','pending'].includes(String(x.status||'').toLowerCase())).length,delivered:jobs.filter(x=>['delivered','read','played'].includes(String(x.status||'').toLowerCase())).length,read:jobs.filter(x=>['read','played'].includes(String(x.status||'').toLowerCase())).length};
+  await col('broadcastLogs').updateOne({tenantId:req.ctx.tenantId,broadcastId:id},{$set:{lastStatusCheckAt:new Date(),statusCounts:counts}});
+  res.json({broadcastId:id,counts,jobs});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/groups/:chatId/sync',auth,async(req,res,next)=>{try{
+  const chatId=String(req.params.chatId||'');
+  if(!chatId.endsWith('@g.us')||chatId.length>200)throw new HttpError(400,'A valid WhatsApp group ID is required','INVALID_GROUP_ID');
+  if(req.ctx.isPreviewDemo){
+    const seeds={
+      'demo-store-team@g.us':[
+        {message_id:'demo-group-1',body:'Narsingi has 12 red roses left. Weekend demand expected to be higher.',author:'Store Manager',timestamp:new Date().toISOString()},
+        {message_id:'demo-group-2',body:'Sunflowers available tomorrow morning. 20 stems at ₹45 each.',author:'Store Manager',timestamp:new Date().toISOString()}
+      ],
+      'demo-flower-market@g.us':[
+        {message_id:'demo-group-3',body:'Fresh sunflower bunches available tomorrow morning. Revised wholesale rate ₹420 per bunch.',author:'Supplier',timestamp:new Date().toISOString()},
+        {message_id:'demo-group-4',body:'Red roses currently out of stock until Friday.',author:'Supplier',timestamp:new Date().toISOString()}
+      ],
+      'demo-events@g.us':[
+        {message_id:'demo-group-5',body:'Need 40 white roses and 20 orchids for a corporate event on Saturday.',author:'Events Desk',timestamp:new Date().toISOString()}
+      ]
+    };
+    const messages=seeds[chatId]||[];
+    const stored=[];for(const msg of messages){const r=await persistPeriskopeGroupMessage(req.ctx.tenantId,chatId,msg,'Demo group');stored.push(r);}
+    return res.json({ok:true,demo:true,fetched:messages.length,stored:messages.length,signals:stored.reduce((n,x)=>n+x.signals,0)});
+  }
+  const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
+  if(!(prefs?.selectedChatIds||[]).includes(chatId))throw new HttpError(403,'Only active operational groups can be synced','GROUP_ACCESS_REQUIRED');
+  const offset=Math.max(0,Math.min(50000,Number.parseInt(req.body?.offset,10)||0));
+  const limit=Math.max(1,Math.min(1000,Number.parseInt(req.body?.limit,10)||500));
+  const query={offset,limit};
+  if(typeof req.body?.start_time==='string'&&req.body.start_time.trim())query.start_time=req.body.start_time.trim().slice(0,40);
+  const payload=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/messages',{query});
+  const messages=Array.isArray(payload.messages)?payload.messages:(Array.isArray(payload.data?.messages)?payload.data.messages:[]);
+  const group=await periskopeRequest('/chats/'+encodeURIComponent(chatId));
+  const groupName=String(group.chat_name||group.chat?.chat_name||'');
+  let stored=0,signals=0;
+  for(let i=0;i<messages.length;i+=25){
+    const batch=messages.slice(i,i+25);
+    const results=await Promise.all(batch.map(msg=>persistPeriskopeGroupMessage(req.ctx.tenantId,chatId,msg,groupName)));
+    stored+=results.filter(x=>x.stored).length;
+    signals+=results.reduce((n,x)=>n+x.signals,0);
+  }
+  await audit(req.ctx,'periskope.group_messages_synced',{chatId,fetched:messages.length,stored,signals});
+  res.json({ok:true,chatId,groupName,fetched:messages.length,stored,signals,from:payload.from??offset+1,to:payload.to??offset+messages.length,count:payload.count??messages.length,hasMore:messages.length===limit});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/groups/:chatId/messages',auth,async(req,res,next)=>{try{
+  const chatId=String(req.params.chatId||'');
+  if(!chatId.endsWith('@g.us')||chatId.length>200)throw new HttpError(400,'A valid WhatsApp group ID is required','INVALID_GROUP_ID');
+  if(req.ctx.isPreviewDemo){
+    const rows=await col('periskopeGroupMessages').find({tenantId:req.ctx.tenantId,chatId}).sort({createdAt:-1}).limit(250).toArray();
+    return res.json({messages:rows.map(({_id,tenantId,...m})=>({...m,id:String(_id)})),demo:true});
+  }
+  const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
+  if(!(prefs?.selectedChatIds||[]).includes(chatId))throw new HttpError(403,'Only active operational groups can be viewed','GROUP_ACCESS_REQUIRED');
+  const limit=Math.max(1,Math.min(250,Number.parseInt(req.query.limit,10)||100));
+  const rows=await col('periskopeGroupMessages').find({tenantId:req.ctx.tenantId,chatId}).sort({createdAt:-1}).limit(limit).toArray();
+  res.json({messages:rows.map(({_id,tenantId,...m})=>({...m,id:String(_id)})),count:rows.length});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/group-signals',auth,async(req,res,next)=>{try{
+  const status=['pending','approved','dismissed'].includes(String(req.query.status||''))?String(req.query.status):'pending';
+  const limit=Math.max(1,Math.min(300,Number.parseInt(req.query.limit,10)||100));
+  const rows=await col('groupProductSignals').find({tenantId:req.ctx.tenantId,reviewStatus:status}).sort({createdAt:-1}).limit(limit).toArray();
+  res.json({signals:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)})),count:rows.length});
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/group-signals/:signalId/review',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(!ObjectId.isValid(req.params.signalId))throw new HttpError(400,'Signal ID is invalid','INVALID_SIGNAL_ID');
+  const action=String(req.body?.action||'');
+  if(!['approve','dismiss'].includes(action))throw new HttpError(400,'Choose approve or dismiss','INVALID_SIGNAL_ACTION');
+  const status=action==='approve'?'approved':'dismissed';
+  const result=await col('groupProductSignals').updateOne({tenantId:req.ctx.tenantId,_id:new ObjectId(req.params.signalId),reviewStatus:'pending'},{$set:{reviewStatus:status,reviewedBy:req.ctx.userId,reviewedAt:new Date()}});
+  if(!result.modifiedCount)throw new HttpError(404,'Pending signal not found','SIGNAL_NOT_FOUND');
+  await audit(req.ctx,'periskope.group_signal_reviewed',{signalId:req.params.signalId,status});
+  res.json({ok:true,status,message:status==='approved'?'Signal verified for operational reference. Inventory balances were not changed.':'Signal dismissed.'});
+}catch(e){next(e);}});
+
 app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({conversations:previewDemoConversations});const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
 app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{
   try {
