@@ -1888,9 +1888,9 @@ async function syncPeriskopeContactNames(tenantId,storeId){
       const rows=Array.isArray(page.contacts)?page.contacts:(Array.isArray(page.data?.contacts)?page.data.contacts:[]);
       total=Number(page.count??rows.length);
       for(const contact of rows){
-        const id=String(contact.contact_id||contact.id||contact.phone||'').replace(/@c\\.us$/i,'').replace(/\\D/g,'');
-        const name=clean(contact.contact_name||contact.name||contact.push_name||contact.display_name).replace(/\\s+/g,' ').slice(0,100);
-        if(id&&name&&!/^[+\\d\\s().-]+$/.test(name))contactMap.set(id,name);
+        const id=String(contact.contact_id||contact.id||contact.phone||'').replace(/@c\.us$/i,'').replace(/\D/g,'');
+        const name=clean(contact.contact_name||contact.name||contact.push_name||contact.display_name).replace(/\s+/g,' ').slice(0,100);
+        if(id&&name&&!/^[+\d\s().-]+$/.test(name))contactMap.set(id,name);
       }
       if(!rows.length)break;
       offset+=rows.length;
@@ -1900,7 +1900,7 @@ async function syncPeriskopeContactNames(tenantId,storeId){
       const conversations=await col('conversations').find({tenantId,storeId},{projection:{phone:1}}).limit(2000).toArray();
       const operations=[];
       for(const conversation of conversations){
-        const phone=String(conversation.phone||'').replace(/\\D/g,'');
+        const phone=String(conversation.phone||'').replace(/\D/g,'');
         const name=contactMap.get(phone);
         if(name)operations.push({updateOne:{filter:{_id:conversation._id,tenantId,storeId},update:{$set:{customerName:name,whatsappName:name,nameSource:'periskope_contact',nameUpdatedAt:new Date()}}}});
       }
