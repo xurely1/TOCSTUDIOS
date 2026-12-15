@@ -916,7 +916,7 @@ app.post('/api/integrations/periskope/broadcast',auth,async(req,res,next)=>{try{
   }
   if(req.body?.delay!==undefined){
     const delay=Number(req.body.delay);
-    if(!Number.isFinite(delay)||delay<1||delay>60)throw new HttpError(400,'Broadcast delay must be between 1 and 60 seconds','INVALID_BROADCAST_DELAY');
+    if(!Number.isFinite(delay)||delay<0||delay>60)throw new HttpError(400,'Broadcast delay must be between 0 and 60 seconds','INVALID_BROADCAST_DELAY');
     body.delay=delay;
   }
   const data=await periskopeRequest('/message/broadcast',{method:'POST',body});
@@ -952,6 +952,82 @@ app.post('/api/integrations/periskope/chats/:chatId/ai',auth,async(req,res,next)
   if(!Object.keys(body).length)throw new HttpError(400,'Provide ai_reply or ai_flagging','INVALID_AI_SETTINGS');
   const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body});
   await audit(req.ctx,'periskope.chat_ai_updated',{chatId,settings:Object.keys(body)});
+  res.json(data);
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/conversations/:conversationId/notes',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({notes:[],count:0,demo:true});
+  const id=String(req.params.conversationId||'');
+  if(!ObjectId.isValid(id))throw new HttpError(400,'Conversation ID is invalid','INVALID_CONVERSATION');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(id)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const data=await periskopeRequest('/chats/'+encodeURIComponent(conv.providerChatId||conv.phone+'@c.us')+'/notes',{query:{limit:100,offset:0}});
+  const notes=Array.isArray(data.notes)?data.notes:(Array.isArray(data.data?.notes)?data.data.notes:[]);
+  res.json({notes,count:Number(data.count??notes.length)});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/notes',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Private notes are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const id=String(req.params.conversationId||'');
+  if(!ObjectId.isValid(id))throw new HttpError(400,'Conversation ID is invalid','INVALID_CONVERSATION');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(id)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=clean(req.body?.message);
+  if(!message||message.length>4000)throw new HttpError(400,'Enter a private note up to 4,000 characters','INVALID_NOTE');
+  const data=await periskopeRequest('/note/create',{method:'POST',body:{chat_id:conv.providerChatId||conv.phone+'@c.us',message}});
+  await audit(req.ctx,'periskope.private_note_created',{conversationId:id});
+  res.status(201).json(data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/read',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({ok:true,demo:true});
+  const id=String(req.params.conversationId||'');
+  if(!ObjectId.isValid(id))throw new HttpError(400,'Conversation ID is invalid','INVALID_CONVERSATION');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(id)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  await periskopeRequest('/chats/'+encodeURIComponent(conv.providerChatId||conv.phone+'@c.us')+'/read',{method:'POST'});
+  await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{unreadCount:0,updatedAt:new Date()}});
+  res.json({ok:true});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/messages/:messageId/reaction',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message reactions are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const conversationId=String(req.params.conversationId||''),messageId=String(req.params.messageId||''),reaction=String(req.body?.reaction||'').trim();
+  if(!ObjectId.isValid(conversationId)||!messageId||messageId.length>220||!reaction||reaction.length>16)throw new HttpError(400,'Provide a valid conversation, message and emoji reaction','INVALID_REACTION');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(conversationId)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}]}));
+  if(!message||String(message.conversationId)!==String(conv._id))throw new HttpError(404,'Message not found','MESSAGE_NOT_FOUND');
+  const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
+  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/react',{method:'POST',body:{reaction}});
+  await audit(req.ctx,'periskope.message_reaction_added',{conversationId,messageId:externalId,reaction});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/chats/labels',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Chat label updates are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const chatIds=Array.isArray(req.body?.chat_ids)?[...new Set(req.body.chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
+  const labels=String(req.body?.labels??'');
+  if(!chatIds.length||chatIds.length>200||chatIds.some(x=>x.length>200)||labels.length>500)throw new HttpError(400,'Provide 1–200 valid chat IDs and a labels value up to 500 characters','INVALID_CHAT_LABELS');
+  const data=await periskopeRequest('/chats/labels',{method:'PATCH',body:{chat_ids:chatIds,labels}});
+  await audit(req.ctx,'periskope.chat_labels_updated',{chatCount:chatIds.length});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/contacts/labels',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Contact label updates are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const contactIds=Array.isArray(req.body?.contact_ids)?[...new Set(req.body.contact_ids.map(x=>String(x).replace(/\\D/g,'' )).filter(Boolean))]:[];
+  const labels=String(req.body?.labels??'');
+  if(!contactIds.length||contactIds.length>200||contactIds.some(x=>!/^[0-9]{8,15}$/.test(x))||labels.length>500)throw new HttpError(400,'Provide 1–200 valid contact numbers and a labels value up to 500 characters','INVALID_CONTACT_LABELS');
+  const data=await periskopeRequest('/contacts/labels',{method:'PATCH',body:{contact_ids:contactIds,labels}});
+  await audit(req.ctx,'periskope.contact_labels_updated',{contactCount:contactIds.length});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/groups/:chatId/settings',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Group settings are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const chatId=String(req.params.chatId||'');
+  if(!chatId.endsWith('@g.us')||chatId.length>200)throw new HttpError(400,'A valid WhatsApp group ID is required','INVALID_GROUP_ID');
+  const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
+  const allowed=[...(prefs?.selectedChatIds||[]),...(prefs?.hiddenChatIds||[])];
+  if(!allowed.includes(chatId))throw new HttpError(403,'Select or discover the group in Group Intelligence before changing its settings','GROUP_ACCESS_REQUIRED');
+  const body={};for(const key of ['addMembersAdminsOnly','description','image','infoAdminsOnly','messagesAdminsOnly','name','ephemeral','joinApprovalAdminsOnly'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide at least one group setting','EMPTY_GROUP_UPDATE');
+  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/settings',{method:'POST',body});
+  await audit(req.ctx,'periskope.group_settings_updated',{chatId,fields:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
 app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
