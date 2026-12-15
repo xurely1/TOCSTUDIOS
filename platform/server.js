@@ -1503,11 +1503,15 @@ app.post('/api/integrations/periskope/chats/bulk-actions',auth,requireRole('owne
   const chatIds=Array.isArray(req.body?.chat_ids)?[...new Set(req.body.chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
   const action=String(req.body?.action||'');
   if(!chatIds.length||chatIds.length>100||chatIds.some(id=>id.length>200))throw new HttpError(400,'Select between 1 and 100 valid chat IDs','INVALID_BULK_CHAT_ACTION');
-  if(!['mark_read','apply_labels','clear_labels','enable_ai','disable_ai','enable_flagging','disable_flagging','close','reopen','add_group_members'].includes(action))throw new HttpError(400,'Unsupported bulk chat action','INVALID_BULK_CHAT_ACTION');
+  if(!['mark_read','apply_labels','clear_labels','enable_ai','disable_ai','enable_flagging','disable_flagging','close','reopen','add_group_members','assign','unassign','set_custom_properties'].includes(action))throw new HttpError(400,'Unsupported bulk chat action','INVALID_BULK_CHAT_ACTION');
   const labels=String(req.body?.labels||'').trim();
+  const participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\D/g,'')).filter(Boolean))]:[];
+  const customProperties=req.body?.custom_properties;
+  const assignee=clean(req.body?.assigned_to).slice(0,254);
   if(action==='apply_labels'&&(!labels||labels.length>500))throw new HttpError(400,'Enter labels up to 500 characters','INVALID_CHAT_LABELS');
-  const participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\\D/g,'')).filter(Boolean))]:[];
   if(action==='add_group_members'&&(!participants.length||participants.length>100||participants.some(x=>!/^[0-9]{8,15}$/.test(x))||chatIds.some(id=>!id.endsWith('@g.us'))))throw new HttpError(400,'Add Group Members requires 1–100 international phone numbers and group IDs only','INVALID_GROUP_BULK_ACTION');
+  if(action==='assign'&&!/^\S+@\S+\.\S+$/.test(assignee))throw new HttpError(400,'Enter a valid member email address','INVALID_CHAT_ASSIGNEE');
+  if(action==='set_custom_properties'&&(!customProperties||typeof customProperties!=='object'||Array.isArray(customProperties)||!Object.keys(customProperties).length||Object.keys(customProperties).length>30))throw new HttpError(400,'Provide a JSON object containing 1–30 custom property values','INVALID_CHAT_PROPERTIES');
   const failures=[],results=[];
   for(const chatId of chatIds){
     try{
@@ -1518,6 +1522,9 @@ app.post('/api/integrations/periskope/chats/bulk-actions',auth,requireRole('owne
       else if(action==='enable_ai'||action==='disable_ai')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:{is_agent_allowed:action==='enable_ai'}});
       else if(action==='enable_flagging'||action==='disable_flagging')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:{is_flagging_allowed:action==='enable_flagging'}});
       else if(action==='add_group_members')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/add',{method:'POST',body:{participants}});
+      else if(action==='assign')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{assigned_to:assignee}});
+      else if(action==='unassign')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{assigned_to:null}});
+      else if(action==='set_custom_properties')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{custom_properties:customProperties}});
       else data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{status:action==='close'?'closed':'open'}});
       results.push({chatId,ok:true});
     }catch(error){failures.push({chatId,error:String(error.message||error).slice(0,180)});}
