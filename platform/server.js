@@ -53,7 +53,7 @@ async function connect() {
       col('periskopeGroupMessages').createIndex({tenantId:1,chatId:1,messageId:1},{unique:true,name:'tenant_group_message_unique'}),
       col('flaggedMessages').createIndex({tenantId:1,messageId:1},{unique:true,name:'tenant_flagged_message_unique'}),
       col('flaggedMessages').createIndex({tenantId:1,createdAt:-1},{name:'tenant_flagged_messages_recent'}),
-      col('flaggedMessages').createIndex({tenantId:1,createdAt:-1},{name:'tenant_flagged_messages_recent'}),
+
 
       col('periskopeGroupMessages').createIndex({tenantId:1,chatId:1,createdAt:-1},{name:'tenant_group_messages_recent'}),
       col('groupProductSignals').createIndex({tenantId:1,signalKey:1},{unique:true,name:'tenant_group_signal_unique'}),
@@ -1291,6 +1291,37 @@ app.post('/api/integrations/periskope/properties',auth,requireRole('owner','admi
   const data=await periskopeRequest('/properties/create',{method:'POST',body});
   await audit(req.ctx,'periskope.custom_property_created',{name,type,kind});
   res.status(201).json(data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/properties/:propertyId/update',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Custom property updates are disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.propertyId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Property ID is invalid','INVALID_PROPERTY_ID');
+  const body={};
+  if(req.body?.name!==undefined){const name=clean(req.body.name);if(!name||name.length>100)throw new HttpError(400,'Property name must contain 1–100 characters','INVALID_PROPERTY_NAME');body.name=name;}
+  if(req.body?.section!==undefined)body.section=req.body.section===null?'':clean(req.body.section).slice(0,80);
+  if(req.body?.mandatory!==undefined){if(typeof req.body.mandatory!=='boolean')throw new HttpError(400,'mandatory must be true or false','INVALID_PROPERTY_MANDATORY');body.mandatory=req.body.mandatory;}
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide name, section or mandatory','EMPTY_PROPERTY_UPDATE');
+  const data=await periskopeRequest('/properties/'+encodeURIComponent(id),{method:'POST',body});
+  await audit(req.ctx,'periskope.custom_property_updated',{propertyId:id,fields:Object.keys(body)});
+  res.json(data);
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/flagged-messages/:messageId/review',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(!ObjectId.isValid(req.params.messageId))throw new HttpError(400,'Flagged message ID is invalid','INVALID_FLAGGED_MESSAGE_ID');
+  const action=String(req.body?.action||'');
+  if(!['handled','dismissed','pending'].includes(action))throw new HttpError(400,'Choose handled, dismissed or pending','INVALID_FLAGGED_REVIEW');
+  const result=await col('flaggedMessages').updateOne({tenantId:req.ctx.tenantId,_id:new ObjectId(req.params.messageId)},{$set:{reviewStatus:action,reviewedBy:req.ctx.userId,reviewedAt:new Date(),updatedAt:new Date()}});
+  if(!result.modifiedCount)throw new HttpError(404,'Flagged message not found or unchanged','FLAGGED_MESSAGE_NOT_FOUND');
+  await audit(req.ctx,'periskope.flagged_message_reviewed',{messageId:req.params.messageId,status:action});
+  res.json({ok:true,reviewStatus:action});
+}catch(e){next(e);}});
+app.delete('/api/integrations/periskope/broadcasts/:broadcastId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Broadcast cancellation is disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.broadcastId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
+  const data=await periskopeRequest('/message/broadcast/'+encodeURIComponent(id),{method:'DELETE'});
+  await col('broadcastLogs').updateOne({tenantId:req.ctx.tenantId,broadcastId:id},{$set:{status:String(data.status||'stopped'),stoppedAt:new Date(),updatedAt:new Date()}});
+  await audit(req.ctx,'periskope.broadcast_stopped',{broadcastId:id,status:data.status||'stopped'});
+  res.json({ok:true,...(data||{})});
 }catch(e){next(e);}});
 app.post('/api/integrations/periskope/queue/jobs',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({jobs:[],demo:true});
