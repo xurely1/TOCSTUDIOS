@@ -307,6 +307,30 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     if(event==='message.deleted' && chatId.endsWith('@g.us')) {
       await col('periskopeGroupMessages').updateOne({tenantId:tenant._id,chatId,externalMessageId:deliveryId},{$set:{isDeleted:true,deletedAt:new Date(),updatedAt:new Date()}});
     }
+    if(event==='message.ack.updated' && d.message_id) {
+      await col('messages').updateOne(
+        {tenantId:tenant._id,provider:'periskope',externalMessageId:String(d.message_id)},
+        {$set:{deliveryStatus:String(d.ack||''),deliveryInfo:d.delivery_info||null,deliveredCount:Number(d.delivery_info?.delivered_count||0),readCount:Number(d.delivery_info?.read_count||0),ackUpdatedAt:new Date()}}
+      );
+    }
+    if(event==='message.flagged' || event==='message.unflagged') {
+      const messageId=String(d.message_id||d.id?._serialized||d.unique_id||'');
+      if(messageId)await col('messages').updateOne(
+        {tenantId:tenant._id,provider:'periskope',externalMessageId:messageId},
+        {$set:{isFlagged:event==='message.flagged',flagUpdatedAt:new Date(),flagMetadata:d.flag_metadata||null}}
+      );
+    }
+    if(event==='message.deleted' && !chatId.endsWith('@g.us')) {
+      const messageId=String(d.message_id||d.id?._serialized||d.unique_id||deliveryId);
+      await col('messages').updateOne({tenantId:tenant._id,provider:'periskope',externalMessageId:messageId},{$set:{isDeleted:true,deletedAt:new Date()}});
+    }
+    if(event==='message.updated' && phone && !chatId.endsWith('@g.us')) {
+      const messageId=String(d.message_id||d.id?._serialized||d.unique_id||deliveryId);
+      await col('messages').updateOne(
+        {tenantId:tenant._id,provider:'periskope',externalMessageId:messageId},
+        {$set:{text:body,media:d.media||null,messageType:String(d.message_type||'text'),updatedAt:new Date()}}
+      );
+    }
     if(event==='message.created' && phone && !chatId.endsWith('@g.us')) {
       const store=await col('stores').findOne({tenantId:tenant._id,status:'active',code:'MAIN'});
       if(!store) throw new Error('Default store is not configured');
