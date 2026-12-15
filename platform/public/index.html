@@ -387,16 +387,25 @@ async function loadPeriskopeContacts(){
 function renderPeriskopeContacts(){
   const term=($('#contactsSearch')?.value||'').toLowerCase().trim();
   const rows=periskopeContacts.filter(c=>[c.contact_name,c.name,c.contact_id,c.phone,c.labels].join(' ').toLowerCase().includes(term));
-  $('#contactsList').innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Name</th><th>WhatsApp number</th><th>Labels</th><th>Manage</th></tr></thead><tbody>'+rows.map(c=>'<tr><td><b>'+esc(c.contact_name||c.name||'—')+'</b></td><td>'+esc(c.contact_id||c.phone||'—')+'</td><td>'+esc(Array.isArray(c.labels)?c.labels.join(', '):c.labels||'—')+'</td><td><button type="button" class="btn ghost" data-contact-labels="'+esc(c.contact_id||c.phone||'')+'">Edit labels</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">No matching Periskope contacts.</div>';
-  $('#contactsList').querySelectorAll('[data-contact-labels]').forEach(button=>button.addEventListener('click',async()=>{
-    const contactId=button.dataset.contactLabels;
+  $('#contactsList').innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Name</th><th>WhatsApp number</th><th>Labels</th><th>Type</th><th>Manage</th></tr></thead><tbody>'+rows.map(c=>'<tr><td><b>'+esc(c.contact_name||c.name||'—')+'</b></td><td>'+esc(c.contact_id||c.phone||'—')+'</td><td>'+esc(Array.isArray(c.labels)?c.labels.join(', '):c.labels||'—')+'</td><td>'+ (c.is_internal?'Internal':'Customer')+'</td><td><button type="button" class="btn ghost" data-contact-edit="'+esc(c.contact_id||c.phone||'')+'">Edit contact</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">No matching Periskope contacts.</div>';
+  $('#contactsList').querySelectorAll('[data-contact-edit]').forEach(button=>button.addEventListener('click',async()=>{
+    const contactId=button.dataset.contactEdit;
     const contact=periskopeContacts.find(c=>String(c.contact_id||c.phone||'')===contactId);
-    const current=Array.isArray(contact?.labels)?contact.labels.join(', '):String(contact?.labels||'');
-    const labels=prompt('Comma-separated labels. This replaces the current labels.',current);
+    if(!contact)return;
+    const name=prompt('Periskope display name (blank clears the custom name):',String(contact.contact_name||contact.name||''));
+    if(name===null)return;
+    const currentLabels=Array.isArray(contact.labels)?contact.labels.join(', '):String(contact.labels||'');
+    const labels=prompt('Contact labels (comma-separated; replaces the full list):',currentLabels);
     if(labels===null)return;
-    if(!confirm('Replace labels for this Periskope contact?'))return;
-    try{await api('/api/integrations/periskope/contacts/labels',{method:'PATCH',body:JSON.stringify({contact_ids:[contactId],labels})});await loadPeriskopeContacts();}
-    catch(e){alert(periMessage(e));}
+    const internal=prompt('Mark as internal contact? Enter yes or no:',contact.is_internal?'yes':'no');
+    if(internal===null)return;
+    const is_internal=internal.trim().toLowerCase()==='yes';
+    if(!confirm('Save contact details for '+contactId+' in Periskope?'))return;
+    button.disabled=true;
+    try{
+      await api('/api/integrations/periskope/contacts/'+encodeURIComponent(contactId),{method:'PATCH',body:JSON.stringify({contact_name:name.trim(),labels:labels.trim(),is_internal})});
+      await loadPeriskopeContacts();
+    }catch(e){alert(periMessage(e));button.disabled=false;}
   }));
 }
 async function createPeriskopeContact(){
