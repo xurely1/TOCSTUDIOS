@@ -233,7 +233,7 @@ async function runBrightdayMessageRules(tenant,chatId,messageId,textBody,fromMe)
     if(keywords.length&&!keywords.some(k=>body.toLowerCase().includes(k)))continue;
     const prior=await col('automationRuns').findOne({tenantId:tenant._id,ruleId:String(rule._id),externalMessageId:messageId});
     if(prior)continue;
-    const run={tenantId:tenant._id,ruleId:String(rule._id),ruleName:rule.name,externalMessageId:messageId,chatId,status:'running',createdAt:new Date()};
+    const run={tenantId:tenant._id,ruleId:String(rule._id),ruleName:rule.name,action,externalMessageId:messageId,chatId,status:'running',createdAt:new Date()};
     try{
       const action=rule.action||'create_ticket';
       let output=null;
@@ -350,7 +350,7 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
           tenantId:tenant._id,storeId:store._id,conversationId:String(conversation._id),provider:'periskope',
           externalMessageId:externalId,periskopeUniqueId:String(d.unique_id||d.id?.id||''),
           direction:fromMe?'outbound':'inbound',type:String(d.message_type||'text'),text:body,
-          deliveryStatus:String(d.ack||''),media:d.media||null,performedBy:String(d.performed_by||d.sender_phone||''),createdAt:d.timestamp?new Date(d.timestamp):now
+          deliveryStatus:String(d.ack||''),media:d.media||null,isFlagged:Boolean(d.flag_status||d.is_flagged),flagMetadata:d.flag_metadata||null,performedBy:String(d.performed_by||d.sender_phone||''),createdAt:d.timestamp?new Date(d.timestamp):now
         }},
         {upsert:true}
       );
@@ -1300,7 +1300,7 @@ app.get('/api/integrations/periskope/webhooks',auth,async(req,res,next)=>{try{
 app.post('/api/integrations/periskope/webhooks/ensure',auth,requireRole('owner','admin'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Webhook configuration is unavailable in demo workspace','DEMO_ACTION_DISABLED');
   const hookUrl=String(process.env.APP_ORIGIN||'https://app.tocstudios.com').replace(/\/$/,'')+'/api/webhooks/periskope';
-  const desired=['chat.created','chat.notification.created','message.created','message.updated','message.ack.updated','message.flagged','message.unflagged','ticket.created','ticket.updated','ticket.deleted','note.created','reaction.created','org.phone.connected','org.phone.disconnected','org.phone.updated'];
+  const desired=['chat.created','chat.notification.created','message.created','message.updated','message.deleted','message.ack.updated','message.flagged','message.unflagged','ticket.created','ticket.updated','ticket.deleted','note.created','reaction.created','org.phone.connected','org.phone.disconnected','org.phone.updated'];
   const current=await scopedPeriskopeRequest(req,'/webhooks',{query:{hook_url:hookUrl}});
   const rows=Array.isArray(current)?current:(current.webhooks||current.data||[]);
   const active=new Set(rows.filter(x=>x.is_subscribed!==false).map(x=>x.integration_name));
