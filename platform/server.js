@@ -70,6 +70,12 @@ async function auth(req,res,next) {
     let claims;
     try { claims=jwt.verify(token,process.env.JWT_SECRET,{algorithms:['HS256'],issuer:'toc-studios',audience:'toc-platform'}); }
     catch { throw new HttpError(401,'Session expired. Sign in again','SESSION_INVALID'); }
+    if(claims.previewDemo===true){
+      if(!previewPublicDemoEnabled()||claims.tenantId!==PREVIEW_DEMO_TENANT_ID)throw new HttpError(401,'Preview demo session is not valid here','SESSION_INVALID');
+      req.user={_id:PREVIEW_DEMO_USER_ID,email:'preview@tocstudios.invalid',name:'Preview Visitor',sessionVersion:0};
+      req.ctx=Object.freeze({tenantId:PREVIEW_DEMO_TENANT_ID,userId:PREVIEW_DEMO_USER_ID,role:'owner',storeId:null,tenantName:'BrightDay Florals · Demo Workspace',isPreviewDemo:true});
+      return next();
+    }
     if (!ObjectId.isValid(claims.sub)) throw new HttpError(401,'Invalid session','SESSION_INVALID');
     const user=await col('users').findOne({_id:new ObjectId(claims.sub),active:true});
     if (!user) throw new HttpError(401,'Account inactive','ACCOUNT_INACTIVE');
@@ -88,6 +94,44 @@ async function auth(req,res,next) {
 function requireRole(...roles) { return (req,_res,next)=>roles.includes(req.ctx?.role)?next():next(new HttpError(403,'Insufficient workspace permission','ROLE_FORBIDDEN')); }
 const STAY_SIGNED_IN_SECONDS = 30 * 24 * 60 * 60;
 function sessionCookie(res,token,staySignedIn=false) { const duration=staySignedIn?STAY_SIGNED_IN_SECONDS:SESSION_SECONDS; res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:duration*1000,path:'/'}); }
+
+const PREVIEW_DEMO_TENANT_ID='toc-public-preview-demo';
+const PREVIEW_DEMO_USER_ID='65d900000000000000000001';
+const PREVIEW_DEMO_STORES=[
+ {id:'65d900000000000000000101',name:'Narsingi',code:'NAR'},
+ {id:'65d900000000000000000102',name:'Gachibowli',code:'GAC'},
+ {id:'65d900000000000000000103',name:'Kokapet',code:'KOK'}
+];
+function previewPublicDemoEnabled(){
+ return process.env.VERCEL==='1'
+  && process.env.VERCEL_ENV==='preview'
+  && process.env.VERCEL_GIT_COMMIT_REF==='whatsapp-inventory-dashboard-preview';
+}
+const previewDemoConversations=[
+ {id:'65d900000000000000000201',storeId:PREVIEW_DEMO_STORES[0].id,providerChatId:'demo-ananya',phone:'DEMO-WA-001',customerName:'Ananya Reddy',channel:'WhatsApp',status:'open',unreadCount:2,lastMessageAt:'2026-12-15T15:42:00.000Z',lastMessagePreview:'Can you make a bouquet with 20 red roses for 7 PM today?'},
+ {id:'65d900000000000000000202',storeId:PREVIEW_DEMO_STORES[2].id,providerChatId:'demo-sai',phone:'DEMO-WA-002',customerName:'Sai Teja',channel:'WhatsApp',status:'open',unreadCount:1,lastMessageAt:'2026-12-15T15:25:00.000Z',lastMessagePreview:'Do you have 12 sunflowers available at Kokapet?'},
+ {id:'65d900000000000000000203',storeId:PREVIEW_DEMO_STORES[1].id,providerChatId:'demo-meera',phone:'DEMO-WA-003',customerName:'Meera Events',channel:'WhatsApp',status:'open',unreadCount:0,lastMessageAt:'2026-12-15T14:58:00.000Z',lastMessagePreview:'We need 40 white roses for a corporate event tomorrow morning.'}
+];
+const previewDemoMessageSeeds={
+ '65d900000000000000000201':[
+  {id:'demo-msg-201-1',direction:'inbound',text:'Hi! Can you make a bouquet with 20 red roses for 7 PM today?',createdAt:'2026-12-15T15:31:00.000Z'},
+  {id:'demo-msg-201-2',direction:'outbound',text:'Absolutely. I will check availability with our Narsingi store.',createdAt:'2026-12-15T15:34:00.000Z'},
+  {id:'demo-msg-201-3',direction:'inbound',text:'Please confirm quickly. I can pick it up from the store.',createdAt:'2026-12-15T15:42:00.000Z'}
+ ],
+ '65d900000000000000000202':[
+  {id:'demo-msg-202-1',direction:'inbound',text:'Do you have 12 sunflowers available at Kokapet?',createdAt:'2026-12-15T15:25:00.000Z'}
+ ],
+ '65d900000000000000000203':[
+  {id:'demo-msg-203-1',direction:'inbound',text:'We need 40 white roses for a corporate event tomorrow morning.',createdAt:'2026-12-15T14:48:00.000Z'},
+  {id:'demo-msg-203-2',direction:'outbound',text:'Thank you. We are checking the quantity and delivery slot.',createdAt:'2026-12-15T14:58:00.000Z'}
+ ]
+};
+const previewDemoGroups=[
+ {chatId:'demo-store-team@g.us',name:'Store Team · BrightDay',latestMessage:'Narsingi has 12 red roses left. Weekend demand expected to be higher.',latestMessageAt:'2026-12-15T15:15:00.000Z',memberCount:8},
+ {chatId:'demo-flower-market@g.us',name:'Flower Market Suppliers',latestMessage:'Fresh sunflower bunches available tomorrow morning. Revised wholesale rate shared with managers.',latestMessageAt:'2026-12-15T14:45:00.000Z',memberCount:11},
+ {chatId:'demo-events@g.us',name:'Events & Bulk Orders',latestMessage:'Need 40 white roses and 20 orchids for a corporate event on Saturday.',latestMessageAt:'2026-12-15T13:58:00.000Z',memberCount:6}
+];
+
 function previewDirectOwnerAccessEnabled() {
   return process.env.VERCEL === '1'
     && process.env.VERCEL_ENV === 'preview'
@@ -203,6 +247,14 @@ const setupLimiter=rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:'draft
 const passwordChangeLimiter=rateLimit({windowMs:15*60*1000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
 
 app.get('/api/health',async(_req,res)=>{try{await connect();res.json({ok:true,database:'connected',authConfigured:jwtConfigured,app:'toc-platform'});}catch(e){res.status(503).json({ok:false,code:e.code||'DATABASE_UNAVAILABLE'});}});
+app.post('/api/auth/public-preview-demo',loginLimiter,async(req,res,next)=>{try{
+ if(!previewPublicDemoEnabled())throw new HttpError(404,'Not found','NOT_FOUND');
+ if(!jwtConfigured)throw new HttpError(503,'Preview authentication is unavailable','AUTH_NOT_CONFIGURED');
+ const token=jwt.sign({tenantId:PREVIEW_DEMO_TENANT_ID,previewDemo:true},process.env.JWT_SECRET,{subject:PREVIEW_DEMO_USER_ID,expiresIn:2*60*60,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
+ res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:2*60*60*1000,path:'/'});
+ res.json({user:{id:PREVIEW_DEMO_USER_ID,email:'preview@tocstudios.invalid',name:'Preview Visitor',tenantId:PREVIEW_DEMO_TENANT_ID,tenantName:'BrightDay Florals · Demo Workspace',role:'owner',storeId:null,isPreviewDemo:true},previewAccess:true,expiresIn:2*60*60});
+}catch(e){next(e);}});
+
 app.get('/api/onboarding/status',async(_req,res,next)=>{try{await connect();const count=await col('tenants').countDocuments({});res.json({setupRequired:count===0,tenantCount:count});}catch(e){next(e);}});
 app.post('/api/onboarding',setupLimiter,async(req,res,next)=>{
   try {
@@ -345,9 +397,9 @@ app.post('/api/auth/password',auth,loginLimiter,async(req,res,next)=>{
 });
 app.post('/api/auth/logout',(req,res)=>{res.clearCookie(COOKIE,{httpOnly:true,secure:true,sameSite:'lax',path:'/'});res.json({ok:true});});
 app.get('/api/auth/me',auth,(req,res)=>res.json({user:{id:String(req.user._id),email:req.user.email,name:req.user.name,tenantId:req.ctx.tenantId,tenantName:req.ctx.tenantName,role:req.ctx.role,storeId:req.ctx.storeId}}));
-app.get('/api/stores',auth,async(req,res,next)=>{try{const filter=tenantFilter(req.ctx,{status:'active'});if(req.ctx.role==='operator')filter._id=req.ctx.storeId;const stores=await col('stores').find(filter).sort({name:1}).toArray();res.json({stores:stores.map(s=>({id:s._id,name:s.name,code:s.code,status:s.status}))});}catch(e){next(e);}});
+app.get('/api/stores',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({stores:PREVIEW_DEMO_STORES.map(x=>({...x,status:'active'}))});const filter=tenantFilter(req.ctx,{status:'active'});if(req.ctx.role==='operator')filter._id=req.ctx.storeId;const stores=await col('stores').find(filter).sort({name:1}).toArray();res.json({stores:stores.map(s=>({id:s._id,name:s.name,code:s.code,status:s.status}))});}catch(e){next(e);}});
 app.post('/api/stores',auth,requireRole('owner','admin'),async(req,res,next)=>{try{const name=clean(req.body?.name).slice(0,100),code=clean(req.body?.code).toUpperCase();if(!name||!/^[A-Z0-9_-]{2,24}$/.test(code))throw new HttpError(400,'Valid store name and 2–24 character code required','INVALID_STORE');const store={_id:new ObjectId().toString(),tenantId:req.ctx.tenantId,name,code,status:'active',createdAt:new Date()};await col('stores').insertOne(store);await audit(req.ctx,'store.created',{storeId:store._id,code});res.status(201).json({store:{id:store._id,name,code,status:'active'}});}catch(e){if(e.code===11000)return next(new HttpError(409,'Store code already exists in this workspace','STORE_CODE_EXISTS'));next(e);}});
-app.get('/api/records',auth,async(req,res,next)=>{try{const type=clean(req.query.type);if(!['product','order','customer','stock-movement'].includes(type))throw new HttpError(400,'Unsupported record type','INVALID_RECORD_TYPE');const filter=scopedStoreFilter(req.ctx,{type,...(req.query.storeId?{storeId:String(req.query.storeId)}:{})});const rows=await col('records').find(filter).sort({updatedAt:-1}).limit(500).toArray();res.json({records:rows.map(({_id,tenantId,...r})=>({...r,id:String(_id)}))});}catch(e){next(e);}});
+app.get('/api/records',auth,async(req,res,next)=>{try{const type=clean(req.query.type);if(req.ctx.isPreviewDemo){const rows=type==='order'?[{id:'demo-order-001',data:{name:'BD-2401 · Ananya Reddy',details:'Red rose bouquet · Narsingi',amount:'₹2,400'},updatedAt:'2026-12-15T15:30:00.000Z'},{id:'demo-order-002',data:{name:'BD-2398 · Meera Events',details:'Corporate event flowers · Gachibowli',amount:'₹6,800'},updatedAt:'2026-12-15T14:55:00.000Z'}]:[];return res.json({records:rows});}if(!['product','order','customer','stock-movement'].includes(type))throw new HttpError(400,'Unsupported record type','INVALID_RECORD_TYPE');const filter=scopedStoreFilter(req.ctx,{type,...(req.query.storeId?{storeId:String(req.query.storeId)}:{})});const rows=await col('records').find(filter).sort({updatedAt:-1}).limit(500).toArray();res.json({records:rows.map(({_id,tenantId,...r})=>({...r,id:String(_id)}))});}catch(e){next(e);}});
 app.post('/api/records',auth,async(req,res,next)=>{try{const type=clean(req.body?.type),data=req.body?.data||{},storeId=clean(req.body?.storeId);if(!['product','order','customer','stock-movement'].includes(type)||!data||typeof data!=='object'||Array.isArray(data))throw new HttpError(400,'Invalid record','INVALID_RECORD');const store=await col('stores').findOne(tenantFilter(req.ctx,{_id:storeId,status:'active'}));if(!store)throw new HttpError(404,'Store not found in this workspace','STORE_NOT_FOUND');if(req.ctx.role==='operator'&&req.ctx.storeId!==storeId)throw new HttpError(403,'Access to this store is not allowed','STORE_FORBIDDEN');if(JSON.stringify(data).length>12000)throw new HttpError(413,'Record too large','RECORD_TOO_LARGE');const record={_id:new ObjectId(),tenantId:req.ctx.tenantId,storeId,type,data,createdBy:req.ctx.userId,createdAt:new Date(),updatedAt:new Date()};await col('records').insertOne(record);await audit(req.ctx,type+'.created',{recordId:String(record._id),storeId});res.status(201).json({record:{id:String(record._id),type,storeId,data,createdAt:record.createdAt}});}catch(e){next(e);}});
 
 async function getVerifiedPaidPurchases(ctx) {
@@ -562,6 +614,15 @@ app.post('/api/loyalty/offers', auth, async (req, res, next) => {
 
 app.get('/api/inbox/conversations/:id/loyalty',auth,async(req,res,next)=>{
   try {
+    if(req.ctx.isPreviewDemo){
+      const conversation=previewDemoConversations.find(x=>x.id===req.params.id);
+      if(!conversation)throw new HttpError(404,'Demo conversation not found','CONVERSATION_NOT_FOUND');
+      const replies=await col('messages').find({tenantId:PREVIEW_DEMO_TENANT_ID,conversationId:conversation.id}).sort({createdAt:1}).limit(100).toArray();
+      const seeded=previewDemoMessageSeeds[conversation.id]||[];
+      const messages=[...seeded,...replies.map(({_id,tenantId,...m})=>({...m,id:String(_id)}))];
+      const sinceMs=Number(req.query.since||0);
+      return res.json({messages:sinceMs?messages.filter(m=>new Date(m.createdAt).getTime()>=sinceMs-2000):messages,serverTime:Date.now()});
+    }
     if(!ObjectId.isValid(req.params.id)) throw new HttpError(400,'Conversation id is invalid','INVALID_CONVERSATION');
     const conversation=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)}));
     if(!conversation) throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
@@ -685,9 +746,10 @@ app.put('/api/inventory/state',auth,async(req,res,next)=>{try{
  res.json({ok:true,revision:nextRevision,updatedAt:now});
 }catch(e){next(e)}});
 
-app.get('/api/summary',auth,async(req,res,next)=>{try{const base=scopedStoreFilter(req.ctx,{});const [products,orders,customers,movements,stores]=await Promise.all([col('records').countDocuments({...base,type:'product'}),col('records').countDocuments({...base,type:'order'}),col('records').countDocuments({...base,type:'customer'}),col('records').countDocuments({...base,type:'stock-movement'}),col('stores').countDocuments(tenantFilter(req.ctx,{status:'active'}))]);res.json({products,orders,customers,stockMovements:movements,stores});}catch(e){next(e);}});
+app.get('/api/summary',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({products:46,orders:12,customers:126,stockMovements:38,stores:3});const base=scopedStoreFilter(req.ctx,{});const [products,orders,customers,movements,stores]=await Promise.all([col('records').countDocuments({...base,type:'product'}),col('records').countDocuments({...base,type:'order'}),col('records').countDocuments({...base,type:'customer'}),col('records').countDocuments({...base,type:'stock-movement'}),col('stores').countDocuments(tenantFilter(req.ctx,{status:'active'}))]);res.json({products,orders,customers,stockMovements:movements,stores});}catch(e){next(e);}});
 
 app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo){const prefs=await col('periskopeGroupPreferences').findOne({tenantId:PREVIEW_DEMO_TENANT_ID});return res.json({connected:false,demo:true,count:previewDemoGroups.length,groups:previewDemoGroups,selectedChatIds:prefs?.selectedChatIds||previewDemoGroups.map(x=>x.chatId),hiddenChatIds:prefs?.hiddenChatIds||[]});}
   if(!process.env.PERISKOPE_API_KEY||!process.env.PERISKOPE_PHONE)throw new HttpError(503,'WhatsApp messaging is not configured','PERISKOPE_NOT_CONFIGURED');
   const url=new URL('https://api.periskope.app/v1/chats');
   url.searchParams.set('chat_type','group');url.searchParams.set('limit','2000');url.searchParams.set('sort_by','latest_message_timestamp');url.searchParams.set('sort_order','desc');
@@ -708,7 +770,7 @@ app.put('/api/integrations/periskope/groups/selection',auth,requireRole('owner',
   await audit(req.ctx,'periskope.groups_selection_updated',{selectedCount:selectedChatIds.length,hiddenCount:hiddenChatIds.length});
   res.json({ok:true,selectedChatIds,hiddenChatIds});
 }catch(e){next(e);}});
-app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
+app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({conversations:previewDemoConversations});const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
 app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{
   try {
     if(!ObjectId.isValid(req.params.id)) throw new HttpError(400,'Conversation id is invalid','INVALID_CONVERSATION');
@@ -728,7 +790,7 @@ app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{
     res.json({messages:messages.map(({_id,tenantId,rawPayload,...m})=>({...m,id:String(_id)})),serverTime:Date.now()});
   } catch(e) { next(e); }
 });
-app.post('/api/inbox/conversations/:id/reply',auth,async(req,res,next)=>{try{const text=clean(req.body?.message);if(!text||text.length>4000)throw new HttpError(400,'Enter a message up to 4,000 characters','INVALID_MESSAGE');const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)}));if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');if(!process.env.PERISKOPE_API_KEY||!process.env.PERISKOPE_PHONE)throw new HttpError(503,'WhatsApp messaging is not configured','WHATSAPP_NOT_CONFIGURED');const key='toc-'+new ObjectId().toString();const response=await fetch('https://api.periskope.app/v1/message/send',{method:'POST',headers:{Authorization:'Bearer '+String(process.env.PERISKOPE_API_KEY),'x-phone':String(process.env.PERISKOPE_PHONE).replace(/\D/g,''),'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({chat_id:conv.providerChatId||conv.phone+'@c.us',message:text})});const result=await response.json().catch(()=>({}));if(!response.ok||result.error)throw new HttpError(502,'WhatsApp could not queue this message. Please retry.','WHATSAPP_SEND_FAILED');const now=new Date();await col('messages').insertOne({tenantId:req.ctx.tenantId,storeId:conv.storeId,conversationId:String(conv._id),provider:'periskope',externalMessageId:String(result.unique_id||key),direction:'outbound',type:'text',text,deliveryStatus:result.status||'queued',createdAt:now,createdBy:req.ctx.userId});await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{lastMessageAt:now,lastMessagePreview:text.slice(0,180),updatedAt:now}});await audit(req.ctx,'whatsapp.message_sent',{conversationId:String(conv._id)});res.status(201).json({ok:true,status:result.status||'queued'});}catch(e){next(e);}});
+app.post('/api/inbox/conversations/:id/reply',auth,async(req,res,next)=>{try{const text=clean(req.body?.message);if(!text||text.length>4000)throw new HttpError(400,'Enter a message up to 4,000 characters','INVALID_MESSAGE');if(req.ctx.isPreviewDemo){const conv=previewDemoConversations.find(x=>x.id===req.params.id);if(!conv)throw new HttpError(404,'Demo conversation not found','CONVERSATION_NOT_FOUND');const now=new Date();await col('messages').insertOne({tenantId:PREVIEW_DEMO_TENANT_ID,storeId:conv.storeId,conversationId:conv.id,direction:'outbound',type:'text',text,deliveryStatus:'demo-only',createdAt:now,createdBy:PREVIEW_DEMO_USER_ID});conv.lastMessageAt=now.toISOString();conv.lastMessagePreview=text.slice(0,180);return res.status(201).json({ok:true,status:'demo-only',message:'Saved in demo only; nothing was sent to WhatsApp.'});}const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)}));if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');if(!process.env.PERISKOPE_API_KEY||!process.env.PERISKOPE_PHONE)throw new HttpError(503,'WhatsApp messaging is not configured','WHATSAPP_NOT_CONFIGURED');const key='toc-'+new ObjectId().toString();const response=await fetch('https://api.periskope.app/v1/message/send',{method:'POST',headers:{Authorization:'Bearer '+String(process.env.PERISKOPE_API_KEY),'x-phone':String(process.env.PERISKOPE_PHONE).replace(/\D/g,''),'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({chat_id:conv.providerChatId||conv.phone+'@c.us',message:text})});const result=await response.json().catch(()=>({}));if(!response.ok||result.error)throw new HttpError(502,'WhatsApp could not queue this message. Please retry.','WHATSAPP_SEND_FAILED');const now=new Date();await col('messages').insertOne({tenantId:req.ctx.tenantId,storeId:conv.storeId,conversationId:String(conv._id),provider:'periskope',externalMessageId:String(result.unique_id||key),direction:'outbound',type:'text',text,deliveryStatus:result.status||'queued',createdAt:now,createdBy:req.ctx.userId});await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{lastMessageAt:now,lastMessagePreview:text.slice(0,180),updatedAt:now}});await audit(req.ctx,'whatsapp.message_sent',{conversationId:String(conv._id)});res.status(201).json({ok:true,status:result.status||'queued'});}catch(e){next(e);}});
 
 app.get('/api/audit',auth,requireRole('owner','admin'),async(req,res,next)=>{try{const logs=await col('auditLogs').find(tenantFilter(req.ctx)).sort({createdAt:-1}).limit(100).toArray();res.json({logs:logs.map(({_id,...x})=>x)});}catch(e){next(e);}});
 app.use(express.static(path.join(root,'public'),{etag:true,maxAge:'5m',setHeaders(res,p){if(p.endsWith('.html'))res.setHeader('Cache-Control','no-store');}}));
