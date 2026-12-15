@@ -348,9 +348,14 @@
     document.addEventListener('click',event=>{
       const button=event.target.closest('[data-page]');if(!button)return;
       hideParityPages();
-      if(['group-messages','automations','analytics','quick-replies','broadcast-history','bulk-ops'].includes(button.dataset.page)){
+      const target=button.dataset.page;
+      if(['group-messages','automations','analytics','quick-replies','broadcast-history','bulk-ops'].includes(target)){
         event.preventDefault();
-        loadPage(button.dataset.page);
+        if(typeof window.nav==='function')window.nav(target);
+        loadPage(target);
+      }else if(target==='inbox'){
+        // Quick replies are loaded after the owner has an authenticated session.
+        loadQuickReplies();
       }
     });
     $('#paritySyncGroup')?.addEventListener('click',syncGroup);
