@@ -271,7 +271,7 @@ app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
   if(!process.env.PERISKOPE_API_KEY||!process.env.PERISKOPE_PHONE)throw new HttpError(503,'Periskope API key or connected phone is not configured','PERISKOPE_NOT_CONFIGURED');
   const url=new URL('https://api.periskope.app/v1/chats');
   url.searchParams.set('chat_type','group');url.searchParams.set('limit','2000');url.searchParams.set('sort_by','latest_message_timestamp');url.searchParams.set('sort_order','desc');
-  const response=await fetch(url,{headers:{Authorization:'Bearer '+String(process.env.PERISKOPE_API_KEY),'x-phone':String(process.env.PERISKOPE_PHONE).replace(/\\D/g,''),Accept:'application/json'},signal:AbortSignal.timeout(12000)});
+  const response=await fetch(url,{headers:{Authorization:'Bearer '+String(process.env.PERISKOPE_API_KEY),'x-phone':String(process.env.PERISKOPE_PHONE).replace(/\D/g,''),Accept:'application/json'},signal:AbortSignal.timeout(12000)});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new HttpError(502,payload.error||'Periskope could not list groups','PERISKOPE_GROUPS_FAILED');
   const source=Array.isArray(payload)?payload:(payload.chats||payload.data?.chats||payload.data||payload.results||[]);
