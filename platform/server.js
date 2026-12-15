@@ -117,8 +117,8 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     if(!prior) await col('webhookDeliveries').insertOne({provider:'periskope',deliveryId,tenantId:tenant._id,event,receivedAt:new Date(),processingStatus:'processing'});
     const chatId=String(d.chat_id||d.id?.remote||'');
     const fromMe=Boolean(d.from_me||d.id?.fromMe);
-    const contact=fromMe?String(d.to||chatId).replace(/@c\\.us$/,''):String(d.from||d.author||d.sender_phone||chatId).replace(/@c\\.us$/,'');
-    const phone=contact.replace(/\\D/g,'');
+    const contact=fromMe?String(d.to||chatId).replace(/@c\.us$/,''):String(d.from||d.author||d.sender_phone||chatId).replace(/@c\.us$/,'');
+    const phone=contact.replace(/\D/g,'');
     const body=String(d.body||d.caption||'');
     let conversation=null;
     if(event==='message.created' && phone && !chatId.endsWith('@g.us')) {
@@ -149,7 +149,7 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
         const defaultEnabled=String(process.env.PERISKOPE_AI_AUTOREPLY||'').toLowerCase()==='true';
         const aiEnabled=typeof automation?.aiReplyEnabled==='boolean'?automation.aiReplyEnabled:defaultEnabled;
         const apiKey=String(process.env.PERISKOPE_API_KEY||'');
-        const orgPhone=String(process.env.PERISKOPE_PHONE||'').replace(/\\D/g,'');
+        const orgPhone=String(process.env.PERISKOPE_PHONE||'').replace(/\D/g,'');
         if(aiEnabled && apiKey && orgPhone) {
           try {
             const aiResponse=await fetch('https://api.periskope.app/v1/ai/reply',{
@@ -606,7 +606,7 @@ app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{
     const conv=await col('conversations').findOne(filter);
     if(!conv) throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
     const baseFilter=scopedStoreFilter(req.ctx,{conversationId:String(conv._id)});
-    const hasSince=typeof req.query.since==='string' && /^\\d{1,16}$/.test(req.query.since);
+    const hasSince=typeof req.query.since==='string' && /^\d{1,16}$/.test(req.query.since);
     if(hasSince) {
       // Small overlap avoids losing messages that share a millisecond timestamp.
       const sinceMs=Math.max(0,Number(req.query.since)-2000);
