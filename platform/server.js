@@ -1030,6 +1030,179 @@ app.post('/api/integrations/periskope/groups/:chatId/settings',auth,requireRole(
   await audit(req.ctx,'periskope.group_settings_updated',{chatId,fields:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
+app.get('/api/integrations/periskope/knowledge-base',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({items:[],total:0,demo:true});
+  const type=String(req.query.type||'');
+  if(type&&!['faq','document'].includes(type))throw new HttpError(400,'Knowledge base type must be faq or document','INVALID_KB_TYPE');
+  const data=await periskopeRequest('/knowledge-base',{query:{offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||100)),type:type||undefined}});
+  res.json({items:data.data||data.items||[],total:Number(data.total??data.count??0),offset:Number(data.offset||0),limit:Number(data.limit||100)});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/knowledge-base/faqs',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Knowledge base changes are disabled in demo','DEMO_ACTION_DISABLED');
+  const question=clean(req.body?.question),answer=clean(req.body?.answer);
+  if(!question||question.length>1000||!answer||answer.length>10000)throw new HttpError(400,'Provide a question (up to 1,000 characters) and answer (up to 10,000 characters)','INVALID_FAQ');
+  const data=await periskopeRequest('/knowledge-base/faq/create',{method:'POST',body:{question,answer,is_active:req.body?.is_active!==false}});
+  await audit(req.ctx,'periskope.knowledge_faq_created',{question:question.slice(0,160)});
+  res.status(201).json(data);
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/knowledge-base/faqs/:contextId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Knowledge base changes are disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.contextId||'');if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'FAQ ID is invalid','INVALID_FAQ_ID');
+  const body={};if(req.body?.question!==undefined)body.question=clean(req.body.question);if(req.body?.answer!==undefined)body.answer=clean(req.body.answer);if(req.body?.is_active!==undefined)body.is_active=Boolean(req.body.is_active);
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide FAQ fields to update','EMPTY_FAQ_UPDATE');
+  const data=await periskopeRequest('/knowledge-base/faq/'+encodeURIComponent(id),{method:'PATCH',body});
+  await audit(req.ctx,'periskope.knowledge_faq_updated',{contextId:id,fields:Object.keys(body)});
+  res.json(data);
+}catch(e){next(e);}});
+app.delete('/api/integrations/periskope/knowledge-base/faqs/:contextId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Knowledge base changes are disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.contextId||'');if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'FAQ ID is invalid','INVALID_FAQ_ID');
+  const data=await periskopeRequest('/knowledge-base/faq/'+encodeURIComponent(id),{method:'DELETE'});
+  await audit(req.ctx,'periskope.knowledge_faq_deleted',{contextId:id});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/knowledge-base/documents',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Knowledge base changes are disabled in demo','DEMO_ACTION_DISABLED');
+  const rawUrl=String(req.body?.url||'').trim();
+  let parsed;try{parsed=new URL(rawUrl);}catch{throw new HttpError(400,'Provide a valid public document URL','INVALID_DOCUMENT_URL');}
+  if(parsed.protocol!=='https:')throw new HttpError(400,'Knowledge base document URLs must use HTTPS','INVALID_DOCUMENT_URL');
+  const data=await periskopeRequest('/knowledge-base/document/create',{method:'POST',body:{document:{url:parsed.toString()}}});
+  await audit(req.ctx,'periskope.knowledge_document_created',{fileName:data.file_name||parsed.hostname});
+  res.status(201).json(data);
+}catch(e){next(e);}});
+app.delete('/api/integrations/periskope/knowledge-base/documents/:documentId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Knowledge base changes are disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.documentId||'');if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Document ID is invalid','INVALID_DOCUMENT_ID');
+  const data=await periskopeRequest('/knowledge-base/document/'+encodeURIComponent(id),{method:'DELETE'});
+  await audit(req.ctx,'periskope.knowledge_document_deleted',{documentId:id});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/team',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({members:[],demo:true});
+  throw new HttpError(501,'Periskope member list is not available in the documented API. Invite and access changes are supported.','MEMBER_LIST_UNAVAILABLE');
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/team/invite',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Team invitations are disabled in demo','DEMO_ACTION_DISABLED');
+  const emails=Array.isArray(req.body?.emails)?[...new Set(req.body.emails.map(x=>String(x).trim().toLowerCase()).filter(Boolean))]:[];
+  if(!emails.length||emails.length>50||emails.some(x=>!validEmail(x)))throw new HttpError(400,'Provide 1–50 valid team email addresses','INVALID_INVITE');
+  const role=String(req.body?.role||'member');
+  if(!['admin','member'].includes(role))throw new HttpError(400,'Periskope role must be admin or member','INVALID_PERISKOPE_ROLE');
+  if(role==='admin'&&!['owner','admin'].includes(req.ctx.role))throw new HttpError(403,'Only an owner or Admin can invite Periskope Admins','ROLE_FORBIDDEN');
+  const body={emails,role};
+  if(req.body?.labels!==undefined)body.labels=req.body.labels;
+  if(req.body?.orgPhones!==undefined)body.orgPhones=req.body.orgPhones;
+  const data=await periskopeRequest('/members/invite',{method:'POST',body});
+  await audit(req.ctx,'periskope.team_members_invited',{count:emails.length,role});
+  res.status(201).json(data);
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/team/access',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Team access changes are disabled in demo','DEMO_ACTION_DISABLED');
+  const emails=Array.isArray(req.body?.emails)?[...new Set(req.body.emails.map(x=>String(x).trim().toLowerCase()).filter(Boolean))]:[];
+  if(!emails.length||emails.length>50||emails.some(x=>!validEmail(x)))throw new HttpError(400,'Provide 1–50 valid team email addresses','INVALID_MEMBER_ACCESS');
+  const body={emails};if(req.body?.labels!==undefined)body.labels=req.body.labels;if(req.body?.orgPhones!==undefined)body.orgPhones=req.body.orgPhones;
+  if(Object.keys(body).length===1)throw new HttpError(400,'Provide labels and/or orgPhones to update','EMPTY_MEMBER_ACCESS');
+  const data=await periskopeRequest('/members/access',{method:'PATCH',body});
+  await audit(req.ctx,'periskope.team_member_access_updated',{count:emails.length,fields:Object.keys(body).filter(k=>k!=='emails')});
+  res.json(data);
+}catch(e){next(e);}});
+app.delete('/api/integrations/periskope/team/:email',auth,requireRole('owner','admin'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Team changes are disabled in demo','DEMO_ACTION_DISABLED');
+  const email=String(req.params.email||'').toLowerCase();if(!validEmail(email))throw new HttpError(400,'Member email is invalid','INVALID_MEMBER_EMAIL');
+  if(email===req.user.email)throw new HttpError(400,'You cannot remove your own Periskope account here','SELF_REMOVAL_BLOCKED');
+  const data=await periskopeRequest('/members/'+encodeURIComponent(email),{method:'DELETE'});
+  await audit(req.ctx,'periskope.team_member_removed',{email});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/queue/health',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({health:null,demo:true});
+  const data=await periskopeRequest('/message/queues/health');
+  res.json(data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/queue/jobs',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({jobs:[],demo:true});
+  const body={};if(req.body?.queue_id)body.queue_id=String(req.body.queue_id);if(req.body?.broadcast_id)body.broadcast_id=String(req.body.broadcast_id);
+  if(Object.keys(body).length!==1)throw new HttpError(400,'Provide either a queue ID or a broadcast ID','INVALID_QUEUE_LOOKUP');
+  const data=await periskopeRequest('/message/queues',{method:'POST',body});
+  res.json({jobs:Array.isArray(data)?data:(data.jobs||data.data||[]),raw:data});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/chats/:chatId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Chat settings are unavailable in demo','DEMO_ACTION_DISABLED');
+  const chatId=String(req.params.chatId||'');if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
+  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId));
+  res.json(data.chat||data.data?.chat||data);
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/chats/:chatId/ai',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'AI controls are unavailable in demo','DEMO_ACTION_DISABLED');
+  if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Manager permission is required to change Periskope AI settings','ROLE_FORBIDDEN');
+  const chatId=String(req.params.chatId||'');
+  if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
+  const body={};for(const key of ['ai_reply','ai_flagging'])if(req.body?.[key]!==undefined)body[key]=Boolean(req.body[key]);
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide ai_reply or ai_flagging','INVALID_AI_SETTINGS');
+  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body});
+  await audit(req.ctx,'periskope.chat_ai_updated',{chatId,settings:Object.keys(body)});
+  res.json(data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/chats/:chatId/send',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message sending is disabled in demo','DEMO_ACTION_DISABLED');
+  const chatId=String(req.params.chatId||'');if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
+  const isGroup=chatId.endsWith('@g.us');
+  const payload={chat_id:chatId};
+  const message=String(req.body?.message||'');
+  if(message.length>4000)throw new HttpError(400,'Message text cannot exceed 4,000 characters','INVALID_MESSAGE');
+  if(message.trim())payload.message=message.trim();
+  if(req.body?.media&&typeof req.body.media==='object'){
+    const m=req.body.media,url=String(m.url||'').trim(),filename=String(m.filename||'').trim(),mimetype=String(m.mimetype||'').trim(),type=String(m.type||'');
+    let parsed;try{parsed=new URL(url);}catch{throw new HttpError(400,'Media must use a public HTTPS URL','INVALID_MEDIA');}
+    if(parsed.protocol!=='https:'||!filename||!mimetype||!['document','image','video','audio'].includes(type))throw new HttpError(400,'Media requires a valid HTTPS URL, filename, MIME type and supported media type','INVALID_MEDIA');
+    payload.media={type,url:parsed.toString(),filename,mimetype};
+  }
+  if(req.body?.poll&&typeof req.body.poll==='object'){
+    const pollName=clean(req.body.poll.pollName),pollOptions=Array.isArray(req.body.poll.pollOptions)?req.body.poll.pollOptions.map(x=>clean(x)).filter(Boolean):[];
+    if(!pollName||pollOptions.length<2||pollOptions.length>12)throw new HttpError(400,'A poll requires a question and 2–12 options','INVALID_POLL');
+    payload.poll={pollName,pollOptions,allowMultipleAnswers:Boolean(req.body.poll.allowMultipleAnswers)};
+  }
+  if(!payload.message&&!payload.media&&!payload.poll)throw new HttpError(400,'Add message text, media or a poll','EMPTY_MESSAGE');
+  if(req.body?.reply_to)payload.reply_to=String(req.body.reply_to).slice(0,220);
+  if(req.body?.options&&typeof req.body.options==='object')payload.options={hide_url_preview:Boolean(req.body.options.hide_url_preview)};
+  if(isGroup&&!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Only Managers can send group messages','ROLE_FORBIDDEN');
+  if(isGroup){
+    const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
+    if(![...(prefs?.selectedChatIds||[]),...(prefs?.hiddenChatIds||[])].includes(chatId))throw new HttpError(403,'Group must be discovered and selected before sending','GROUP_ACCESS_REQUIRED');
+  }else{
+    const match=await col('conversations').findOne(scopedStoreFilter(req.ctx,{$or:[{providerChatId:chatId},{phone:chatId.replace(/@c\.us$/,'')},{phone:chatId.replace(/\D/g,'')}]}));
+    if(!match)throw new HttpError(404,'Conversation not found in your assigned workspace','CONVERSATION_NOT_FOUND');
+  }
+  const data=await periskopeRequest('/message/send',{method:'POST',body:payload});
+  await audit(req.ctx,'periskope.message_send_queued',{chatId,hasMedia:Boolean(payload.media),hasPoll:Boolean(payload.poll)});
+  res.status(202).json(data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/groups',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Group creation is disabled in demo','DEMO_ACTION_DISABLED');
+  const groupName=clean(req.body?.group_name),participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\\D/g,'')).filter(Boolean))]:[];
+  if(!groupName||participants.length<2||participants.length>256||participants.some(x=>!/^[0-9]{8,15}$/.test(x)))throw new HttpError(400,'Provide a group name and 2–256 international participant numbers','INVALID_GROUP');
+  const options={};for(const key of ['addMembersAdminsOnly','description','image','infoAdminsOnly','messagesAdminsOnly','force_add_participants'])if(req.body?.options?.[key]!==undefined)options[key]=req.body.options[key];
+  const data=await periskopeRequest('/chats/create',{method:'POST',body:{group_name:groupName,participants,options}});
+  await audit(req.ctx,'periskope.group_created',{groupName,participantCount:participants.length});
+  res.status(201).json(data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/groups/:chatId/members/:action',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Group member changes are disabled in demo','DEMO_ACTION_DISABLED');
+  const chatId=String(req.params.chatId||''),action=String(req.params.action||'');
+  if(!chatId.endsWith('@g.us')||chatId.length>200)throw new HttpError(400,'A valid group ID is required','INVALID_GROUP_ID');
+  const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
+  if(![...(prefs?.selectedChatIds||[]),...(prefs?.hiddenChatIds||[])].includes(chatId))throw new HttpError(403,'Group must be selected or discovered before management','GROUP_ACCESS_REQUIRED');
+  const endpoint={add:'add',promote:'promote',demote:'demote',remove:'remove',leave:'leave',invite:'invite'}[action];
+  if(!endpoint)throw new HttpError(400,'Unsupported group action','INVALID_GROUP_ACTION');
+  let body={};
+  if(action!=='leave'&&action!=='invite'){
+    const participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\\D/g,'')).filter(Boolean))]:[];
+    if(!participants.length||participants.length>100||participants.some(x=>!/^[0-9]{8,15}$/.test(x)))throw new HttpError(400,'Provide 1–100 international participant numbers','INVALID_GROUP_PARTICIPANTS');
+    body={participants};if(action==='add')body.force_add_participants=Boolean(req.body?.force_add_participants);
+  }
+  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/'+endpoint,{method:'POST',body});
+  await audit(req.ctx,'periskope.group_members_'+action,{chatId,participantCount:body.participants?.length||0});
+  res.json(data);
+}catch(e){next(e);}});
 app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo){const prefs=await col('periskopeGroupPreferences').findOne({tenantId:PREVIEW_DEMO_TENANT_ID});return res.json({connected:false,demo:true,count:previewDemoGroups.length,groups:previewDemoGroups,selectedChatIds:prefs?.selectedChatIds||previewDemoGroups.map(x=>x.chatId),hiddenChatIds:prefs?.hiddenChatIds||[]});}
   if(!process.env.PERISKOPE_API_KEY||!process.env.PERISKOPE_PHONE)throw new HttpError(503,'WhatsApp messaging is not configured','PERISKOPE_NOT_CONFIGURED');
