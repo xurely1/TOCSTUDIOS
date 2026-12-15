@@ -1266,8 +1266,9 @@ app.post('/api/integrations/periskope/properties',auth,requireRole('owner','admi
   const name=clean(req.body?.name),type=String(req.body?.type||''),kind=String(req.body?.kind||'text');
   if(!name||name.length>100||!['chat','ticket'].includes(type)||!['text','date','file','dropdown','picklist'].includes(kind))throw new HttpError(400,'Provide a name, type chat/ticket, and a supported property kind','INVALID_CUSTOM_PROPERTY');
   const body={name,type,kind};
+  if(req.body?.section)body.section=clean(req.body.section).slice(0,80);
   if(req.body?.mandatory!==undefined&&type==='ticket')body.mandatory=Boolean(req.body.mandatory);
-  if(Array.isArray(req.body?.options)&&['dropdown','picklist'].includes(kind))body.options=req.body.options.slice(0,100).map(x=>String(x).slice(0,100));
+  if(Array.isArray(req.body?.options)&&['dropdown','picklist'].includes(kind))body.options=req.body.options.slice(0,100).map(x=>String(x).trim().slice(0,100)).filter(Boolean);
   const data=await periskopeRequest('/properties/create',{method:'POST',body});
   await audit(req.ctx,'periskope.custom_property_created',{name,type,kind});
   res.status(201).json(data);
