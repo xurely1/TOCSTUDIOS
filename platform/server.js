@@ -313,16 +313,16 @@ async function createOpenAINightReply({tenantId,storeId,conversation,customerMes
   if(!apiKey)throw new Error('OPENAI_API_KEY is not configured');
   const [history,products,orders,inventory]=await Promise.all([
     col('messages').find({tenantId,conversationId:String(conversation._id)}).sort({createdAt:-1}).limit(12).toArray(),
-    col('records').find({tenantId,storeId,type:'product'}).sort({updatedAt:-1}).limit(60).toArray(),
-    col('records').find({tenantId,storeId,type:'order'}).sort({updatedAt:-1}).limit(20).toArray(),
-    col('inventoryStates').findOne({tenantId})
+    col('records').find({tenantId:String(tenantId),storeId:String(storeId),type:'product'}).sort({updatedAt:-1}).limit(30).toArray(),
+    col('records').find({tenantId:String(tenantId),storeId:String(storeId),type:'order'}).sort({updatedAt:-1}).limit(10).toArray(),
+    col('inventoryStates').findOne({tenantId:String(tenantId)})
   ]);
   const context={
     business:'BrightDay Florals',
     timezone:'Asia/Kolkata',
-    approvedProductRecords:products.map(x=>x.data||{}),
-    recentOrderRecords:orders.map(x=>x.data||{}),
-    inventoryState:inventory?.state||null,
+    approvedProductRecords:products.map(x=>JSON.stringify(x.data||{}).slice(0,700)),
+    recentOrderRecords:orders.map(x=>JSON.stringify(x.data||{}).slice(0,700)),
+    inventoryState:JSON.stringify(inventory?.state||{}).slice(0,6000),
     recentConversation:history.reverse().map(x=>({direction:x.direction,text:String(x.text||'').slice(0,2000)}))
   };
   const response=await fetch('https://api.openai.com/v1/responses',{
@@ -432,7 +432,7 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
 
       // OpenAI Night Shift handles inbound one-to-one customer messages only during the configured window.
       if(!fromMe && !chatId.endsWith('@g.us') && d.unique_id && conversation){
-        await runBrightDayNightShift({tenant,conversation,store:{_id:conversation.storeId},body,deliveryId,chatId,phone});
+        await runBrightDayNightShift({tenant,conversation,store,body,deliveryId,chatId,phone});
       }
     } else if(event==='message.created' && chatId.endsWith('@g.us')) {
       const pref=await col('periskopeGroupPreferences').findOne({tenantId:tenant._id});
