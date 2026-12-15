@@ -89,58 +89,53 @@ app.disable('x-powered-by');
 app.set('trust proxy',1);
 app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'",'data:'],connectSrc:["'self'"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'none'"],formAction:["'self'"]}}}));
 
-// RichAutomate webhook: raw bytes are retained for signature verification.
-app.post('/api/webhooks/richautomate',express.raw({type:'application/json',limit:'256kb'}),async(req,res)=>{
+// Periskope webhook: raw body required for HMAC-SHA256 verification.
+app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'512kb'}),async(req,res)=>{
+  let deliveryId='';
   try {
     const crypto=await import('node:crypto');
-    const secret=String(process.env.RICHAUTOMATE_WEBHOOK_SECRET||'');
-    if(!secret) return res.status(503).json({error:'Webhook is not configured'});
+    const secret=String(process.env.PERISKOPE_WEBHOOK_SECRET||'');
+    if(!secret) return res.status(503).json({error:'Periskope webhook is not configured'});
     const raw=Buffer.isBuffer(req.body)?req.body:Buffer.alloc(0);
-    const supplied=String(req.get('X-RichAutomate-Signature')||'');
-    const expected='sha256='+crypto.createHmac('sha256',secret).update(raw).digest('hex');
-    const a=Buffer.from(expected),b=Buffer.from(supplied);
-    if(a.length!==b.length||!crypto.timingSafeEqual(a,b)) return res.status(401).json({error:'Invalid webhook signature'});
-    const payload=JSON.parse(raw.toString('utf8'));
-    const event=String(req.get('X-RichAutomate-Event')||payload.event||'');
-    const deliveryId=String(req.get('X-RichAutomate-Delivery-Id')||payload.delivery_id||'');
-    if(!deliveryId) return res.status(400).json({error:'Missing delivery id'});
+    const supplied=String(req.get('x-periskope-signature')||req.get('x-webhook-signature')||req.get('x-signature')||'').replace(/^sha256=/i,'').trim();
+    const expected=crypto.createHmac('sha256',secret).update(raw).digest('hex');
+    const a=Buffer.from(expected.toLowerCase()),b=Buffer.from(supplied.toLowerCase());
+    if(a.length!==b.length||!crypto.timingSafeEqual(a,b)) return res.status(401).json({error:'Invalid Periskope signature'});
+    const envelope=JSON.parse(raw.toString('utf8'));
+    const event=String(envelope.event_type||'');
+    const d=envelope.data||{};
+    deliveryId=String(d.message_id||d.id?._serialized||d.unique_id||d.message_id||crypto.createHash('sha256').update(raw).digest('hex'));
     await connect();
-    const slug=String(process.env.RICHAUTOMATE_TENANT_SLUG||'brightday-florals');
+    const slug=String(process.env.PERISKOPE_TENANT_SLUG||'brightday-florals');
     const tenant=await col('tenants').findOne({slug,status:'active'});
-    if(!tenant) return res.status(503).json({error:'Webhook workspace mapping is not configured'});
-    try { await col('webhookDeliveries').insertOne({provider:'richautomate',deliveryId,tenantId:tenant._id,event,receivedAt:new Date()}); }
-    catch(e) {
-      if(e.code===11000) {
-        const prior=await col('webhookDeliveries').findOne({provider:'richautomate',deliveryId});
-        if(prior?.processingStatus==='failed') await col('webhookDeliveries').deleteOne({_id:prior._id});
-        else return res.status(200).json({ok:true,duplicate:true});
-        await col('webhookDeliveries').insertOne({provider:'richautomate',deliveryId,tenantId:tenant._id,event,receivedAt:new Date()});
-      } else throw e;
-    }
-    if(event==='message.inbound') {
-      const d=payload.data||{};
-      const phone=String(d.phone||d.from||d.wa_id||d.contact?.phone||d.customer?.phone||'').replace(/\D/g,'');
-      const body=d.text||d.body||d.message?.text||d.message?.body||(typeof d.message==='string'?d.message:'')||d.caption||'';
-      const externalId=String(d.message_id||d.id||d.message?.id||deliveryId);
-      if(!phone) { await col('webhookDeliveries').updateOne({provider:'richautomate',deliveryId},{$set:{processingStatus:'ignored_missing_phone'}}); return res.status(200).json({ok:true,ignored:true}); }
+    if(!tenant) return res.status(503).json({error:'Periskope workspace mapping is not configured'});
+    const prior=await col('webhookDeliveries').findOne({provider:'periskope',deliveryId});
+    if(prior?.processingStatus==='processed') return res.status(200).json({ok:true,duplicate:true});
+    if(!prior) await col('webhookDeliveries').insertOne({provider:'periskope',deliveryId,tenantId:tenant._id,event,receivedAt:new Date(),processingStatus:'processing'});
+    const chatId=String(d.chat_id||d.id?.remote||'');
+    const fromMe=Boolean(d.from_me||d.id?.fromMe);
+    const contact=fromMe?String(d.to||chatId).replace(/@c\.us$/,''):String(d.from||d.author||d.sender_phone||chatId).replace(/@c\.us$/,'');
+    const phone=contact.replace(/\D/g,'');
+    const body=String(d.body||d.caption||'');
+    if(event==='message.created' && phone && !chatId.endsWith('@g.us')) {
       const store=await col('stores').findOne({tenantId:tenant._id,status:'active',code:'MAIN'});
-      if(!store) return res.status(503).json({error:'Default store is not configured'});
-      const now=new Date();
-      const conversation=await col('conversations').findOneAndUpdate(
-        {tenantId:tenant._id,storeId:store._id,phone},
-        {$set:{lastMessageAt:now,lastMessagePreview:String(body||'Incoming WhatsApp message').slice(0,180),updatedAt:now,status:'open'},$setOnInsert:{tenantId:tenant._id,storeId:store._id,phone,customerName:String(d.name||d.contact?.name||d.customer?.name||phone),channel:'whatsapp',createdAt:now,unreadCount:0},$inc:{unreadCount:1}},
+      if(!store) throw new Error('Default store is not configured');
+      const now=new Date(),externalId=String(d.message_id||d.id?._serialized||d.unique_id||deliveryId);
+      const update=await col('conversations').findOneAndUpdate(
+        {tenantId:tenant._id,storeId:store._id,providerChatId:chatId||phone},
+        {$set:{lastMessageAt:d.timestamp?new Date(d.timestamp):now,lastMessagePreview:body.slice(0,180)||('['+String(d.message_type||'message')+']'),updatedAt:now,status:'open'},$setOnInsert:{tenantId:tenant._id,storeId:store._id,providerChatId:chatId||phone,phone,customerName:phone,channel:'whatsapp',createdAt:now,unreadCount:0},$inc:{unreadCount:fromMe?0:1}},
         {upsert:true,returnDocument:'after'}
       );
-      const conv=conversation.value||conversation;
-      try {
-        await col('messages').insertOne({tenantId:tenant._id,storeId:store._id,conversationId:String(conv._id),provider:'richautomate',externalMessageId:externalId,direction:'inbound',type:String(d.type||'text'),text:String(body||''),rawPayload:payload.data||{},createdAt:d.timestamp?new Date(d.timestamp):now});
-      } catch(e) { if(e.code!==11000) throw e; }
-      await col('webhookDeliveries').updateOne({provider:'richautomate',deliveryId},{$set:{processingStatus:'processed',processedAt:new Date()}});
-    } else {
-      await col('webhookDeliveries').updateOne({provider:'richautomate',deliveryId},{$set:{processingStatus:'received',processedAt:new Date()}});
+      const conv=update.value||update;
+      await col('messages').updateOne({tenantId:tenant._id,provider:'periskope',externalMessageId:externalId},{$setOnInsert:{tenantId:tenant._id,storeId:store._id,conversationId:String(conv._id),provider:'periskope',externalMessageId:externalId,direction:fromMe?'outbound':'inbound',type:String(d.message_type||'text'),text:body,deliveryStatus:String(d.ack||''),media:d.media||null,createdAt:d.timestamp?new Date(d.timestamp):now}}, {upsert:true});
     }
+    await col('webhookDeliveries').updateOne({provider:'periskope',deliveryId},{$set:{processingStatus:'processed',processedAt:new Date()}},{upsert:true});
     return res.status(200).json({ok:true});
-  } catch(e) { console.error('RichAutomate webhook error:',String(e.message||e).slice(0,180)); try { const p=JSON.parse(Buffer.isBuffer(req.body)?req.body.toString('utf8'):'{}'); const id=String(req.get('X-RichAutomate-Delivery-Id')||p.delivery_id||''); if(id) await col('webhookDeliveries').updateOne({provider:'richautomate',deliveryId:id},{$set:{processingStatus:'failed',lastError:String(e.message||e).slice(0,180)}}); } catch {} return res.status(500).json({error:'Webhook processing failed'}); }
+  } catch(e) {
+    console.error('Periskope webhook error:',String(e.message||e).slice(0,180));
+    if(deliveryId) await col('webhookDeliveries').updateOne({provider:'periskope',deliveryId},{$set:{processingStatus:'failed',lastError:String(e.message||e).slice(0,180)}}).catch(()=>{});
+    return res.status(500).json({error:'Webhook processing failed'});
+  }
 });
 
 app.use(express.json({limit:'1mb'}));
@@ -274,7 +269,7 @@ app.get('/api/summary',auth,async(req,res,next)=>{try{const base=scopedStoreFilt
 
 app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
 app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{try{const filter=scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)});const conv=await col('conversations').findOne(filter);if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');const messages=await col('messages').find(scopedStoreFilter(req.ctx,{conversationId:String(conv._id)})).sort({createdAt:1}).limit(300).toArray();await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{unreadCount:0}});res.json({messages:messages.map(({_id,tenantId,rawPayload,...m})=>({...m,id:String(_id)}))});}catch(e){next(e);}});
-app.post('/api/inbox/conversations/:id/reply',auth,async(req,res,next)=>{try{const text=clean(req.body?.message);if(!text||text.length>4000)throw new HttpError(400,'Enter a message up to 4,000 characters','INVALID_MESSAGE');const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)}));if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');if(!process.env.RICHAUTOMATE_API_KEY)throw new HttpError(503,'WhatsApp sending is not configured','WHATSAPP_NOT_CONFIGURED');const key='toc-'+new ObjectId().toString();const response=await fetch(String(process.env.RICHAUTOMATE_API_BASE_URL||'https://richautomate.in/api/v1').replace(/\/$/,'')+'/send-message',{method:'POST',headers:{Authorization:'Bearer '+String(process.env.RICHAUTOMATE_API_KEY||''),'Content-Type':'application/json',Accept:'application/json','Idempotency-Key':key},body:JSON.stringify({phone:conv.phone,message:text})});const result=await response.json().catch(()=>({}));if(!response.ok||result.success===false)throw new HttpError(502,result.error||'RichAutomate could not send this message','WHATSAPP_SEND_FAILED');const now=new Date();await col('messages').insertOne({tenantId:req.ctx.tenantId,storeId:conv.storeId,conversationId:String(conv._id),provider:'richautomate',externalMessageId:String(result.message_id||key),direction:'outbound',type:'text',text,deliveryStatus:result.status||'queued',createdAt:now,createdBy:req.ctx.userId});await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{lastMessageAt:now,lastMessagePreview:text.slice(0,180),updatedAt:now}});await audit(req.ctx,'whatsapp.message_sent',{conversationId:String(conv._id)});res.status(201).json({ok:true,status:result.status||'queued'});}catch(e){next(e);}});
+app.post('/api/inbox/conversations/:id/reply',auth,async(req,res,next)=>{try{const text=clean(req.body?.message);if(!text||text.length>4000)throw new HttpError(400,'Enter a message up to 4,000 characters','INVALID_MESSAGE');const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)}));if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');if(!process.env.PERISKOPE_API_KEY||!process.env.PERISKOPE_PHONE)throw new HttpError(503,'Periskope API key or sending phone is not configured','WHATSAPP_NOT_CONFIGURED');const key='toc-'+new ObjectId().toString();const response=await fetch('https://api.periskope.app/v1/message/send',{method:'POST',headers:{Authorization:'Bearer '+String(process.env.PERISKOPE_API_KEY),'x-phone':String(process.env.PERISKOPE_PHONE).replace(/\D/g,''),'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({chat_id:conv.providerChatId||conv.phone+'@c.us',message:text})});const result=await response.json().catch(()=>({}));if(!response.ok||result.error)throw new HttpError(502,result.error||'Periskope could not queue this message','WHATSAPP_SEND_FAILED');const now=new Date();await col('messages').insertOne({tenantId:req.ctx.tenantId,storeId:conv.storeId,conversationId:String(conv._id),provider:'periskope',externalMessageId:String(result.unique_id||key),direction:'outbound',type:'text',text,deliveryStatus:result.status||'queued',createdAt:now,createdBy:req.ctx.userId});await col('conversations').updateOne({_id:conv._id,tenantId:req.ctx.tenantId},{$set:{lastMessageAt:now,lastMessagePreview:text.slice(0,180),updatedAt:now}});await audit(req.ctx,'whatsapp.message_sent',{conversationId:String(conv._id)});res.status(201).json({ok:true,status:result.status||'queued'});}catch(e){next(e);}});
 
 app.get('/api/audit',auth,requireRole('owner','admin'),async(req,res,next)=>{try{const logs=await col('auditLogs').find(tenantFilter(req.ctx)).sort({createdAt:-1}).limit(100).toArray();res.json({logs:logs.map(({_id,...x})=>x)});}catch(e){next(e);}});
 app.use(express.static(path.join(root,'public'),{etag:true,maxAge:'5m',setHeaders(res,p){if(p.endsWith('.html'))res.setHeader('Cache-Control','no-store');}}));
