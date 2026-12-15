@@ -11,7 +11,7 @@
   };
   const json = value => JSON.stringify(value);
   const notify = message => window.alert(message);
-  const sectionIds = ['parityGroupMessagesPage','parityAutomationsPage','parityAnalyticsPage','parityQuickRepliesPage','parityBroadcastHistoryPage','parityBulkActionsPage'];
+  const sectionIds = ['parityGroupMessagesPage','parityAutomationsPage','parityAnalyticsPage','parityQuickRepliesPage','parityBroadcastHistoryPage','parityBulkActionsPage','parityScheduledMessagesPage','parityCustomPropertiesPage'];
   const hideParityPages = () => sectionIds.forEach(id=>$('#'+id)?.classList.add('hidden'));
 
   function addStyles(){
@@ -57,6 +57,9 @@
       .parity-table th,.parity-table td{padding:9px 8px;text-align:left;border-bottom:1px solid #eff0f5;vertical-align:top}
       .parity-table th{font-size:9px;color:#858da0;text-transform:uppercase;letter-spacing:.05em}
       .parity-quick-dock{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 11px}
+      .parity-checkrow{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #eceef4;border-radius:10px;background:#fff}
+      .parity-checkrow input{width:15px;height:15px;margin:2px 0 0;accent-color:#7667e9}
+      .parity-checkrow .parity-row-main{min-width:0;flex:1}
       @media(max-width:850px){.parity-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.parity-form{grid-template-columns:1fr}}
       @media(max-width:520px){.parity-row{flex-direction:column}.parity-actions{justify-content:flex-start}.parity-hero{padding:17px}.parity-metrics{gap:8px}.parity-metric{padding:11px}.parity-metric strong{font-size:21px}}
     `;
@@ -73,7 +76,9 @@
       <div class="nav-caption">Team productivity</div>
       <button data-page="quick-replies">✎ Quick Replies</button>
       <button data-page="broadcast-history">◷ Broadcast History</button>
-      <button data-page="bulk-ops">☷ Bulk Actions</button>`;
+      <button data-page="bulk-ops">☷ Bulk Actions</button>
+      <button data-page="scheduled-messages">◷ Scheduled Messages</button>
+      <button data-page="custom-properties">▤ Custom Properties</button>`;
     nav.insertAdjacentHTML('beforeend',html);
   }
 
@@ -141,12 +146,49 @@
         <div class="panel"><div class="parity-toolbar"><b>Recent broadcasts</b><button id="parityRefreshBroadcasts" class="parity-btn">Refresh</button></div><div id="parityBroadcasts" class="parity-list"><div class="parity-empty">Loading broadcast history…</div></div></div>
       </section>
       <section id="parityBulkActionsPage" class="hidden parity-page">
-        <div class="parity-hero"><div class="hero-label">Workspace productivity</div><h1>Bulk Chat Actions</h1><p>Apply a label to multiple WhatsApp chats in one operation. This uses Periskope's bulk label API. Manager/Admin access is required.</p></div>
-        <div class="panel"><form id="parityBulkLabelForm" class="parity-form">
-          <label class="wide">Recipient chat IDs (one per line)<textarea name="chatIds" placeholder="919876543210@c.us&#10;120363…@g.us" required></textarea></label>
-          <label class="wide">Labels to apply<input name="labels" placeholder="e.g. priority, bulk-order" maxlength="500" required></label>
-          <button class="parity-btn primary wide" type="submit">Apply labels to chats</button>
+        <div class="parity-hero"><div class="hero-label">Workspace productivity</div><h1>Bulk Chat Actions</h1><p>Load the connected chat list, select conversations or groups, then apply labels, mark read, enable AI/flagging, close/reopen chats or add members to selected groups. Pin/archive aren't shown because a documented API control was not available in the current reference.</p></div>
+        <div class="panel">
+          <div class="parity-toolbar"><div><b>Connected chat list</b><div class="muted">Up to 200 chats per page · select exactly the conversations to change.</div></div><div class="actions"><select id="parityChatTypeFilter" class="select"><option value="">All chats</option><option value="individual">1:1 chats</option><option value="group">Groups</option></select><input id="parityChatSearch" class="field" style="max-width:220px" placeholder="Search chats…"><button id="parityLoadChats" class="parity-btn">Load chats</button></div></div>
+          <div class="parity-toolbar"><label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#778097"><input id="paritySelectAllChats" type="checkbox" style="width:auto"> Select all visible</label><span id="paritySelectedChatCount" class="parity-badge">0 selected</span></div>
+          <div id="parityChatList" class="parity-list"><div class="parity-empty">Load the Periskope chat list to begin.</div></div>
+        </div>
+        <div class="panel"><form id="parityBulkActionForm" class="parity-form">
+          <label>Action<select name="action"><option value="apply_labels">Add labels</option><option value="clear_labels">Remove all labels</option><option value="mark_read">Mark as read</option><option value="enable_ai">Enable AI Agent</option><option value="disable_ai">Disable AI Agent</option><option value="enable_flagging">Enable AI Flagging</option><option value="disable_flagging">Disable AI Flagging</option><option value="close">Close chats</option><option value="reopen">Reopen chats</option><option value="add_group_members">Add members to groups</option></select></label>
+          <label id="parityBulkLabelField">Labels<input name="labels" placeholder="e.g. priority, bulk-order" maxlength="500"></label>
+          <label id="parityBulkMemberField" class="wide" hidden>Member phone numbers (country code + digits, comma or line separated)<textarea name="participants" placeholder="919876543210, 919812345678"></textarea></label>
+          <button class="parity-btn primary wide" type="submit">Apply action to selected chats</button>
         </form><div id="parityBulkLabelStatus" class="parity-meta"></div></div>
+      </section>
+      <section id="parityScheduledMessagesPage" class="hidden parity-page">
+        <div class="parity-hero"><div class="hero-label">One-off · Recurring · Team reminders</div><h1>Scheduled WhatsApp Messages</h1><p>Create single or recurring messages through Periskope, pause/resume a series, skip the next run, edit pending content and delete schedules. All send times are stored in UTC by Periskope.</p></div>
+        <div class="grid" style="grid-template-columns:minmax(280px,.8fr) minmax(0,1.2fr);gap:14px;margin-top:0">
+          <div class="panel"><h2>Schedule a message</h2><form id="parityScheduledForm" class="parity-form">
+            <label class="wide">WhatsApp chat ID<input name="chat_id" placeholder="919876543210@c.us or 120363…@g.us" required></label>
+            <label class="wide">Message<textarea name="message" maxlength="4000" placeholder="Write a reminder or follow-up…" required></textarea></label>
+            <label>Send date & time<input name="scheduled_at" type="datetime-local" required></label>
+            <label>Repeat<select name="repeat_interval"><option value="">Do not repeat</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option><option value="year">Yearly</option></select></label>
+            <label id="parityRepeatEveryField" hidden>Repeat every<input name="repeat_value" type="number" min="1" max="365" value="1"></label>
+            <label id="parityRepeatDaysField" hidden>Days (weekly, comma separated)<input name="repeat_days" placeholder="monday,friday"></label>
+            <label id="parityRepeatEndField" hidden>Repeat until (optional)<input name="repeat_ends" type="date"></label>
+            <button class="parity-btn primary wide" type="submit">Create scheduled message</button>
+          </form><div id="parityScheduledStatus" class="parity-meta"></div></div>
+          <div class="panel"><div class="parity-toolbar"><b>Scheduled messages</b><button id="parityRefreshScheduled" class="parity-btn">Refresh</button></div><div id="parityScheduledList" class="parity-list"><div class="parity-empty">Loading scheduled messages…</div></div></div>
+        </div>
+      </section>
+      <section id="parityCustomPropertiesPage" class="hidden parity-page">
+        <div class="parity-hero"><div class="hero-label">Structured customer and ticket data</div><h1>Custom Properties</h1><p>Create Periskope custom fields for chats and tickets, including text, date, file, dropdown and picklist values. Existing property values can be applied through the chat update workflow.</p></div>
+        <div class="grid" style="grid-template-columns:minmax(280px,.8fr) minmax(0,1.2fr);gap:14px;margin-top:0">
+          <div class="panel"><h2>Create a custom property</h2><form id="parityPropertyForm" class="parity-form">
+            <label class="wide">Property name<input name="name" maxlength="100" placeholder="e.g. Occasion" required></label>
+            <label>Applies to<select name="type"><option value="chat">Chats</option><option value="ticket">Tickets</option></select></label>
+            <label>Value type<select name="kind"><option value="text">Text</option><option value="date">Date</option><option value="file">File</option><option value="dropdown">Dropdown</option><option value="picklist">Picklist</option></select></label>
+            <label class="wide" id="parityPropertyOptionsField" hidden>Options (comma separated)<input name="options" placeholder="Birthday, Anniversary, Congratulations"></label>
+            <label class="wide">Section name (optional)<input name="section" placeholder="Customer details"></label>
+            <label class="wide"><span><input name="mandatory" type="checkbox" style="width:auto"> Required field (tickets only)</span></label>
+            <button class="parity-btn primary wide" type="submit">Create property</button>
+          </form><div id="parityPropertyStatus" class="parity-meta"></div></div>
+          <div class="panel"><div class="parity-toolbar"><b>Workspace properties</b><div class="actions"><select id="parityPropertyTypeFilter" class="select"><option value="">Chats & tickets</option><option value="chat">Chats</option><option value="ticket">Tickets</option></select><button id="parityRefreshProperties" class="parity-btn">Refresh</button></div></div><div id="parityProperties" class="parity-list"><div class="parity-empty">Loading custom properties…</div></div></div>
+        </div>
       </section>
     `);
   }
