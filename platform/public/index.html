@@ -158,8 +158,28 @@ body{background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,Bl
  <div class="panel"><div class="toolbar"><b id="contactsCount">Contacts</b><input id="contactsSearch" class="field" style="max-width:260px" type="search" placeholder="Search contacts…"></div><div id="contactsList" class="peri-table-wrap"><div class="empty">Loading contacts…</div></div></div>
 </section>
 <section id="broadcastsPage" class="hidden">
- <div class="heading"><div><h1>WhatsApp Broadcasts</h1><div class="muted">Send a message to selected customer or group chats, immediately or on a schedule.</div></div><span class="peri-status"><i></i> Periskope queue</span></div>
- <div class="panel"><form id="periskopeBroadcastForm" class="peri-form"><label>Recipient chat IDs <textarea name="chatIds" placeholder="Paste one chat ID per line, e.g. 919876543210@c.us or 120363…@g.us" required></textarea></label><label>Message<textarea name="message" maxlength="4000" placeholder="Write your broadcast…" required></textarea></label><label>Schedule (optional)<input name="scheduledAt" type="datetime-local"></label><label>Delay between messages (seconds)<input name="delay" type="number" min="1" max="60" value="2"></label><div class="actions"><button class="btn" type="submit">Review and send broadcast</button></div><p class="muted">Sending requires Manager/Admin access. The confirmation step displays recipients and timing before the message is queued.</p></form><div id="broadcastResult" class="signal-box hidden"></div></div>
+ <div class="heading"><div><h1>WhatsApp Broadcasts</h1><div class="muted">Send to selected chats or a saved label, schedule campaigns and monitor delivery.</div></div><span class="peri-status"><i></i> Periskope queue</span></div>
+ <div class="grid two" style="grid-template-columns:minmax(0,1.1fr) minmax(290px,.9fr);gap:14px;margin:0">
+  <div class="panel"><h2>Create a broadcast</h2><form id="periskopeBroadcastForm" class="peri-form">
+   <label>Recipient chat IDs (one per line, optional if using label)<textarea name="chatIds" placeholder="919876543210@c.us&#10;120363…@g.us"></textarea></label>
+   <label>Or send to a Periskope chat label<input name="label" maxlength="80" placeholder="e.g. repeat-customers"></label>
+   <label>Message text / media caption<textarea name="message" maxlength="4000" placeholder="Write your broadcast…"></textarea></label>
+   <label>Media JSON (optional)<textarea name="mediaJson" placeholder='{"url":"https://example.com/image.jpg","type":"image"}'></textarea></label>
+   <label>Poll JSON (optional)<textarea name="pollJson" placeholder='{"name":"Which bouquet do you prefer?","options":["Roses","Orchids"]}'></textarea></label>
+   <div class="formgrid two"><div><label>Reply-to message ID (optional)<input name="replyTo" maxlength="220"></label></div><div><label>Sending delay (seconds)<input name="delay" type="number" min="0" max="60" value="2"></label></div></div>
+   <label>Personalization variables JSON (optional)<textarea name="variablesJson" placeholder='[{"chat_id":"919876543210@c.us","values":{"name":"Asha"}}]'></textarea></label>
+   <label>WhatsApp phone(s) to send from (optional, comma-separated)<input name="orgPhones" placeholder="919876543210, 919876543211"></label>
+   <label>Schedule (optional)<input name="scheduledAt" type="datetime-local"></label>
+   <div class="actions"><button class="btn" type="submit">Review and queue broadcast</button></div>
+   <p class="muted">Sending is a real WhatsApp action and spends Periskope broadcast credits. Manager/Admin approval is required. The page asks for confirmation before queuing.</p>
+  </form><div id="broadcastResult" class="signal-box hidden"></div></div>
+  <div class="panel"><h2>Track or stop a broadcast</h2><form id="broadcastTrackForm" class="peri-form">
+    <label>Broadcast ID<input name="broadcastId" id="broadcastTrackId" required placeholder="Paste the broadcast ID returned after queueing"></label>
+    <button class="btn secondary" type="submit">Load delivery status</button>
+   </form>
+   <div id="broadcastTracking" style="margin-top:14px"><div class="empty">Enter a broadcast ID to inspect delivery and per-recipient results.</div></div>
+  </div>
+ </div>
 </section>
 <section id="periskopePage" class="hidden">
  <div class="heading"><div><h1>Periskope Connection</h1><div class="muted">Connected WhatsApp numbers and API health.</div></div><a class="btn" href="https://console.periskope.app" target="_blank" rel="noopener noreferrer">Open Periskope Console ↗</a></div>
@@ -795,26 +815,63 @@ function bindPeriskopeActions(){
   $('#newPeriskopeContact')?.addEventListener('click',createPeriskopeContact);
   $('#refreshPeriskopeHealth')?.addEventListener('click',loadPeriskopeHealth);
   $('#periskopeBroadcastForm')?.addEventListener('submit',async e=>{
-    e.preventDefault();
-    const form=formData(e.target);
-    const chatIds=[...new Set(String(form.chatIds||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
-    if(!chatIds.length)return alert('Enter at least one WhatsApp chat ID.');
-    const scheduledAt=form.scheduledAt?new Date(form.scheduledAt).toISOString():null;
-    const delay=Math.max(0,Math.min(60,Number(form.delay)||0));
-    const message=String(form.message||'').trim();
-    if(!message)return alert('Enter a broadcast message.');
-    const timing=scheduledAt?'scheduled for '+new Date(scheduledAt).toLocaleString():'sent immediately';
-    if(!confirm('Queue this WhatsApp broadcast to '+chatIds.length+' chat(s), '+timing+'? This sends a real message through Periskope.'))return;
-    const button=e.submitter;if(button){button.disabled=true;button.textContent='Queueing…';}
-    try{
-      const d=await api('/api/integrations/periskope/broadcast',{method:'POST',body:JSON.stringify({chat_ids:chatIds,message,scheduled_at:scheduledAt||undefined,delay})});
-      const result=$('#broadcastResult');result.classList.remove('hidden');
-      result.innerHTML='<b>Broadcast queued.</b><p>Broadcast ID: '+esc(d.broadcast_id||d.id||'Accepted')+'</p><p>'+esc(d.hint||'Track delivery in Periskope message queues.')+'</p>';
-      e.target.reset();alert('Broadcast queued in Periskope.');
-    }catch(error){alert(periMessage(error));}
-    finally{if(button){button.disabled=false;button.textContent='Review and send broadcast';}}
-  });
+ e.preventDefault();
+ const form=formData(e.target);
+ const chatIds=[...new Set(String(form.chatIds||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
+ const label=String(form.label||'').trim();
+ if(!chatIds.length&&!label)return alert('Enter recipient chat IDs or a Periskope chat label.');
+ if(chatIds.length&&label)return alert('Use chat IDs or a label for one broadcast, not both.');
+ const scheduledAt=form.scheduledAt?new Date(form.scheduledAt):null;
+ if(scheduledAt&&!Number.isFinite(scheduledAt.getTime()))return alert('Choose a valid scheduled time.');
+ const message=String(form.message||'').trim();
+ let media=null,poll=null,variables=null;
+ try{if(form.mediaJson?.trim())media=JSON.parse(form.mediaJson);}
+ catch{return alert('Media JSON is invalid.');}
+ try{if(form.pollJson?.trim())poll=JSON.parse(form.pollJson);}
+ catch{return alert('Poll JSON is invalid.');}
+ try{if(form.variablesJson?.trim())variables=JSON.parse(form.variablesJson);}
+ catch{return alert('Personalization variables JSON is invalid.');}
+ if(!message&&!media&&!poll)return alert('Enter message text, media JSON or a poll JSON.');
+ if(media&&poll)return alert('Use media or a poll in a broadcast, not both.');
+ const orgPhones=String(form.orgPhones||'').split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean);
+ const delay=Math.max(0,Math.min(60,Number(form.delay)||0));
+ const timing=scheduledAt?'scheduled for '+scheduledAt.toLocaleString():'sent immediately';
+ const audience=label?'every chat with label "'+label+'"':chatIds.length+' chat(s)';
+ if(!confirm('Queue this WhatsApp broadcast to '+audience+', '+timing+'? It will send real messages and use Periskope credits.'))return;
+ const button=e.submitter;if(button){button.disabled=true;button.textContent='Queueing…';}
+ const body={chat_ids:chatIds.length?chatIds:undefined,label:label||undefined,message:message||undefined,media:media||undefined,poll:poll||undefined,reply_to:form.replyTo||undefined,variables:variables||undefined,org_phones:orgPhones.length?orgPhones:undefined,scheduled_at:scheduledAt?scheduledAt.toISOString():undefined,delay};
+ try{
+  const d=await api('/api/integrations/periskope/broadcast',{method:'POST',body:JSON.stringify(body)});
+  const id=String(d.broadcast_id||d.id||'');
+  const result=$('#broadcastResult');result.classList.remove('hidden');
+  result.innerHTML='<b>Broadcast queued.</b><p>Broadcast ID: '+esc(id||'Accepted')+'</p><p>'+(id?'Use the tracker on this page to inspect per-chat delivery results.':'')+'</p>';
+  if(id){$('#broadcastTrackId').value=id;await loadBroadcastTracking(id);}
+  e.target.reset();alert('Broadcast queued in Periskope.');
+ }catch(error){alert(periMessage(error));}
+ finally{if(button){button.disabled=false;button.textContent='Review and queue broadcast';}}
+});
+async function loadBroadcastTracking(id){
+ const box=$('#broadcastTracking');if(!box)return;
+ const broadcastId=String(id||$('#broadcastTrackId')?.value||'').trim();
+ if(!broadcastId)return;
+ box.innerHTML='<div class="empty">Loading delivery results from Periskope…</div>';
+ try{
+  const d=await api('/api/integrations/periskope/broadcasts/'+encodeURIComponent(broadcastId));
+  const sent=d.sentChats??0,failed=d.failedChats??0,pending=d.pendingChats??0,total=d.totalChats??(d.jobs||[]).length;
+  const safePercent=n=>Math.max(0,Math.min(100,Number(n)||0));
+  const jobs=d.jobs||[];
+  box.innerHTML='<div class="peri-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="peri-kpi"><small>Sent / delivered</small><strong>'+esc(sent)+'</strong></div><div class="peri-kpi"><small>Failed</small><strong>'+esc(failed)+'</strong></div><div class="peri-kpi"><small>Pending</small><strong>'+esc(pending)+'</strong></div></div><div class="signal-box"><b>'+esc(d.status||'Broadcast')+' · '+esc(total)+' recipients</b><p>Delivery counts are derived from message queue job states. A recipient is counted sent when Periskope reports sent, delivered or read.</p><div class="actions"><button class="btn ghost" id="refreshBroadcastTracking">Refresh status</button>'+(pending>0||d.status==='inprogress'?'<button class="btn danger" id="stopBroadcast">Stop broadcast</button>':'')+'</div></div>'+(jobs.length?'<div class="peri-table-wrap" style="margin-top:12px"><table class="peri-table"><thead><tr><th>Recipient</th><th>Message status</th><th>Attempts</th><th>Details</th></tr></thead><tbody>'+jobs.map(job=>'<tr><td>'+esc(job.chat_id||'—')+'</td><td><span class="peri-state '+(String(job.status).toLowerCase()==='failed'?'closed':'')+'">'+esc(job.status||'unknown')+'</span></td><td>'+esc(job.attempts??'—')+'</td><td>'+esc(job.status_description||job.message?.body||job.remarks||'—')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Periskope has not returned per-recipient queue jobs for this broadcast.</div>');
+  $('#refreshBroadcastTracking')?.addEventListener('click',()=>loadBroadcastTracking(broadcastId));
+  $('#stopBroadcast')?.addEventListener('click',()=>stopBroadcast(broadcastId));
+ }catch(error){box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
 }
+async function stopBroadcast(id){
+ if(!confirm('Stop this broadcast? Periskope cancels unsent messages; already sent messages cannot be recalled.'))return;
+ try{const d=await api('/api/integrations/periskope/broadcasts/'+encodeURIComponent(id),{method:'DELETE'});alert('Broadcast '+(d.status||'stopped')+'.');await loadBroadcastTracking(id);}
+ catch(error){alert(periMessage(error));}
+}
+$('#broadcastTrackForm')?.addEventListener('submit',event=>{event.preventDefault();loadBroadcastTracking($('#broadcastTrackId').value);});
+
 bindPeriskopeActions();
 
 async function loadLoyalty(){
