@@ -1416,7 +1416,7 @@ app.patch('/api/integrations/periskope/properties/:propertyId',auth,requireRole(
   const body={};
   for(const key of ['name','section','mandatory'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
   if(!Object.keys(body).length)throw new HttpError(400,'No changes supplied','EMPTY_PROPERTY_UPDATE');
-  const data=await scopedPeriskopeRequest(req,'/properties/'+encodeURIComponent(id),{method:'POST',body});
+  const data=await periskopeRequest('/properties/'+encodeURIComponent(id),{method:'POST',body});
   await audit(req.ctx,'periskope.custom_property_updated',{propertyId:id,changes:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
@@ -1427,7 +1427,7 @@ app.post('/api/integrations/periskope/properties/:propertyId/options',auth,requi
   const operation=String(req.body?.operation||'');
   const options=Array.isArray(req.body?.options)?req.body.options.map(x=>String(x).trim()).filter(Boolean):[];
   if(!['add','remove'].includes(operation)||!options.length||options.length>100)throw new HttpError(400,'Choose add/remove and provide 1–100 options','INVALID_PROPERTY_OPTIONS');
-  const data=await scopedPeriskopeRequest(req,'/properties/'+encodeURIComponent(id)+'/options',{method:'POST',body:{operation,options}});
+  const data=await periskopeRequest('/properties/'+encodeURIComponent(id)+'/options',{method:'POST',body:{operation,options}});
   await audit(req.ctx,'periskope.custom_property_options_updated',{propertyId:id,operation,count:options.length});
   res.json(data);
 }catch(e){next(e);}});
@@ -1440,7 +1440,7 @@ app.delete('/api/integrations/periskope/properties',auth,requireRole('owner','ad
   const body={};
   if(ticketProperties.length)body.ticket_properties=ticketProperties;
   if(chatProperties.length)body.chat_properties=chatProperties;
-  const data=await scopedPeriskopeRequest(req,'/properties',{method:'DELETE',body});
+  const data=await periskopeRequest('/properties',{method:'DELETE',body});
   await audit(req.ctx,'periskope.custom_properties_deleted',{count:all.length,chatCount:chatProperties.length,ticketCount:ticketProperties.length});
   res.json(data);
 }catch(e){next(e);}});
