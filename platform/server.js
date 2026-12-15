@@ -47,6 +47,7 @@ async function connect() {
       col('conversations').createIndex({tenantId:1,storeId:1,phone:1},{unique:true,name:'tenant_store_phone_unique'}),
       col('messages').createIndex({tenantId:1,conversationId:1,createdAt:1},{name:'tenant_conversation_messages'}),
       col('webhookDeliveries').createIndex({provider:1,deliveryId:1},{unique:true,name:'provider_delivery_unique'}),
+      col('loyaltyOffers').createIndex({tenantId:1,customerPhone:1,status:1,expiresAt:1},{name:'tenant_customer_loyalty_active'}),
     ]);
     return d;
   })().finally(()=>{connecting=null;});
@@ -265,6 +266,216 @@ app.get('/api/stores',auth,async(req,res,next)=>{try{const filter=tenantFilter(r
 app.post('/api/stores',auth,requireRole('owner','admin'),async(req,res,next)=>{try{const name=clean(req.body?.name).slice(0,100),code=clean(req.body?.code).toUpperCase();if(!name||!/^[A-Z0-9_-]{2,24}$/.test(code))throw new HttpError(400,'Valid store name and 2–24 character code required','INVALID_STORE');const store={_id:new ObjectId().toString(),tenantId:req.ctx.tenantId,name,code,status:'active',createdAt:new Date()};await col('stores').insertOne(store);await audit(req.ctx,'store.created',{storeId:store._id,code});res.status(201).json({store:{id:store._id,name,code,status:'active'}});}catch(e){if(e.code===11000)return next(new HttpError(409,'Store code already exists in this workspace','STORE_CODE_EXISTS'));next(e);}});
 app.get('/api/records',auth,async(req,res,next)=>{try{const type=clean(req.query.type);if(!['product','order','customer','stock-movement'].includes(type))throw new HttpError(400,'Unsupported record type','INVALID_RECORD_TYPE');const filter=scopedStoreFilter(req.ctx,{type,...(req.query.storeId?{storeId:String(req.query.storeId)}:{})});const rows=await col('records').find(filter).sort({updatedAt:-1}).limit(500).toArray();res.json({records:rows.map(({_id,tenantId,...r})=>({...r,id:String(_id)}))});}catch(e){next(e);}});
 app.post('/api/records',auth,async(req,res,next)=>{try{const type=clean(req.body?.type),data=req.body?.data||{},storeId=clean(req.body?.storeId);if(!['product','order','customer','stock-movement'].includes(type)||!data||typeof data!=='object'||Array.isArray(data))throw new HttpError(400,'Invalid record','INVALID_RECORD');const store=await col('stores').findOne(tenantFilter(req.ctx,{_id:storeId,status:'active'}));if(!store)throw new HttpError(404,'Store not found in this workspace','STORE_NOT_FOUND');if(req.ctx.role==='operator'&&req.ctx.storeId!==storeId)throw new HttpError(403,'Access to this store is not allowed','STORE_FORBIDDEN');if(JSON.stringify(data).length>12000)throw new HttpError(413,'Record too large','RECORD_TOO_LARGE');const record={_id:new ObjectId(),tenantId:req.ctx.tenantId,storeId,type,data,createdBy:req.ctx.userId,createdAt:new Date(),updatedAt:new Date()};await col('records').insertOne(record);await audit(req.ctx,type+'.created',{recordId:String(record._id),storeId});res.status(201).json({record:{id:String(record._id),type,storeId,data,createdAt:record.createdAt}});}catch(e){next(e);}});
+
+async function getVerifiedPaidPurchases(ctx) {
+  const filter = scopedStoreFilter(ctx, {
+    direction: 'outbound',
+    text: { $regex: 'thanks for the payment', $options: 'i' }
+  });
+  const candidates = await col('messages').find(filter).sort({ createdAt: 1 }).limit(5000).toArray();
+  const conversations = await col('conversations').find(scopedStoreFilter(ctx, {})).toArray();
+  const conversationsById = new Map(conversations.map(c => [String(c._id), c]));
+  const purchases = [];
+  const seen = new Set();
+
+  for (const message of candidates) {
+    const body = String(message.text || '');
+    if (!/here is your order summary/i.test(body)) continue;
+    const paidMatch = body.match(/amount\s+paid\s*:\s*(?:₹\s*|rs\.?\s*)?([\d,]+(?:\.\d{1,2})?)/i);
+    const balanceIsZero = /amount\s+pending\s*:\s*(?:₹\s*)?0(?:\.00)?(?:\s*\/-)?/i.test(body);
+    if (!paidMatch || !balanceIsZero) continue;
+
+    const amount = Number(paidMatch[1].replace(/,/g, ''));
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    const id = String(message.externalMessageId || message._id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    const conversationId = String(message.conversationId || '');
+    const conversation = conversationsById.get(conversationId);
+    const phoneMatch = body.match(/number\s*:\s*\+?([^\n]+)/i);
+    const rawPhone = phoneMatch ? phoneMatch[1] : (conversation?.phone || '');
+    const phone = String(rawPhone).replace(/\D/g, '');
+    if (!phone) continue;
+
+    const nameMatch = body.match(/thanks for the payment\s+\*?([^\n*]+)\*?/i);
+    const name = nameMatch ? nameMatch[1].trim() : (conversation?.customerName || 'Customer');
+    purchases.push({
+      id,
+      conversationId,
+      storeId: String(message.storeId || conversation?.storeId || ''),
+      phone,
+      name,
+      amount,
+      createdAt: message.createdAt || new Date(0)
+    });
+  }
+
+  const customers = new Map();
+  for (const purchase of purchases) {
+    const current = customers.get(purchase.phone) || {
+      phone: purchase.phone,
+      name: purchase.name,
+      conversationId: purchase.conversationId,
+      storeId: purchase.storeId,
+      orderCount: 0,
+      totalPaid: 0,
+      lastPurchaseAt: purchase.createdAt,
+      purchases: []
+    };
+    current.orderCount += 1;
+    current.totalPaid += purchase.amount;
+    current.name = purchase.name || current.name;
+    current.conversationId = purchase.conversationId || current.conversationId;
+    current.storeId = purchase.storeId || current.storeId;
+    if (new Date(purchase.createdAt) > new Date(current.lastPurchaseAt)) current.lastPurchaseAt = purchase.createdAt;
+    current.purchases.push({ amount: purchase.amount, createdAt: purchase.createdAt });
+    customers.set(purchase.phone, current);
+  }
+
+  return {
+    scannedOrders: purchases.length,
+    historyStart: purchases.length ? purchases[0].createdAt : null,
+    customers: [...customers.values()]
+      .filter(customer => customer.orderCount >= 2)
+      .map(customer => ({
+        ...customer,
+        averageOrderValue: Math.round(customer.totalPaid / customer.orderCount)
+      }))
+      .sort((a, b) => b.orderCount - a.orderCount || b.totalPaid - a.totalPaid)
+  };
+}
+
+function loyaltyTier(orderCount) {
+  if (orderCount >= 5) return { discountPct: 10, capAmount: 400, tier: 'VIP' };
+  if (orderCount >= 3) return { discountPct: 7, capAmount: 250, tier: 'Gold' };
+  return { discountPct: 5, capAmount: 150, tier: 'Repeat' };
+}
+
+app.get('/api/loyalty/repeat-customers', auth, async (req, res, next) => {
+  try {
+    const data = await getVerifiedPaidPurchases(req.ctx);
+    const sentOffers = await col('loyaltyOffers').countDocuments(tenantFilter(req.ctx, { status: 'sent' }));
+    res.json({
+      customers: data.customers.map(customer => ({
+        ...customer,
+        ...loyaltyTier(customer.orderCount),
+        purchases: customer.purchases.map(p => ({ amount: p.amount, createdAt: p.createdAt }))
+      })),
+      repeatCustomerCount: data.customers.length,
+      scannedOrders: data.scannedOrders,
+      historyStart: data.historyStart,
+      sentOffers
+    });
+  } catch (e) { next(e); }
+});
+
+app.post('/api/loyalty/offers', auth, async (req, res, next) => {
+  let offerId = null;
+  try {
+    const conversationId = clean(req.body?.conversationId);
+    if (!ObjectId.isValid(conversationId)) throw new HttpError(400, 'Select a valid customer conversation', 'INVALID_CONVERSATION');
+    if (!process.env.PERISKOPE_API_KEY || !process.env.PERISKOPE_PHONE) {
+      throw new HttpError(503, 'WhatsApp sending is not configured for this preview', 'WHATSAPP_NOT_CONFIGURED');
+    }
+
+    const conversation = await col('conversations').findOne(
+      scopedStoreFilter(req.ctx, { _id: new ObjectId(conversationId) })
+    );
+    if (!conversation) throw new HttpError(404, 'Customer conversation not found', 'CONVERSATION_NOT_FOUND');
+
+    const data = await getVerifiedPaidPurchases(req.ctx);
+    const customer = data.customers.find(c => c.phone === String(conversation.phone || '').replace(/\D/g, ''));
+    if (!customer || customer.orderCount < 2) {
+      throw new HttpError(409, 'This customer does not yet have two verified paid orders', 'LOYALTY_NOT_ELIGIBLE');
+    }
+
+    const now = new Date();
+    const activeOffer = await col('loyaltyOffers').findOne(tenantFilter(req.ctx, {
+      customerPhone: customer.phone,
+      status: { $in: ['pending', 'sent'] },
+      expiresAt: { $gt: now }
+    }));
+    if (activeOffer) throw new HttpError(409, 'This customer already has an active loyalty offer', 'ACTIVE_OFFER_EXISTS');
+
+    const tier = loyaltyTier(customer.orderCount);
+    const expiresAt = new Date(now);
+    expiresAt.setDate(expiresAt.getDate() + 14);
+    const expiryLabel = expiresAt.toLocaleDateString('en-IN', {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata'
+    });
+    const crypto = await import('node:crypto');
+    const offerCode = 'BD' + crypto.randomBytes(3).toString('hex').toUpperCase();
+    const customerName = String(customer.name || conversation.customerName || 'there').replace(/[*_]/g, '').trim();
+    const message = 'Hi ' + customerName + '! Thank you for choosing BrightDay Florals again. As a thank-you for your repeat orders, we would love to offer you ' +
+      tier.discountPct + '% off your next bouquet order, up to ₹' + tier.capAmount +
+      '. Valid until ' + expiryLabel + ' on the bouquet subtotal only (delivery excluded). This one-time offer cannot be combined with other offers. ' +
+      'Please mention code ' + offerCode + ' when you order so our team can apply it. Reply here and we will be happy to help you choose something lovely.';
+
+    const offer = {
+      tenantId: req.ctx.tenantId,
+      storeId: String(conversation.storeId || ''),
+      conversationId: String(conversation._id),
+      customerName,
+      customerPhone: customer.phone,
+      orderCountAtIssue: customer.orderCount,
+      totalPaidAtIssue: customer.totalPaid,
+      tier: tier.tier,
+      discountPct: tier.discountPct,
+      capAmount: tier.capAmount,
+      offerCode,
+      message,
+      status: 'pending',
+      createdBy: req.ctx.userId,
+      createdAt: now,
+      expiresAt
+    };
+    const inserted = await col('loyaltyOffers').insertOne(offer);
+    offerId = inserted.insertedId;
+
+    try {
+      const response = await fetch('https://api.periskope.app/v1/message/send', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + String(process.env.PERISKOPE_API_KEY),
+          'x-phone': String(process.env.PERISKOPE_PHONE).replace(/\D/g, ''),
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          chat_id: conversation.providerChatId || conversation.phone + '@c.us',
+          message
+        }),
+        signal: AbortSignal.timeout(12000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.error) throw new Error(result.error || 'Periskope could not send the offer');
+      await col('loyaltyOffers').updateOne(
+        { _id: offerId, tenantId: req.ctx.tenantId },
+        { $set: { status: 'sent', sentAt: new Date(), providerStatus: result.status || 'queued' } }
+      );
+      await audit(req.ctx, 'loyalty.offer_sent', {
+        offerId: String(offerId),
+        customerPhone: customer.phone,
+        discountPct: tier.discountPct,
+        capAmount: tier.capAmount,
+        offerCode
+      });
+      res.status(201).json({
+        ok: true,
+        status: result.status || 'queued',
+        offer: { offerCode, discountPct: tier.discountPct, capAmount: tier.capAmount, expiresAt }
+      });
+    } catch (sendError) {
+      await col('loyaltyOffers').updateOne(
+        { _id: offerId, tenantId: req.ctx.tenantId },
+        { $set: { status: 'failed', failedAt: new Date(), failureReason: String(sendError.message || sendError).slice(0, 180) } }
+      );
+      throw new HttpError(502, 'The WhatsApp offer could not be sent. No sent offer was recorded.', 'LOYALTY_SEND_FAILED');
+    }
+  } catch (e) { next(e); }
+});
+
 app.get('/api/summary',auth,async(req,res,next)=>{try{const base=scopedStoreFilter(req.ctx,{});const [products,orders,customers,movements,stores]=await Promise.all([col('records').countDocuments({...base,type:'product'}),col('records').countDocuments({...base,type:'order'}),col('records').countDocuments({...base,type:'customer'}),col('records').countDocuments({...base,type:'stock-movement'}),col('stores').countDocuments(tenantFilter(req.ctx,{status:'active'}))]);res.json({products,orders,customers,stockMovements:movements,stores});}catch(e){next(e);}});
 
 app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
