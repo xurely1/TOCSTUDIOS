@@ -85,7 +85,8 @@ async function auth(req,res,next) {
   } catch(e) { next(e); }
 }
 function requireRole(...roles) { return (req,_res,next)=>roles.includes(req.ctx?.role)?next():next(new HttpError(403,'Insufficient workspace permission','ROLE_FORBIDDEN')); }
-function sessionCookie(res,token) { res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:SESSION_SECONDS*1000,path:'/'}); }
+const STAY_SIGNED_IN_SECONDS = 30 * 24 * 60 * 60;
+function sessionCookie(res,token,staySignedIn=false) { const duration=staySignedIn?STAY_SIGNED_IN_SECONDS:SESSION_SECONDS; res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:duration*1000,path:'/'}); }
 
 app.disable('x-powered-by');
 app.set('trust proxy',1);
@@ -268,10 +269,12 @@ app.post('/api/auth/temporary-owner-access',loginLimiter,async(req,res,next)=>{
     catch(e) { if(e.code===11000) throw new HttpError(410,'Temporary owner access has already been used. Re-enable it to request another session.','TEMP_ACCESS_USED'); throw e; }
     const tenant=await col('tenants').findOne({_id:membership.tenantId,status:'active'});
     if(!tenant) throw new HttpError(403,'Workspace is unavailable','TENANT_INACTIVE');
-    const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion||0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:2*60*60,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
-    res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:2*60*60*1000,path:'/'});
-    await audit({tenantId:tenant._id,userId:String(user._id)},'auth.temporary_owner_access');
-    res.json({user:publicUser(user,{...membership,tenantName:tenant.name}),temporaryAccess:true,expiresIn:7200});
+    const staySignedIn=req.body?.staySignedIn===true;
+    const sessionSeconds=staySignedIn?STAY_SIGNED_IN_SECONDS:2*60*60;
+    const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion||0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:sessionSeconds,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
+    res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:sessionSeconds*1000,path:'/'});
+    await audit({tenantId:tenant._id,userId:String(user._id)},'auth.temporary_owner_access',{staySignedIn});
+    res.json({user:publicUser(user,{...membership,tenantName:tenant.name}),temporaryAccess:true,expiresIn:sessionSeconds,staySignedIn});
   } catch(e){next(e);}
 });
 
@@ -287,10 +290,12 @@ app.post('/api/auth/login',loginLimiter,async(req,res,next)=>{
     if(!membership) throw new HttpError(403,'No active workspace membership','TENANT_MEMBERSHIP_REQUIRED');
     const tenant=await col('tenants').findOne({_id:membership.tenantId,status:'active'});
     if(!tenant) throw new HttpError(403,'Workspace is unavailable','TENANT_INACTIVE');
-    const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion || 0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:SESSION_SECONDS,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
-    sessionCookie(res,token);
-    await audit({tenantId:tenant._id,userId:String(user._id)},'auth.login');
-    res.json({user:publicUser(user,{...membership,tenantName:tenant.name})});
+    const staySignedIn=req.body?.staySignedIn===true;
+    const sessionSeconds=staySignedIn?STAY_SIGNED_IN_SECONDS:SESSION_SECONDS;
+    const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion || 0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:sessionSeconds,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
+    sessionCookie(res,token,staySignedIn);
+    await audit({tenantId:tenant._id,userId:String(user._id)},'auth.login',{staySignedIn});
+    res.json({user:publicUser(user,{...membership,tenantName:tenant.name}),expiresIn:sessionSeconds,staySignedIn});
   }catch(e){next(e);}
 });
 app.post('/api/auth/password',auth,loginLimiter,async(req,res,next)=>{
