@@ -1059,5 +1059,196 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollInbox(
 window.addEventListener('online',pollInbox);
 
 
+
+async function syncPeriskopeGroup(chatId,button){
+ if(!chatId)return;
+ const original=button?.textContent;
+ if(button){button.disabled=true;button.textContent='Syncing…';}
+ try{
+  const group=availableGroups.find(x=>x.chatId===chatId);
+  const result=await api('/api/integrations/periskope/groups/'+encodeURIComponent(chatId)+'/sync',{method:'POST',body:JSON.stringify({limit:500,groupName:group?.name||chatId})});
+  $('#intelMessageCount').textContent=String(Number($('#intelMessageCount').textContent==='—'?0:$('#intelMessageCount').textContent)+result.stored);
+  alert('Group sync completed. '+result.stored+' messages saved; '+result.signals+' stock / price suggestions created for review.');
+  await Promise.all([loadGroupSignals(),loadGroupMessageHistory(chatId)]);
+ }catch(error){alert(periMessage(error));}
+ finally{if(button){button.disabled=false;button.textContent=original||'Sync last 500 messages';}}
+}
+async function loadGroupMessageHistory(chatId){
+ const box=$('#groupMessageHistory');
+ box.innerHTML='<div class="empty">Loading saved group messages…</div>';
+ try{
+  const d=await api('/api/integrations/periskope/groups/'+encodeURIComponent(chatId)+'/messages?limit=100');
+  const rows=d.messages||[];
+  box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Group / sender</th><th>Message</th><th>Time</th></tr></thead><tbody>'+rows.map(m=>'<tr><td><b>'+esc(m.groupName||chatId)+'</b><br><small>'+esc(m.author||'Unknown sender')+'</small></td><td>'+esc(m.body||'Media / non-text message')+'</td><td>'+esc(periDate(m.createdAt))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No saved messages for this group yet. Run Sync last 500 messages.</div>';
+ }catch(error){box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
+}
+async function loadGroupSignals(){
+ const box=$('#intelSignals');if(!box)return;
+ box.innerHTML='<div class="empty">Loading signal review queue…</div>';
+ try{
+  const d=await api('/api/integrations/periskope/group-signals?status=pending_review&limit=100');
+  const rows=d.signals||[];
+  $('#intelPendingCount').textContent=String(rows.length);
+  box.innerHTML=rows.length?rows.map(x=>'<div class="signal-review-card"><div class="group-card-head"><b>'+esc(x.product||'Product signal')+'</b><span class="group-chip">'+esc(x.signalType==='price'?'PRICE':'AVAILABILITY')+'</span></div><div style="font-size:13px;font-weight:800;margin-top:7px">'+(x.signalType==='price'?'₹'+Number(x.price||0).toLocaleString('en-IN')+(x.unit?' / '+esc(x.unit):''):(esc(x.availability||'')+(x.quantity!==null&&x.quantity!==undefined?' · '+esc(x.quantity)+' '+esc(x.unit||'units'):' Quantity not stated')))+'</div><div class="signal-evidence">'+esc(x.sourceText||x.evidence||'No source message text stored.')+'</div><div class="signal-meta"><span>'+esc(x.groupName||x.chatId)+'</span><span>'+esc(x.author||'Unknown author')+'</span><span>'+esc(periDate(x.sourceTimestamp))+'</span><span>Confidence: '+esc(x.confidence||'unrated')+'</span></div><div class="actions" style="margin-top:10px"><button class="btn" data-signal-review="approved" data-signal-id="'+esc(x.id)+'">Approve as verified</button><button class="btn ghost" data-signal-review="rejected" data-signal-id="'+esc(x.id)+'">Reject</button><button class="btn ghost" data-signal-source="'+esc(x.chatId)+'">View source group</button></div></div>').join(''):'<div class="empty">No pending stock or price suggestions. Sync an active supplier group or wait for new group messages.</div>';
+  box.querySelectorAll('[data-signal-review]').forEach(button=>button.addEventListener('click',()=>reviewGroupSignal(button.dataset.signalId,button.dataset.signalReview,button)));
+  box.querySelectorAll('[data-signal-source]').forEach(button=>button.addEventListener('click',()=>loadGroupMessageHistory(button.dataset.signalSource)));
+ }catch(error){$('#intelPendingCount').textContent='—';box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
+}
+async function reviewGroupSignal(id,status,button){
+ const label=button.textContent;button.disabled=true;button.textContent=status==='approved'?'Approving…':'Rejecting…';
+ try{
+  await api('/api/integrations/periskope/group-signals/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status})});
+  await loadGroupSignals();
+ }catch(error){alert(periMessage(error));button.disabled=false;button.textContent=label;}
+}
+$('#refreshGroupSignals')?.addEventListener('click',loadGroupSignals);
+
+async function loadAutomationRules(){
+ const box=$('#automationRules');if(!box)return;
+ box.innerHTML='<div class="empty">Loading automation rules…</div>';
+ try{
+  const d=await api('/api/automation/rules');const rows=d.rules||[];
+  box.innerHTML=rows.length?rows.map(rule=>'<div class="automation-rule-row"><div style="min-width:0;flex:1"><b>'+esc(rule.name)+'</b><small>'+esc((rule.keywords||[]).join(', '))+' · '+esc(rule.action==='create_task'?'Create task':'Create ticket')+' · '+esc(rule.priority||'medium')+'</small><small>'+((rule.enabled)?'<span class="peri-state">Active</span>':'<span class="peri-state closed">Paused</span>')+' · Created '+esc(periDate(rule.createdAt))+'</small></div><div class="actions"><button class="btn '+(rule.enabled?'ghost':'secondary')+'" data-rule-toggle="'+esc(rule.id)+'" data-enabled="'+(!rule.enabled)+'">'+(rule.enabled?'Pause':'Enable')+'</button><button class="btn ghost" data-rule-delete="'+esc(rule.id)+'">Delete</button></div></div>').join(''):'<div class="empty">No automation rules yet. Create your first keyword-based ticket or task rule.</div>';
+  box.querySelectorAll('[data-rule-toggle]').forEach(button=>button.addEventListener('click',()=>updateAutomationRule(button.dataset.ruleToggle,{enabled:button.dataset.enabled==='true'})));
+  box.querySelectorAll('[data-rule-delete]').forEach(button=>button.addEventListener('click',()=>deleteAutomationRule(button.dataset.ruleDelete)));
+ }catch(error){box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
+}
+async function updateAutomationRule(id,changes){
+ try{await api('/api/automation/rules/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(changes)});await loadAutomationRules();}
+ catch(error){alert(periMessage(error));}
+}
+async function deleteAutomationRule(id){
+ if(!confirm('Delete this automation rule? Existing run history will remain.'))return;
+ try{await api('/api/automation/rules/'+encodeURIComponent(id),{method:'DELETE'});await loadAutomationRules();}
+ catch(error){alert(periMessage(error));}
+}
+async function loadAutomationRuns(){
+ const box=$('#automationRuns');if(!box)return;
+ box.innerHTML='<div class="empty">Loading automation runs…</div>';
+ try{
+  const d=await api('/api/integrations/periskope/automation-runs');const rows=d.runs||[];
+  box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Rule</th><th>Action</th><th>Status</th><th>Time</th></tr></thead><tbody>'+rows.slice(0,40).map(x=>'<tr><td><b>'+esc(x.ruleName||'Automation')+'</b></td><td>'+esc(x.action||'Triggered')+'</td><td><span class="peri-state '+(x.status==='failed'?'closed':'')+'">'+esc(x.status||'unknown')+'</span>'+(x.error?'<br><small>'+esc(x.error)+'</small>':'')+'</td><td>'+esc(periDate(x.createdAt))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No automation runs recorded yet.</div>';
+ }catch(error){box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
+}
+$('#automationRuleForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();const form=formData(event.target);
+ const keywords=String(form.keywords||'').split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean);
+ const body={name:form.name,keywords,action:form.action,priority:form.priority};
+ if(form.actionTitle){if(form.action==='create_ticket')body.ticketSubject=form.actionTitle;else body.taskTitle=form.actionTitle;}
+ const button=event.submitter;if(button){button.disabled=true;button.textContent='Saving…';}
+ try{await api('/api/automation/rules',{method:'POST',body:JSON.stringify(body)});event.target.reset();await loadAutomationRules();alert('Automation rule saved. It will run on new inbound messages that match its keywords.');}
+ catch(error){alert(periMessage(error));}
+ finally{if(button){button.disabled=false;button.textContent='Save automation rule';}}
+});
+$('#refreshAutomationRules')?.addEventListener('click',loadAutomationRules);
+$('#refreshAutomationRuns')?.addEventListener('click',loadAutomationRuns);
+
+async function loadScheduledMessages(){
+ const box=$('#scheduledList');if(!box)return;
+ box.innerHTML='<div class="empty">Loading Periskope scheduled messages…</div>';
+ try{
+  const d=await api('/api/integrations/periskope/scheduled?limit=200');const rows=d.scheduled_messages||d.messages||[];
+  $('#scheduledCount').innerHTML='<i></i>'+rows.length+' schedule'+(rows.length===1?'':'s');
+  box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Recipient</th><th>Message</th><th>Next run</th><th>Repeat</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.chat_id||'—')+'</td><td>'+esc(x.message_payload?.message||x.message||'Media / attachment')+'</td><td>'+esc(periDate(x.scheduled_at))+'</td><td>'+(x.is_repeat?'Every '+esc(x.repeat_config?.repeat_value||1)+' '+esc(x.repeat_config?.repeat_interval||'period'):'Once')+'</td><td><span class="peri-state '+(x.status==='paused'?'closed':'')+'">'+esc(x.status||'scheduled')+'</span></td><td><div class="actions"><button class="btn ghost" data-schedule-toggle="'+esc(x.scheduled_id)+'" data-status="'+(x.status==='paused'?'scheduled':'paused')+'">'+(x.status==='paused'?'Resume':'Pause')+'</button>'+(x.is_repeat?'<button class="btn ghost" data-schedule-skip="'+esc(x.scheduled_id)+'">Skip next</button>':'')+'<button class="btn ghost" data-schedule-delete="'+esc(x.scheduled_id)+'">Delete</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">No scheduled messages found.</div>';
+  box.querySelectorAll('[data-schedule-toggle]').forEach(button=>button.addEventListener('click',()=>updateScheduledMessage(button.dataset.scheduleToggle,{status:button.dataset.status})));
+  box.querySelectorAll('[data-schedule-skip]').forEach(button=>button.addEventListener('click',()=>updateScheduledMessage(button.dataset.scheduleSkip,{skip_next:true})));
+  box.querySelectorAll('[data-schedule-delete]').forEach(button=>button.addEventListener('click',()=>deleteScheduledMessage(button.dataset.scheduleDelete)));
+ }catch(error){$('#scheduledCount').innerHTML='<i></i>Unavailable';box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
+}
+async function updateScheduledMessage(id,changes){
+ try{await api('/api/integrations/periskope/scheduled/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(changes)});await loadScheduledMessages();}
+ catch(error){alert(periMessage(error));}
+}
+async function deleteScheduledMessage(id){
+ if(!confirm('Delete this scheduled message from Periskope?'))return;
+ try{await api('/api/integrations/periskope/scheduled/'+encodeURIComponent(id),{method:'DELETE'});await loadScheduledMessages();}
+ catch(error){alert(periMessage(error));}
+}
+$('#scheduledMessageForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();const form=formData(event.target);
+ const localDate=String(form.scheduled_at||'');const scheduledAt=new Date(localDate);
+ if(!Number.isFinite(scheduledAt.getTime()))return alert('Choose a valid scheduled time.');
+ const isRepeat=event.target.elements.is_repeat.checked;
+ const body={chat_id:form.chat_id,message:form.message,scheduled_at:scheduledAt.toISOString(),is_repeat:isRepeat};
+ if(isRepeat){
+  body.repeat_config={repeat_interval:form.repeat_interval,repeat_value:Number(form.repeat_value)||1};
+  if(form.repeat_ends){const end=new Date(form.repeat_ends+'T23:59:00');if(Number.isFinite(end.getTime()))body.repeat_config.repeat_ends=end.toISOString();}
+ }
+ const button=event.submitter;if(button){button.disabled=true;button.textContent='Scheduling…';}
+ try{await api('/api/integrations/periskope/scheduled',{method:'POST',body:JSON.stringify(body)});event.target.reset();await loadScheduledMessages();alert('Scheduled message created in Periskope.');}
+ catch(error){alert(periMessage(error));}
+ finally{if(button){button.disabled=false;button.textContent='Create scheduled message';}}
+});
+$('#refreshScheduled')?.addEventListener('click',loadScheduledMessages);
+
+let analyticsCache=null;
+async function loadAnalytics(){
+ const days=Number($('#analyticsDays')?.value||7);
+ $('#analyticsDaily').innerHTML='<div class="empty">Calculating message activity…</div>';
+ try{
+  const d=await api('/api/integrations/periskope/analytics?days='+days);analyticsCache=d;
+  const s=d.summary||{};
+  $('#analyticsIncoming').textContent=String(s.incoming??0);
+  $('#analyticsOutgoing').textContent=String(s.outgoing??0);
+  $('#analyticsChats').textContent=String(s.activeChats??0);
+  $('#analyticsResponse').textContent=s.firstResponseMinutes===null?'—':(Number(s.firstResponseMinutes)<60?Math.round(s.firstResponseMinutes)+' min':(Number(s.firstResponseMinutes)/60).toFixed(1)+' hr');
+  $('#analyticsGroupMessages').textContent=String(s.groupMessages??0);
+  $('#analyticsOpenTickets').textContent=String(s.openTickets??0);
+  const daily=d.daily||[];const max=Math.max(1,...daily.map(x=>x.incoming+x.outgoing));
+  $('#analyticsDaily').innerHTML=daily.length?daily.map(x=>{const total=x.incoming+x.outgoing;const inPct=total?x.incoming/total*100:0;const outPct=100-inPct;return '<div class="analytics-bar-row"><span>'+esc(new Date(x.date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}))+'</span><div class="analytics-bar-track"><span class="in" style="width:'+(x.incoming/max*100)+'%"></span><span class="out" style="width:'+(x.outgoing/max*100)+'%"></span></div><b>'+esc(total)+'</b></div><div class="tiny" style="margin:-4px 0 7px 92px">Inbound '+esc(x.incoming)+' · Outbound '+esc(x.outgoing)+'</div>';}).join(''):'<div class="empty">No messages recorded in this date range.</div>';
+  const agents=d.agents||[];
+  $('#analyticsAgents').innerHTML=agents.length?'<table class="peri-table"><thead><tr><th>Team member</th><th>Messages sent</th><th>Active chats</th></tr></thead><tbody>'+agents.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.sent)+'</td><td>'+esc(x.conversations)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No outbound message activity in this period.</div>';
+ }catch(error){$('#analyticsDaily').innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';$('#analyticsAgents').innerHTML='<div class="empty">Analytics unavailable.</div>';}
+}
+$('#analyticsDays')?.addEventListener('change',loadAnalytics);
+$('#refreshAnalytics')?.addEventListener('click',loadAnalytics);
+$('#exportAnalytics')?.addEventListener('click',()=>{
+ if(!analyticsCache)return alert('Load analytics first.');
+ const rows=[['Date','Incoming','Outgoing'],...(analyticsCache.daily||[]).map(x=>[x.date,x.incoming,x.outgoing])];
+ rows.push([],['Team member','Messages sent','Active chats'],...(analyticsCache.agents||[]).map(x=>[x.name,x.sent,x.conversations]));
+ const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='toc-whatsapp-analytics.csv';a.click();URL.revokeObjectURL(url);
+});
+
+async function loadPeriskopeWebhooks(){
+ const box=$('#periskopeWebhooks');if(!box)return;
+ box.innerHTML='<div class="empty">Loading webhook subscriptions…</div>';
+ try{
+  const d=await api('/api/integrations/periskope/webhooks');const rows=d.webhooks||[];
+  box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Event</th><th>Endpoint</th><th>Type</th><th>Status</th><th>Subscribed</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.integration_name||'Webhook')+'</b></td><td>'+esc(x.hook_url||'—')+'</td><td>'+esc(x.integration_type||x.type||'webhook')+'</td><td><span class="peri-state '+(x.is_subscribed===false?'closed':'')+'">'+(x.is_subscribed===false?'Paused':'Active')+'</span></td><td>'+esc(periDate(x.subscribed_at))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No Periskope webhook subscriptions found. Use “Ensure required webhooks” to connect TOC Studio event delivery.</div>';
+ }catch(error){box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
+}
+$('#refreshPeriskopeWebhooks')?.addEventListener('click',loadPeriskopeWebhooks);
+$('#ensurePeriskopeWebhooks')?.addEventListener('click',async()=>{
+ if(!confirm('Register TOC Studios to receive Periskope chat, message, ticket and phone events? This enables live message and group intelligence sync.'))return;
+ const button=$('#ensurePeriskopeWebhooks');button.disabled=true;button.textContent='Registering…';
+ try{
+  const d=await api('/api/integrations/periskope/webhooks/ensure',{method:'POST',body:'{}'});
+  const box=$('#webhookStatus');box.classList.remove('hidden');box.innerHTML='<b>Webhook registration checked.</b><p>Endpoint: '+esc(d.hookUrl)+'</p><p>New subscriptions: '+esc((d.created||[]).join(', ')||'All required events already subscribed.')+'</p>';
+  await loadPeriskopeWebhooks();
+ }catch(error){alert(periMessage(error));}
+ finally{button.disabled=false;button.textContent='Ensure required webhooks';}
+});
+async function loadPeriskopeProperties(){
+ const box=$('#customPropertiesList');if(!box)return;
+ box.innerHTML='<div class="empty">Loading custom properties…</div>';
+ try{
+  const d=await api('/api/integrations/periskope/properties');const rows=d.properties||[];
+  box.innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Property</th><th>Applies to</th><th>Type</th><th>Options</th><th>Required</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.property_name||x.name||'Custom property')+'</b><br><small>'+esc(x.property_id||x.id||'')+'</small></td><td>'+esc(x.type||'—')+'</td><td>'+esc(x.kind||'—')+'</td><td>'+esc((x.options||[]).map(o=>o.label||o).join(', '))+'</td><td>'+((x.mandatory)?'Yes':'No')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No custom properties are configured yet.</div>';
+ }catch(error){box.innerHTML='<div class="empty">'+esc(periMessage(error))+'</div>';}
+}
+$('#refreshPeriskopeProperties')?.addEventListener('click',loadPeriskopeProperties);
+$('#customPropertyForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();const form=formData(event.target);
+ const kind=form.kind;const body={name:form.name,type:form.type,kind,section:form.section,mandatory:form.mandatory==='true'};
+ if(['dropdown','picklist'].includes(kind))body.options=String(form.options||'').split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean);
+ const button=event.submitter;if(button){button.disabled=true;button.textContent='Creating…';}
+ try{await api('/api/integrations/periskope/properties',{method:'POST',body:JSON.stringify(body)});event.target.reset();await loadPeriskopeProperties();alert('Custom property created in Periskope.');}
+ catch(error){alert(periMessage(error));}
+ finally{if(button){button.disabled=false;button.textContent='Create custom property';}}
+});
+
+
+
 init();
 </script></body></html>
