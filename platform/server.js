@@ -1881,32 +1881,54 @@ async function syncPeriskopeContactNames(tenantId,storeId){
   const cached=periskopeContactSyncCache.get(cacheKey);
   if(cached&&Date.now()-cached.at<5*60*1000)return cached;
   try{
-    const contactMap=new Map();
-    let offset=0,total=Infinity;
-    while(offset<total&&offset<10000){
-      const page=await periskopeRequest('/contacts',{query:{offset,limit:500}});
-      const rows=Array.isArray(page.contacts)?page.contacts:(Array.isArray(page.data?.contacts)?page.data.contacts:[]);
-      total=Number(page.count??rows.length);
-      for(const contact of rows){
-        const id=String(contact.contact_id||contact.id||contact.phone||'').replace(/@c\.us$/i,'').replace(/\D/g,'');
-        const name=clean(contact.contact_name||contact.name||contact.push_name||contact.display_name).replace(/\s+/g,' ').slice(0,100);
-        if(id&&name&&!/^[+\d\s().-]+$/.test(name))contactMap.set(id,name);
+    const byChatId=new Map(),byPhone=new Map();
+    const cleanDisplay=value=>clean(value).replace(/\\s+/g,' ').slice(0,100);
+    const validDisplay=value=>value&&!/^[+\\d\\s().-]+$/.test(value)&&!/@/.test(value);
+    const phoneDigits=value=>String(value||'').replace(/@c\\.us$/i,'').replace(/\\D/g,'');
+    // Periskope's chat list is the source of truth for the display labels shown in its inbox.
+    let chatOffset=0,chatTotal=Infinity;
+    while(chatOffset<chatTotal&&chatOffset<10000){
+      const page=await periskopeRequest('/chats',{query:{offset:chatOffset,limit:500}});
+      const chats=Array.isArray(page.chats)?page.chats:(Array.isArray(page.data?.chats)?page.data.chats:[]);
+      chatTotal=Number(page.count??chats.length);
+      for(const chat of chats){
+        const chatId=String(chat.chat_id||chat.id||'');
+        if(!chatId||chatId.endsWith('@g.us'))continue;
+        const name=cleanDisplay(chat.chat_name||chat.contact_name||chat.name||chat.display_name||chat.push_name);
+        if(!validDisplay(name))continue;
+        byChatId.set(chatId,name);
+        const number=phoneDigits(chatId||chat.contact_id||chat.phone);
+        if(number)byPhone.set(number,name);
       }
-      if(!rows.length)break;
-      offset+=rows.length;
-      if(rows.length<500)break;
+      if(!chats.length||chats.length<500)break;
+      chatOffset+=chats.length;
     }
-    if(contactMap.size){
-      const conversations=await col('conversations').find({tenantId,storeId},{projection:{phone:1}}).limit(2000).toArray();
-      const operations=[];
-      for(const conversation of conversations){
-        const phone=String(conversation.phone||'').replace(/\D/g,'');
-        const name=contactMap.get(phone);
-        if(name)operations.push({updateOne:{filter:{_id:conversation._id,tenantId,storeId},update:{$set:{customerName:name,whatsappName:name,nameSource:'periskope_contact',nameUpdatedAt:new Date()}}}});
+    // Contacts endpoint fills names for chats whose chat-list object has no display label.
+    let contactOffset=0,contactTotal=Infinity;
+    while(contactOffset<contactTotal&&contactOffset<10000){
+      const page=await periskopeRequest('/contacts',{query:{offset:contactOffset,limit:500}});
+      const contacts=Array.isArray(page.contacts)?page.contacts:(Array.isArray(page.data?.contacts)?page.data.contacts:[]);
+      contactTotal=Number(page.count??contacts.length);
+      for(const contact of contacts){
+        const number=phoneDigits(contact.contact_id||contact.id||contact.phone);
+        const name=cleanDisplay(contact.contact_name||contact.name||contact.push_name||contact.display_name);
+        if(number&&validDisplay(name)&&!byPhone.has(number))byPhone.set(number,name);
       }
-      if(operations.length)await col('conversations').bulkWrite(operations,{ordered:false});
+      if(!contacts.length||contacts.length<500)break;
+      contactOffset+=contacts.length;
     }
-    const result={at:Date.now(),synced:contactMap.size};
+    const conversations=await col('conversations').find({tenantId,storeId},{projection:{phone:1,providerChatId:1,customerName:1}}).limit(2000).toArray();
+    const operations=[];
+    for(const conversation of conversations){
+      const providerId=String(conversation.providerChatId||'');
+      const phone=phoneDigits(conversation.phone);
+      const name=byChatId.get(providerId)||byPhone.get(phone);
+      if(!name)continue;
+      if(conversation.customerName===name)continue;
+      operations.push({updateOne:{filter:{_id:conversation._id,tenantId,storeId},update:{$set:{customerName:name,whatsappName:name,nameSource:'periskope_chat',nameUpdatedAt:new Date()}}}});
+    }
+    if(operations.length)await col('conversations').bulkWrite(operations,{ordered:false});
+    const result={at:Date.now(),synced:operations.length,chatNames:byChatId.size,contactNames:byPhone.size};
     periskopeContactSyncCache.set(cacheKey,result);
     return result;
   }catch(error){
