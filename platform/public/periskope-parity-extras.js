@@ -59,23 +59,39 @@
       chats=d.chats||[];renderChats();
     }catch(e){chats=[];root.innerHTML='<div class="parity-empty">'+esc(e.message)+'</div>';}
   }
+  function exportChats(){
+    if(!chats.length)return alert('Load chats before exporting.');
+    const rows=[['Chat name','Chat ID','Type','Assigned to','Labels','Latest message','Latest message time']];
+    chats.forEach(c=>rows.push([c.chat_name||'',c.chat_id||'',c.chat_type||'',c.assigned_to||'',Array.isArray(c.labels)?c.labels.join(', '):'',c.latest_message?.body||'',c.latest_message?.timestamp||'']));
+    const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='toc-whatsapp-chats.csv';a.click();URL.revokeObjectURL(a.href);
+  }
   async function applyBulkAction(event){
     event.preventDefault();
     const ids=pickedChatIds();if(!ids.length)return alert('Select at least one chat first.');
     const form=new FormData(event.currentTarget),action=String(form.get('action')||'');
     const labels=String(form.get('labels')||'').trim();
     const participants=String(form.get('participants')||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
+    const assigned_to=String(form.get('assigned_to')||'').trim();
+    let custom_properties=null;
+    if(action==='set_custom_properties'){
+      try{custom_properties=JSON.parse(String(form.get('custom_properties')||''));}
+      catch{return alert('Custom property values must be valid JSON.');}
+      if(!custom_properties||typeof custom_properties!=='object'||Array.isArray(custom_properties))return alert('Custom property values must be a JSON object.');
+    }
     if(action==='apply_labels'&&!labels)return alert('Enter labels to apply.');
     if(action==='add_group_members'&&!participants.length)return alert('Enter member phone numbers.');
+    if(action==='assign'&&!assigned_to)return alert('Enter the team member email.');
     const button=event.submitter,status=$('#parityBulkLabelStatus');button.disabled=true;
     status.textContent='Applying action to '+ids.length+' chats…';
     try{
-      const d=await api('/api/integrations/periskope/chats/bulk-actions',{method:'POST',body:json({chat_ids:ids,action,labels,participants})});
+      const d=await api('/api/integrations/periskope/chats/bulk-actions',{method:'POST',body:json({chat_ids:ids,action,labels,participants,assigned_to,custom_properties})});
       status.textContent=d.successCount+' succeeded · '+d.failedCount+' failed'+(d.failures?.length?' · '+d.failures.slice(0,4).map(x=>x.chatId+': '+x.error).join(' | '):'');
       await loadChats();
     }catch(e){status.textContent=e.message;}
     finally{button.disabled=false;}
   }
+
   async function loadScheduled(){
     const root=$('#parityScheduledList');if(!root)return;
     root.innerHTML='<div class="parity-empty">Loading schedules…</div>';
@@ -169,12 +185,15 @@
       }
     });
     $('#parityLoadChats')?.addEventListener('click',loadChats);
+    $('#parityExportChats')?.addEventListener('click',exportChats);
     $('#parityChatTypeFilter')?.addEventListener('change',loadChats);
     $('#paritySelectAllChats')?.addEventListener('change',e=>{document.querySelectorAll('#parityChatList [data-chat-select]').forEach(x=>x.checked=e.target.checked);updateChatCount();});
     $('#parityBulkActionForm')?.addEventListener('submit',applyBulkAction);
     $('#parityBulkActionForm [name="action"]')?.addEventListener('change',e=>{
       if($('#parityBulkLabelField'))$('#parityBulkLabelField').hidden=e.target.value!=='apply_labels';
       if($('#parityBulkMemberField'))$('#parityBulkMemberField').hidden=e.target.value!=='add_group_members';
+      if($('#parityBulkAssigneeField'))$('#parityBulkAssigneeField').hidden=e.target.value!=='assign';
+      if($('#parityBulkPropertiesField'))$('#parityBulkPropertiesField').hidden=e.target.value!=='set_custom_properties';
     });
     $('#parityScheduledForm')?.addEventListener('submit',createScheduled);
     $('#parityRefreshScheduled')?.addEventListener('click',loadScheduled);
