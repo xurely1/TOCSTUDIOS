@@ -106,8 +106,8 @@ if(!initialInventory.state&&['owner','admin','manager'].includes(window.tocUserR
  serverRevision=Number(created.revision||1);
 }
 inventoryReady=true;
+setInventorySyncStatus(initialInventory.state?'Workspace inventory loaded':'Catalogue initialized · record actual opening stock');
 let lastPriceCalc=null;
-function persist(){renderAll();scheduleInventorySave()}
 function toast(msg,type=''){const el=inv$('toast');el.textContent=msg;el.className='notice'+(type?' '+type:'');el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2800)}
 function scrollToRequests(){
  const host=inv$('requestTable');
@@ -115,10 +115,15 @@ function scrollToRequests(){
 }
 function setView(name){
  const role=window.tocInventoryRole||'manager';
+ const managerViews=['manager','pricing','catalogue'];
  if(role==='executive'&&!['florist','inventory'].includes(name))name='florist';
  document.querySelectorAll('#tocInventoryModule .view').forEach(el=>el.classList.add('hidden'));
  const target=inv$('view-'+name);if(target)target.classList.remove('hidden');
- document.querySelectorAll('#tocInventoryModule .tab').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+ document.querySelectorAll('#tocInventoryModule .tab').forEach(b=>{
+  const allowed=role!=='executive'||!managerViews.includes(b.dataset.view);
+  b.classList.toggle('hidden',!allowed);
+  b.classList.toggle('active',b.dataset.view===name);
+ });
  renderAll();
 }
 document.querySelectorAll('#tocInventoryModule .tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
