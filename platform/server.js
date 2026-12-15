@@ -166,37 +166,49 @@ function extractGroupProductSignals(message) {
     {name:'Rose - Pink',terms:['pink rose','pink roses']},
     {name:'Sunflower - Yellow',terms:['sunflower','sunflowers']},
     {name:'Orchid - Mixed',terms:['orchid','orchids']},
-    {name:'Carnation - Pink',terms:['carnation','carnations']},
+    {name:'Carnation - Mixed',terms:['carnation','carnations']},
     {name:'Gerbera - Mixed',terms:['gerbera','gerberas']},
-    {name:'Lily - Mixed',terms:['lily','lilies']},
+    {name:'Lily - Mixed',terms:['lily','lilies','asiatic lily','oriental lily']},
     {name:'Chrysanthemum - Mixed',terms:['chrysanthemum','chrysanthemums','mums']},
     {name:'Gypsies - Mixed',terms:['gypsies','gypsy']},
     {name:'Eucalyptus - Green',terms:['eucalyptus']},
-    {name:'Alstroemeria - Mixed',terms:['alstroemeria']}
+    {name:'Alstroemeria - Mixed',terms:['alstroemeria']},
+    {name:'Gerbera - Mixed',terms:['gerbera','gerberas']}
   ];
-  const found=catalogue.filter(item=>item.terms.some(term=>lower.includes(term)));
+  const found=catalogue.map(item=>{
+    const terms=item.terms.map(term=>({term,index:lower.indexOf(term)})).filter(x=>x.index>=0).sort((x,y)=>x.index-y.index);
+    return terms.length?{...item,match:terms[0]}:null;
+  }).filter(Boolean);
   if(!found.length)return [];
-  const qtyMatch=text.match(/\b(?:qty|quantity|stock|available|have|need|require|left|only|order(?:ing)?)\s*[:=-]?\s*(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)?\b/i)
-    || text.match(/\b(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)\b/i);
+  const unavailable=/out of stock|not available|unavailable|sold out|no stock|shortage|finished stock/i.test(text);
+  const available=/available|in stock|have .*left|ready stock|stock arrived|received stock|left in stock/i.test(text)&&!unavailable;
   const priceMatch=text.match(/(?:₹|\brs\.?\s*|\binr\s*)(\d[\d,]*(?:\.\d{1,2})?)/i);
-  const quantity=qtyMatch?Number(qtyMatch[1]):null;
-  const unit=qtyMatch?.[2]||null;
-  const price=priceMatch?Number(priceMatch[1].replace(/,/g,'')):null;
-  const unavailable=/out of stock|not available|unavailable|sold out|no stock|shortage|finished|finished stock/i.test(text);
-  const available=/available|in stock|have .*left|stock .*available|ready stock|stock arrived|received stock/i.test(text)&&!unavailable;
-  const kind=price!==null?'price':(quantity!==null||available||unavailable?'availability':'mention');
-  const confidence=(quantity!==null?0.22:0)+(price!==null?0.22:0)+(available||unavailable?0.24:0)+0.32;
-  return found.map(item=>({
-    productName:item.name,
-    signalType:kind,
-    quantity,
-    unit,
-    price,
-    currency:price!==null?'INR':null,
-    availability:unavailable?'unavailable':available?'available':'unknown',
-    confidence:Math.min(0.96,Number(confidence.toFixed(2))),
-    evidence:text.slice(0,1800)
-  }));
+  const globalPrice=priceMatch?Number(priceMatch[1].replace(/,/g,'')):null;
+  const quantityFor=(item)=>{
+    const at=item.match.index;
+    const local=text.slice(Math.max(0,at-34),Math.min(text.length,at+item.match.term.length+34));
+    const localMatch=local.match(/(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)?/i)
+      ||local.match(/(?:qty|quantity|stock|available|have|need|require|left|only)\s*[:=-]?\s*(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)?/i);
+    if(localMatch)return {quantity:Number(localMatch[1]),unit:localMatch[2]||null};
+    if(found.length===1){
+      const global=text.match(/\b(?:qty|quantity|stock|available|have|need|require|left|only|order(?:ing)?)\s*[:=-]?\s*(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)?\b/i)
+        ||text.match(/\b(\d{1,4})\s*(bunch(?:es)?|pcs?|pieces?|stems?|boxes?|packs?|units?)\b/i);
+      if(global)return {quantity:Number(global[1]),unit:global[2]||null};
+    }
+    return {quantity:null,unit:null};
+  };
+  return found.map(item=>{
+    const q=quantityFor(item);
+    const price=found.length===1?globalPrice:null;
+    const kind=price!==null?'price':(q.quantity!==null||available||unavailable?'availability':'mention');
+    const confidence=(q.quantity!==null?0.22:0)+(price!==null?0.22:0)+(available||unavailable?0.24:0)+0.32;
+    return {
+      productName:item.name,signalType:kind,quantity:q.quantity,unit:q.unit,
+      price,currency:price!==null?'INR':null,
+      availability:unavailable?'unavailable':available?'available':'unknown',
+      confidence:Math.min(0.96,Number(confidence.toFixed(2))),evidence:text.slice(0,1800)
+    };
+  });
 }
 async function persistPeriskopeGroupMessage(tenantId,chatId,message,groupName='') {
   const messageId=String(message?.message_id||message?.id?._serialized||message?.unique_id||'');
