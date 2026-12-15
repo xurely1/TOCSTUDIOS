@@ -421,6 +421,224 @@ async function loadPeriskopeHealth(){
     $('#periskopePhonesList').innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';
   }
 }
+let periskopeKnowledgeItems=[],periskopeQueueJobs=[];
+async function loadPeriskopeKnowledge(){
+ const target=$('#knowledgeList');target.innerHTML='<div class="empty">Loading Periskope knowledge base…</div>';
+ try{
+  const type=$('#knowledgeTypeFilter')?.value||'';
+  const d=await api('/api/integrations/periskope/knowledge-base?limit=100'+(type?'&type='+encodeURIComponent(type):''));
+  periskopeKnowledgeItems=d.items||[];
+  $('#knowledgeCount').innerHTML='<i></i>'+String(d.total??periskopeKnowledgeItems.length)+' items';
+  renderPeriskopeKnowledge();
+ }catch(e){$('#knowledgeCount').innerHTML='<i></i>Unavailable';target.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';}
+}
+function renderPeriskopeKnowledge(){
+ const list=$('#knowledgeList');
+ const type=$('#knowledgeTypeFilter')?.value||'';
+ const items=periskopeKnowledgeItems.filter(x=>!type||x.type===type);
+ if(!items.length){list.innerHTML='<div class="empty">No knowledge-base entries found. Add verified FAQs or operational documents to help Periskope AI answer customers.</div>';return;}
+ list.innerHTML='<div class="peri-card-grid">'+items.map(item=>{
+  const isFaq=item.type==='faq'||Boolean(item.question);
+  const id=item.context_id||item.document_id||item.id||'';
+  const title=isFaq?(item.question||'Untitled FAQ'):(item.file_name||item.filename||'Knowledge document');
+  const content=isFaq?(item.answer||''):(item.file_path||item.document_id||item.url||'');
+  return '<article class="kb-item"><div class="overview-panel-head"><span class="peri-state">'+(isFaq?'FAQ':'DOCUMENT')+'</span><span class="tiny">'+esc(periDate(item.created_at||item.createdAt))+'</span></div><h3>'+esc(title)+'</h3><p>'+esc(String(content).slice(0,700))+'</p><div class="kb-meta"><span>'+esc(id)+'</span><div class="kb-actions">'+(isFaq?'<button type="button" class="btn ghost" data-kb-edit="'+esc(id)+'">Edit</button><button type="button" class="btn secondary" data-kb-toggle="'+esc(id)+'" data-active="'+String(item.is_active!==false)+'">'+(item.is_active===false?'Activate':'Deactivate')+'</button>':'')+'<button type="button" class="btn ghost" data-kb-delete="'+esc(id)+'" data-kind="'+(isFaq?'faq':'document')+'">Delete</button></div></div></article>';
+ }).join('')+'</div>';
+ list.querySelectorAll('[data-kb-edit]').forEach(button=>button.addEventListener('click',async()=>{
+  const item=periskopeKnowledgeItems.find(x=>String(x.context_id||x.id)===button.dataset.kbEdit);if(!item)return;
+  const question=prompt('FAQ question',item.question||'');if(question===null)return;
+  const answer=prompt('FAQ answer',item.answer||'');if(answer===null)return;
+  if(!question.trim()||!answer.trim())return alert('Question and answer cannot be blank.');
+  if(!confirm('Save this Periskope AI knowledge-base FAQ?'))return;
+  try{await api('/api/integrations/periskope/knowledge-base/faqs/'+encodeURIComponent(button.dataset.kbEdit),{method:'PATCH',body:JSON.stringify({question:question.trim(),answer:answer.trim()})});await loadPeriskopeKnowledge();}
+  catch(e){alert(periMessage(e));}
+ }));
+ list.querySelectorAll('[data-kb-toggle]').forEach(button=>button.addEventListener('click',async()=>{
+  const next=button.dataset.active!=='true';
+  if(!confirm((next?'Activate':'Deactivate')+' this FAQ for Periskope AI?'))return;
+  try{await api('/api/integrations/periskope/knowledge-base/faqs/'+encodeURIComponent(button.dataset.kbToggle),{method:'PATCH',body:JSON.stringify({is_active:next})});await loadPeriskopeKnowledge();}
+  catch(e){alert(periMessage(e));}
+ }));
+ list.querySelectorAll('[data-kb-delete]').forEach(button=>button.addEventListener('click',async()=>{
+  const kind=button.dataset.kind,id=button.dataset.kbDelete;
+  if(!confirm('Permanently delete this '+(kind==='faq'?'FAQ':'document')+' from the Periskope knowledge base?'))return;
+  try{await api('/api/integrations/periskope/knowledge-base/'+(kind==='faq'?'faqs/':'documents/')+encodeURIComponent(id),{method:'DELETE'});await loadPeriskopeKnowledge();}
+  catch(e){alert(periMessage(e));}
+ }));
+}
+async function createPeriskopeFaq(){
+ if(!['owner','admin','manager'].includes(me?.role))return alert('Manager permission is required to edit AI knowledge.');
+ const question=prompt('FAQ question');if(!question?.trim())return;
+ const answer=prompt('Answer to this FAQ');if(!answer?.trim())return;
+ if(!confirm('Create an active FAQ in Periskope AI Knowledge Base?'))return;
+ try{await api('/api/integrations/periskope/knowledge-base/faqs',{method:'POST',body:JSON.stringify({question:question.trim(),answer:answer.trim(),is_active:true})});await loadPeriskopeKnowledge();alert('FAQ created.');}
+ catch(e){alert(periMessage(e));}
+}
+async function createPeriskopeDocument(){
+ if(!['owner','admin','manager'].includes(me?.role))return alert('Manager permission is required to edit AI knowledge.');
+ const url=prompt('Paste a public HTTPS URL to a PDF or document that Periskope can access.');if(!url?.trim())return;
+ if(!/^https:\/\//i.test(url.trim()))return alert('Use a public HTTPS URL.');
+ if(!confirm('Send this document URL to Periskope for knowledge-base ingestion?'))return;
+ try{const d=await api('/api/integrations/periskope/knowledge-base/documents',{method:'POST',body:JSON.stringify({url:url.trim()})});await loadPeriskopeKnowledge();alert('Document ingestion started. '+(d.file_name||''));}
+ catch(e){alert(periMessage(e));}
+}
+async function loadPeriskopeQueues(){
+ $('#queueJobsList').innerHTML='<div class="empty">Checking Periskope message queues…</div>';
+ try{
+  const h=await api('/api/integrations/periskope/queue/health');
+  $('#queueHealthStatus').textContent=h.status||h.health||h.queue_status||'Available';
+  if(h.pending_count!==undefined)$('#queuePendingCount').textContent=String(h.pending_count);
+  else if(h.pending!==undefined)$('#queuePendingCount').textContent=String(h.pending);
+  else $('#queuePendingCount').textContent='—';
+  if(h.failed_count!==undefined)$('#queueFailedCount').textContent=String(h.failed_count);
+  else if(h.failed!==undefined)$('#queueFailedCount').textContent=String(h.failed);
+  else $('#queueFailedCount').textContent='—';
+  $('#queueJobsList').innerHTML='<div class="signal-box"><b>Queue service responded.</b><p>'+esc(JSON.stringify(h))+'</p></div>';
+ }catch(e){
+  $('#queueHealthStatus').textContent='Unavailable';$('#queuePendingCount').textContent='—';$('#queueFailedCount').textContent='—';
+  $('#queueJobsList').innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';
+ }
+}
+async function lookupPeriskopeQueue(form){
+ const queueId=String(form.queueId||'').trim(),broadcastId=String(form.broadcastId||'').trim();
+ if(Boolean(queueId)===Boolean(broadcastId))return alert('Enter either a queue ID or a broadcast ID, not both.');
+ const list=$('#queueJobsList');list.innerHTML='<div class="empty">Loading queue jobs…</div>';
+ try{
+  const d=await api('/api/integrations/periskope/queue/jobs',{method:'POST',body:JSON.stringify(queueId?{queue_id:queueId}:{broadcast_id:broadcastId})});
+  periskopeQueueJobs=d.jobs||[];
+  const rows=periskopeQueueJobs;
+  if(!rows.length){list.innerHTML='<div class="empty">No queue jobs found for this ID.</div>';return;}
+  list.innerHTML='<table class="peri-table"><thead><tr><th>Status</th><th>Message</th><th>Chat</th><th>Queued</th><th>Sent</th><th>Attempts</th></tr></thead><tbody>'+rows.map(job=>'<tr><td><span class="peri-state '+esc(String(job.status||'').toLowerCase())+'">'+esc(periResultLabel(job.status))+'</span><div class="tiny">'+esc(job.status_description||'')+'</div></td><td><b>'+esc(job.message?.body||job.message?.type||'Message')+'</b><div class="tiny">'+esc(job.unique_id||job.queue_id||'')+'</div></td><td>'+esc(job.chat_id||'—')+'</td><td>'+esc(periDate(job.timeline?.queued_at))+'</td><td>'+esc(periDate(job.timeline?.sent_at))+'</td><td>'+esc(job.attempts??'—')+'</td></tr>').join('')+'</tbody></table>';
+ }catch(e){list.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';}
+}
+async function loadPeriskopeTeamInfo(){
+ $('#teamAccessResult').classList.add('hidden');
+}
+async function invitePeriskopeMembers(form){
+ if(!['owner','admin','manager'].includes(me?.role))return alert('Manager permission is required to invite Periskope team members.');
+ const emails=[...new Set(String(form.emails||'').split(/[\n,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))];
+ const role=String(form.role||'member');
+ const labels=String(form.labels||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const orgPhones=String(form.phones||'').split(',').map(x=>x.replace(/\D/g,'')).filter(Boolean);
+ if(!emails.length||emails.some(x=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)))return alert('Enter valid team email addresses.');
+ if(role==='admin'&&!['owner','admin'].includes(me?.role))return alert('Only a Periskope Admin or workspace owner can invite an Admin.');
+ if(!confirm('Invite '+emails.length+' team member(s) to Periskope with the '+role+' role?'))return;
+ try{
+  const d=await api('/api/integrations/periskope/team/invite',{method:'POST',body:JSON.stringify({emails,role,labels:labels.length?labels:undefined,orgPhones:orgPhones.length?orgPhones:undefined})});
+  const result=$('#inviteResult');result.classList.remove('hidden');result.innerHTML='<b>Invitations submitted.</b><p>'+esc(JSON.stringify(d.addedMember||d))+'</p>';$('#periskopeInviteForm').reset();
+ }catch(e){alert(periMessage(e));}
+}
+async function updatePeriskopeMemberAccess(form){
+ if(!['owner','admin','manager'].includes(me?.role))return alert('Manager permission is required to change member access.');
+ const emails=[...new Set(String(form.emails||'').split(/[\n,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))];
+ const labels=String(form.labels||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const orgPhones=String(form.phones||'').split(',').map(x=>x.replace(/\D/g,'')).filter(Boolean);
+ if(!emails.length)return alert('Enter at least one member email.');
+ if(!labels.length&&!orgPhones.length)return alert('Provide labels and/or allowed WhatsApp numbers to change.');
+ if(!confirm('Replace Periskope label and/or phone access for '+emails.length+' member(s)?'))return;
+ try{
+  const body={emails};if(labels.length)body.labels=labels;if(orgPhones.length)body.orgPhones=orgPhones;
+  const d=await api('/api/integrations/periskope/team/access',{method:'PATCH',body:JSON.stringify(body)});
+  const result=$('#teamAccessResult');result.classList.remove('hidden');result.innerHTML='<b>Member access updated.</b><p>'+esc(JSON.stringify(d))+'</p>';
+ }catch(e){alert(periMessage(e));}
+}
+async function removePeriskopeMember(email){
+ if(!['owner','admin'].includes(me?.role))return alert('Only workspace owners and Admins can remove a Periskope member.');
+ if(!confirm('Remove '+email+' from the Periskope organisation? This will revoke their Periskope team access.'))return;
+ try{const d=await api('/api/integrations/periskope/team/'+encodeURIComponent(email),{method:'DELETE'});const result=$('#teamAccessResult');result.classList.remove('hidden');result.innerHTML='<b>Member removed.</b><p>'+esc(JSON.stringify(d))+'</p>';}
+ catch(e){alert(periMessage(e));}
+}
+async function loadPeriskopeChatAI(conversation){
+ const status=$('#chatAiStatus'),reply=$('#chatAiReply'),flagging=$('#chatAiFlagging');
+ if(!status||!reply||!flagging)return;
+ const canManage=['owner','admin','manager'].includes(me?.role);
+ reply.disabled=!canManage;flagging.disabled=!canManage;$('#saveChatAiSettings').disabled=!canManage;
+ if(!canManage){status.textContent='Only Managers can review or change per-chat AI settings.';return;}
+ const chatId=conversation?.providerChatId||((conversation?.phone||'').replace(/\D/g,'')+'@c.us');
+ if(!chatId||chatId==='@c.us'){status.textContent='Periskope chat ID unavailable.';return;}
+ status.textContent='Loading AI settings…';
+ try{
+  const c=await api('/api/integrations/periskope/chats/'+encodeURIComponent(chatId));
+  const data=c.chat||c;
+  reply.checked=Boolean(data.ai_reply??data.aiReply);
+  flagging.checked=Boolean(data.ai_flagging??data.aiFlagging);
+  status.textContent='AI settings loaded from Periskope.';
+ }catch(e){status.textContent=periMessage(e);reply.checked=false;flagging.checked=false;}
+}
+async function savePeriskopeChatAI(){
+ if(!activeConversation)return alert('Select a conversation first.');
+ if(!['owner','admin','manager'].includes(me?.role))return alert('Manager permission is required.');
+ const conv=inboxConversations.find(c=>c.id===activeConversation);
+ const chatId=conv?.providerChatId||((conv?.phone||'').replace(/\D/g,'')+'@c.us');
+ if(!chatId||chatId==='@c.us')return alert('Periskope chat ID unavailable.');
+ const ai_reply=$('#chatAiReply').checked,ai_flagging=$('#chatAiFlagging').checked;
+ if(ai_reply&&!confirm('Enable Periskope AI replies for this customer chat? This allows AI-generated WhatsApp responses to be sent automatically according to Periskope settings.'))return;
+ try{
+  await api('/api/integrations/periskope/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:JSON.stringify({ai_reply,ai_flagging})});
+  $('#chatAiStatus').textContent='Periskope AI settings updated.';
+ }catch(e){$('#chatAiStatus').textContent=periMessage(e);}
+}
+async function sendRichPeriskopeMessage(){
+ if(!activeConversation)return alert('Select a customer conversation first.');
+ const conv=inboxConversations.find(c=>c.id===activeConversation);
+ const chatId=conv?.providerChatId||((conv?.phone||'').replace(/\D/g,'')+'@c.us');
+ if(!chatId||chatId==='@c.us')return alert('Periskope chat ID unavailable.');
+ const choice=(prompt('Choose message type: text, media or poll','media')||'').toLowerCase();
+ let payload={};
+ if(choice==='text'){
+  const message=prompt('Message text');if(!message?.trim())return;payload.message=message.trim();
+ }else if(choice==='media'){
+  const type=(prompt('Media type: image, video, audio or document','image')||'').toLowerCase();
+  if(!['image','video','audio','document'].includes(type))return alert('Choose image, video, audio or document.');
+  const url=prompt('Public HTTPS media URL');if(!url?.trim()||!/^https:\/\//i.test(url.trim()))return alert('A public HTTPS media URL is required.');
+  const filename=prompt('Filename (with extension)',type==='image'?'image.jpg':type==='video'?'video.mp4':type==='audio'?'audio.mp3':'document.pdf');if(!filename?.trim())return;
+  const defaults={image:'image/jpeg',video:'video/mp4',audio:'audio/mpeg',document:'application/pdf'};
+  const mimetype=prompt('MIME type',defaults[type]);if(!mimetype?.trim())return;
+  payload.media={type,url:url.trim(),filename:filename.trim(),mimetype:mimetype.trim()};
+  const caption=prompt('Optional caption')||'';if(caption.trim())payload.message=caption.trim();
+ }else if(choice==='poll'){
+  const pollName=prompt('Poll question');if(!pollName?.trim())return;
+  const pollOptions=(prompt('Poll options separated by commas','Yes,No')||'').split(',').map(x=>x.trim()).filter(Boolean);
+  if(pollOptions.length<2||pollOptions.length>12)return alert('A poll requires 2–12 options.');
+  payload.poll={pollName:pollName.trim(),pollOptions,allowMultipleAnswers:confirm('Allow multiple answers?')};
+ }else return alert('Choose text, media or poll.');
+ if(!confirm('Send this '+choice+' to '+(conv?.customerName||chatId)+' through Periskope? This is a real WhatsApp send.'))return;
+ const button=$('#sendRichMessage');button.disabled=true;
+ try{
+  const d=await api('/api/integrations/periskope/chats/'+encodeURIComponent(chatId)+'/send',{method:'POST',body:JSON.stringify(payload)});
+  $('#richMessageStatus').textContent='Queued · '+(d.queue_id||d.unique_id||'Periskope accepted');
+  await loadMessages(true);
+ }catch(e){alert(periMessage(e));$('#richMessageStatus').textContent=periMessage(e);}
+ finally{button.disabled=false;}
+}
+async function createPeriskopeGroup(){
+ if(!['owner','admin','manager'].includes(me?.role))return alert('Manager permission is required to create a group.');
+ const group_name=prompt('WhatsApp group name');if(!group_name?.trim())return;
+ const participants=(prompt('Participant phone numbers with country code, comma-separated')||'').split(/[\n,;]+/).map(x=>x.replace(/\D/g,'')).filter(Boolean);
+ if(participants.length<2)return alert('Enter at least two participant numbers.');
+ if(participants.length>256)return alert('Maximum 256 participants per group.');
+ if(!confirm('Create the WhatsApp group "'+group_name.trim()+'" with '+participants.length+' participant(s)? Invitations may be sent to numbers that cannot be added directly.'))return;
+ try{const d=await api('/api/integrations/periskope/groups',{method:'POST',body:JSON.stringify({group_name:group_name.trim(),participants,options:{}})});alert('Group creation requested. '+(d.chat_id||d.id||''));await loadGroups();}
+ catch(e){alert(periMessage(e));}
+}
+async function managePeriskopeGroupMembers(chatId){
+ if(!['owner','admin','manager'].includes(me?.role))return alert('Manager permission is required to manage group members.');
+ const action=(prompt('Choose group action: add, promote, demote, remove, invite or leave','add')||'').toLowerCase();
+ if(!['add','promote','demote','remove','invite','leave'].includes(action))return alert('Unsupported group action.');
+ let participants=[];
+ if(!['invite','leave'].includes(action)){
+  participants=(prompt('Participant phone numbers with country code, comma-separated')||'').split(/[\n,;]+/).map(x=>x.replace(/\D/g,'')).filter(Boolean);
+  if(!participants.length)return;
+ }
+ if(!confirm(action==='leave'?'Leave this WhatsApp group?':action==='invite'?'Generate a new WhatsApp invite link?':action+' '+participants.length+' participant(s) in this WhatsApp group?'))return;
+ try{
+  const d=await api('/api/integrations/periskope/groups/'+encodeURIComponent(chatId)+'/members/'+action,{method:'POST',body:JSON.stringify({participants})});
+  if(action==='invite'&&d.invite_link){prompt('Share this WhatsApp invite link',d.invite_link);}
+  else alert('Group '+action+' request completed. '+JSON.stringify(d).slice(0,700));
+  await loadGroups();
+ }catch(e){alert(periMessage(e));}
+}
+
 function bindPeriskopeActions(){
   if(window.__tocPeriskopeActionsBound)return;window.__tocPeriskopeActionsBound=true;
   $('#savePrivateNote')?.addEventListener('click',savePrivateNote);
