@@ -1206,6 +1206,79 @@ app.delete('/api/quick-replies/:replyId',auth,requireRole('owner','admin','manag
   await audit(req.ctx,'periskope.quick_reply_deleted',{replyId:req.params.replyId});
   res.json({ok:true});
 }catch(e){next(e);}});
+app.get('/api/integrations/periskope/scheduled-messages',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({scheduled_messages:[],count:0,demo:true});
+  const query={offset:Math.max(0,Number.parseInt(req.query.offset,10)||0),limit:Math.min(500,Math.max(1,Number.parseInt(req.query.limit,10)||100))};
+  for(const key of ['q','chat_id','performed_by','status','start_time','end_time','is_repeat'])if(req.query[key]!==undefined)query[key]=String(req.query[key]).slice(0,500);
+  const data=await periskopeRequest('/message/scheduled',{query});
+  const rows=Array.isArray(data.scheduled_messages)?data.scheduled_messages:(Array.isArray(data.data?.scheduled_messages)?data.data.scheduled_messages:[]);
+  res.json({scheduled_messages:rows,count:Number(data.count??rows.length),from:data.from??0,to:data.to??rows.length});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/scheduled-messages',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Scheduling real messages is disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const chatId=String(req.body?.chat_id||'').trim(),message=String(req.body?.message||'').trim(),scheduledAt=new Date(req.body?.scheduled_at);
+  if(!chatId||chatId.length>200||(!message&&!req.body?.media)||!Number.isFinite(scheduledAt.getTime())||scheduledAt.getTime()<Date.now()+60000)throw new HttpError(400,'Provide a chat, message or media, and a future scheduled time at least one minute away','INVALID_SCHEDULED_MESSAGE');
+  const body={chat_id:chatId,message:message||undefined,scheduled_at:scheduledAt.toISOString()};
+  if(req.body?.media&&typeof req.body.media==='object')body.media=req.body.media;
+  if(req.body?.is_repeat!==undefined)body.is_repeat=Boolean(req.body.is_repeat);
+  if(body.is_repeat){
+    const config=req.body?.repeat_config;
+    if(!config||typeof config!=='object'||!['day','week','month','year'].includes(String(config.repeat_interval||'')))throw new HttpError(400,'Repeating messages need a repeat interval: day, week, month or year','INVALID_REPEAT_CONFIG');
+    body.repeat_config={repeat_interval:config.repeat_interval};
+    if(config.repeat_value!==undefined)body.repeat_config.repeat_value=Math.min(365,Math.max(1,Number(config.repeat_value)||1));
+    if(Array.isArray(config.repeat_days))body.repeat_config.repeat_days=config.repeat_days.filter(x=>['monday','tuesday','wednesday','thursday','friday','saturday','sunday'].includes(String(x).toLowerCase()));
+    if(config.repeat_ends){const end=new Date(config.repeat_ends);if(!Number.isFinite(end.getTime())||end<=scheduledAt)throw new HttpError(400,'Repeat end must be after the first scheduled run','INVALID_REPEAT_CONFIG');body.repeat_config.repeat_ends=end.toISOString();}
+  }
+  const data=await periskopeRequest('/message/scheduled',{method:'POST',body});
+  await audit(req.ctx,'periskope.scheduled_message_created',{chatId,scheduledAt:body.scheduled_at,repeating:Boolean(body.is_repeat),scheduledId:data.scheduled_id||''});
+  res.status(201).json(data);
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/scheduled-messages/:scheduledId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Scheduled message updates are disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.scheduledId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Scheduled message ID is invalid','INVALID_SCHEDULED_ID');
+  const body={};
+  if(req.body?.message!==undefined){const m=String(req.body.message||'').trim();if(!m||m.length>4000)throw new HttpError(400,'Enter a message up to 4,000 characters','INVALID_SCHEDULED_MESSAGE');body.message=m;}
+  if(req.body?.scheduled_at!==undefined){const d=new Date(req.body.scheduled_at);if(!Number.isFinite(d.getTime())||d.getTime()<Date.now()+60000)throw new HttpError(400,'Choose a future scheduled time at least one minute away','INVALID_SCHEDULED_TIME');body.scheduled_at=d.toISOString();}
+  for(const key of ['is_repeat','repeat_config','paused','skip_next'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  if(!Object.keys(body).length)throw new HttpError(400,'No supported scheduled message changes supplied','EMPTY_SCHEDULE_UPDATE');
+  const data=await periskopeRequest('/message/scheduled/'+encodeURIComponent(id),{method:'PATCH',body});
+  await audit(req.ctx,'periskope.scheduled_message_updated',{scheduledId:id,fields:Object.keys(body)});
+  res.json(data);
+}catch(e){next(e);}});
+app.delete('/api/integrations/periskope/scheduled-messages/:scheduledId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Scheduled message deletion is disabled in demo','DEMO_ACTION_DISABLED');
+  const id=String(req.params.scheduledId||'');
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'Scheduled message ID is invalid','INVALID_SCHEDULED_ID');
+  const data=await periskopeRequest('/message/scheduled/'+encodeURIComponent(id),{method:'DELETE'});
+  await audit(req.ctx,'periskope.scheduled_message_deleted',{scheduledId:id});
+  res.json({ok:true,...data});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/properties',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({properties:[],demo:true});
+  const query={};for(const key of ['type','q','property_value_type','sort_order'])if(req.query[key])query[key]=String(req.query[key]).slice(0,200);
+  const data=await periskopeRequest('/properties',{query});
+  const rows=Array.isArray(data)?data:(Array.isArray(data.properties)?data.properties:(Array.isArray(data.data)?data.data:[]));
+  res.json({properties:rows});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/properties',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Custom property creation is disabled in demo','DEMO_ACTION_DISABLED');
+  const name=clean(req.body?.name),type=String(req.body?.type||''),kind=String(req.body?.kind||'text');
+  if(!name||name.length>100||!['chat','ticket'].includes(type)||!['text','date','file','dropdown','picklist'].includes(kind))throw new HttpError(400,'Provide a name, type chat/ticket, and a supported property kind','INVALID_CUSTOM_PROPERTY');
+  const body={name,type,kind};
+  if(req.body?.mandatory!==undefined&&type==='ticket')body.mandatory=Boolean(req.body.mandatory);
+  if(Array.isArray(req.body?.options)&&['dropdown','picklist'].includes(kind))body.options=req.body.options.slice(0,100).map(x=>String(x).slice(0,100));
+  const data=await periskopeRequest('/properties/create',{method:'POST',body});
+  await audit(req.ctx,'periskope.custom_property_created',{name,type,kind});
+  res.status(201).json(data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/queue/jobs',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({jobs:[],demo:true});
+  const queueId=String(req.body?.queue_id||'').trim(),broadcastId=String(req.body?.broadcast_id||'').trim();
+  if(!queueId&&!broadcastId)throw new HttpError(400,'Provide a queue ID or broadcast ID','INVALID_QUEUE_LOOKUP');
+  const data=await periskopeRequest('/message/queues',{method:'POST',body:{...(queueId?{queue_id:queueId}:{}),...(broadcastId?{broadcast_id:broadcastId}:{})}});
+  res.json({jobs:Array.isArray(data)?data:(data.jobs||data.data||[]),raw:data});
+}catch(e){next(e);}});
 app.get('/api/integrations/periskope/phones',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({phones:[],demo:true});
   if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Phone administration is restricted to Managers','ROLE_FORBIDDEN');
@@ -1413,6 +1486,47 @@ app.get('/api/integrations/periskope/chats/:chatId',auth,requireRole('owner','ad
   const chatId=String(req.params.chatId||'');if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
   const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId));
   res.json(data.chat||data.data?.chat||data);
+}catch(e){next(e);}});
+app.patch('/api/integrations/periskope/chats/:chatId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Chat updates are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const chatId=String(req.params.chatId||'');
+  if(!chatId||chatId.length>200)throw new HttpError(400,'Chat ID is invalid','INVALID_CHAT_ID');
+  const body={};
+  if(req.body?.labels!==undefined)body.labels=req.body.labels===null?null:String(req.body.labels).slice(0,500);
+  if(req.body?.custom_properties!==undefined){
+    if(!req.body.custom_properties||typeof req.body.custom_properties!=='object'||Array.isArray(req.body.custom_properties)||Object.keys(req.body.custom_properties).length>30)throw new HttpError(400,'custom_properties must be an object with at most 30 entries','INVALID_CHAT_PROPERTIES');
+    body.custom_properties=req.body.custom_properties;
+  }
+  if(req.body?.assigned_to!==undefined)body.assigned_to=req.body.assigned_to===null?null:clean(req.body.assigned_to).slice(0,254);
+  if(req.body?.status!==undefined){if(!['open','closed'].includes(req.body.status))throw new HttpError(400,'Chat status must be open or closed','INVALID_CHAT_STATUS');body.status=req.body.status;}
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide labels, custom_properties, assigned_to or status','EMPTY_CHAT_UPDATE');
+  const data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body});
+  await audit(req.ctx,'periskope.chat_updated',{chatId,fields:Object.keys(body)});
+  res.json(data.chat||data);
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/chats/bulk-actions',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Bulk chat actions are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  const chatIds=Array.isArray(req.body?.chat_ids)?[...new Set(req.body.chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
+  const action=String(req.body?.action||'');
+  if(!chatIds.length||chatIds.length>100||chatIds.some(id=>id.length>200))throw new HttpError(400,'Select between 1 and 100 valid chat IDs','INVALID_BULK_CHAT_ACTION');
+  if(!['mark_read','apply_labels','clear_labels','enable_ai','disable_ai','enable_flagging','disable_flagging','close','reopen'].includes(action))throw new HttpError(400,'Unsupported bulk chat action','INVALID_BULK_CHAT_ACTION');
+  const labels=String(req.body?.labels||'').trim();
+  if(action==='apply_labels'&&(!labels||labels.length>500))throw new HttpError(400,'Enter labels up to 500 characters','INVALID_CHAT_LABELS');
+  const failures=[],results=[];
+  for(const chatId of chatIds){
+    try{
+      let data={};
+      if(action==='mark_read')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/read',{method:'POST'});
+      else if(action==='apply_labels')data=await periskopeRequest('/chats/labels',{method:'PATCH',body:{chat_ids:[chatId],labels,replace:false}});
+      else if(action==='clear_labels')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{labels:''}});
+      else if(action==='enable_ai'||action==='disable_ai')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:{is_agent_allowed:action==='enable_ai'}});
+      else if(action==='enable_flagging'||action==='disable_flagging')data=await periskopeRequest('/chats/'+encodeURIComponent(chatId)+'/ai',{method:'PATCH',body:{is_flagging_allowed:action==='enable_flagging'}});
+      else data=await periskopeRequest('/chats/'+encodeURIComponent(chatId),{method:'PATCH',body:{status:action==='close'?'closed':'open'}});
+      results.push({chatId,ok:true});
+    }catch(error){failures.push({chatId,error:String(error.message||error).slice(0,180)});}
+  }
+  await audit(req.ctx,'periskope.bulk_chat_action',{action,selectedCount:chatIds.length,successCount:results.length,failedCount:failures.length});
+  res.json({ok:failures.length===0,action,selectedCount:chatIds.length,successCount:results.length,failedCount:failures.length,results,failures});
 }catch(e){next(e);}});
 app.patch('/api/integrations/periskope/chats/:chatId/ai',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'AI controls are unavailable in demo','DEMO_ACTION_DISABLED');
