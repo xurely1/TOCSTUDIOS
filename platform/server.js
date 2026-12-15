@@ -614,15 +614,7 @@ app.post('/api/loyalty/offers', auth, async (req, res, next) => {
 
 app.get('/api/inbox/conversations/:id/loyalty',auth,async(req,res,next)=>{
   try {
-    if(req.ctx.isPreviewDemo){
-      const conversation=previewDemoConversations.find(x=>x.id===req.params.id);
-      if(!conversation)throw new HttpError(404,'Demo conversation not found','CONVERSATION_NOT_FOUND');
-      const replies=await col('messages').find({tenantId:PREVIEW_DEMO_TENANT_ID,conversationId:conversation.id}).sort({createdAt:1}).limit(100).toArray();
-      const seeded=previewDemoMessageSeeds[conversation.id]||[];
-      const messages=[...seeded,...replies.map(({_id,tenantId,...m})=>({...m,id:String(_id)}))];
-      const sinceMs=Number(req.query.since||0);
-      return res.json({messages:sinceMs?messages.filter(m=>new Date(m.createdAt).getTime()>=sinceMs-2000):messages,serverTime:Date.now()});
-    }
+    if(req.ctx.isPreviewDemo)return res.json({eligible:false,orderCount:0,reason:'This is a sample customer profile. No real purchase history is connected.'});
     if(!ObjectId.isValid(req.params.id)) throw new HttpError(400,'Conversation id is invalid','INVALID_CONVERSATION');
     const conversation=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)}));
     if(!conversation) throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
@@ -773,6 +765,15 @@ app.put('/api/integrations/periskope/groups/selection',auth,requireRole('owner',
 app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({conversations:previewDemoConversations});const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
 app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{
   try {
+    if(req.ctx.isPreviewDemo){
+      const conversation=previewDemoConversations.find(x=>x.id===req.params.id);
+      if(!conversation)throw new HttpError(404,'Demo conversation not found','CONVERSATION_NOT_FOUND');
+      const replies=await col('messages').find({tenantId:PREVIEW_DEMO_TENANT_ID,conversationId:conversation.id}).sort({createdAt:1}).limit(100).toArray();
+      const seeded=previewDemoMessageSeeds[conversation.id]||[];
+      const messages=[...seeded,...replies.map(({_id,tenantId,...m})=>({...m,id:String(_id)}))];
+      const sinceMs=Number(req.query.since||0);
+      return res.json({messages:sinceMs?messages.filter(m=>new Date(m.createdAt).getTime()>=sinceMs-2000):messages,serverTime:Date.now()});
+    }
     if(!ObjectId.isValid(req.params.id)) throw new HttpError(400,'Conversation id is invalid','INVALID_CONVERSATION');
     const filter=scopedStoreFilter(req.ctx,{_id:new ObjectId(req.params.id)});
     const conv=await col('conversations').findOne(filter);
