@@ -87,6 +87,13 @@ async function auth(req,res,next) {
 function requireRole(...roles) { return (req,_res,next)=>roles.includes(req.ctx?.role)?next():next(new HttpError(403,'Insufficient workspace permission','ROLE_FORBIDDEN')); }
 const STAY_SIGNED_IN_SECONDS = 30 * 24 * 60 * 60;
 function sessionCookie(res,token,staySignedIn=false) { const duration=staySignedIn?STAY_SIGNED_IN_SECONDS:SESSION_SECONDS; res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:duration*1000,path:'/'}); }
+function previewDirectOwnerAccessEnabled() {
+  return process.env.VERCEL === '1'
+    && process.env.VERCEL_ENV === 'preview'
+    && process.env.VERCEL_GIT_COMMIT_REF === 'group-intelligence-dashboard'
+    && process.env.PREVIEW_DIRECT_OWNER_ACCESS === 'true';
+}
+
 
 app.disable('x-powered-by');
 app.set('trust proxy',1);
@@ -248,6 +255,29 @@ app.post('/api/auth/password-before-login',passwordChangeLimiter,async(req,res,n
     const membership=await col('memberships').findOne({userId:String(user._id),status:'active'});
     if(membership) await audit({tenantId:membership.tenantId,userId:String(user._id)},'auth.password_changed');
     res.json({ok:true,message:'Password updated. Sign in with your new password.'});
+  } catch(e){next(e);}
+});
+
+app.post('/api/auth/preview-owner-access',loginLimiter,async(req,res,next)=>{
+  try {
+    // This temporary passwordless path is restricted to one protected Vercel Preview branch.
+    // Production and all other branches must continue using normal authentication.
+    if(!previewDirectOwnerAccessEnabled()) throw new HttpError(404,'Not found','NOT_FOUND');
+    await connect();
+    if(!jwtConfigured) throw new HttpError(503,'Authentication is not configured','AUTH_NOT_CONFIGURED');
+    const email=emailKey(process.env.OWNER_ACCESS_EMAIL);
+    if(!validEmail(email)) throw new HttpError(503,'Preview owner identity is not configured','PREVIEW_OWNER_NOT_CONFIGURED');
+    const user=await col('users').findOne({email,active:true});
+    if(!user) throw new HttpError(403,'Preview owner account is unavailable','PREVIEW_OWNER_UNAVAILABLE');
+    const membership=await col('memberships').findOne({userId:String(user._id),status:'active',role:'owner'});
+    if(!membership) throw new HttpError(403,'Owner membership required','OWNER_REQUIRED');
+    const tenant=await col('tenants').findOne({_id:membership.tenantId,status:'active'});
+    if(!tenant) throw new HttpError(403,'Workspace is unavailable','TENANT_INACTIVE');
+    const sessionSeconds=2*60*60;
+    const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion||0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:sessionSeconds,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
+    sessionCookie(res,token);
+    await audit({tenantId:tenant._id,userId:String(user._id)},'auth.preview_direct_owner_access',{branch:process.env.VERCEL_GIT_COMMIT_REF});
+    res.json({user:publicUser(user,{...membership,tenantName:tenant.name}),previewAccess:true,expiresIn:sessionSeconds});
   } catch(e){next(e);}
 });
 
