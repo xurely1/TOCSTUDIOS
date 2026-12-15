@@ -185,6 +185,33 @@ app.post('/api/onboarding',setupLimiter,async(req,res,next)=>{
     res.status(201).json({user:publicUser(user,membership),tenant:{id:tenantId,name,slug}});
   } catch(e){next(e);}
 });
+app.post('/api/auth/reset-password',passwordChangeLimiter,async(req,res,next)=>{
+  try {
+    await connect();
+    const crypto=await import('node:crypto');
+    const suppliedToken=String(req.body?.token||'');
+    const newPassword=String(req.body?.newPassword||'');
+    if(!/^[a-f0-9]{64}$/i.test(suppliedToken)||newPassword.length<12||newPassword.length>200) {
+      throw new HttpError(400,'Use a valid reset link and a password of at least 12 characters','INVALID_PASSWORD_RESET');
+    }
+    const tokenHash=crypto.createHash('sha256').update(suppliedToken).digest('hex');
+    const now=new Date();
+    const user=await col('users').findOne({active:true,passwordResetTokenHash:tokenHash,passwordResetExpiresAt:{$gt:now}});
+    if(!user) throw new HttpError(410,'This reset link is invalid, expired or already used. Request a new link.','PASSWORD_RESET_EXPIRED');
+    const nextVersion=Number(user.sessionVersion||0)+1;
+    const result=await col('users').updateOne(
+      {_id:user._id,active:true,passwordResetTokenHash:tokenHash,passwordResetExpiresAt:{$gt:new Date()}},
+      {$set:{passwordHash:await bcrypt.hash(newPassword,12),sessionVersion:nextVersion,passwordChangedAt:new Date()},
+       $unset:{passwordResetTokenHash:'',passwordResetExpiresAt:''}}
+    );
+    if(!result.modifiedCount) throw new HttpError(409,'This reset link has already been used. Request a new one.','PASSWORD_RESET_CONFLICT');
+    const membership=await col('memberships').findOne({userId:String(user._id),status:'active'});
+    if(membership) await audit({tenantId:membership.tenantId,userId:String(user._id)},'auth.password_reset_completed');
+    res.clearCookie(COOKIE,{httpOnly:true,secure:true,sameSite:'lax',path:'/'});
+    res.json({ok:true,message:'Password reset successfully. Sign in with your new password.'});
+  } catch(e){next(e);}
+});
+
 app.post('/api/auth/password-before-login',passwordChangeLimiter,async(req,res,next)=>{
   try {
     await connect();
