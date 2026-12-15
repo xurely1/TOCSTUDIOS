@@ -1166,6 +1166,21 @@ app.post('/api/integrations/periskope/contacts',auth,async(req,res,next)=>{try{
   await audit(req.ctx,'periskope.contact_created',{contactId});
   res.status(201).json(data);
 }catch(e){next(e);}});
+app.patch('/api/integrations/periskope/contacts/:contactId',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Contact updates are disabled in demo','DEMO_ACTION_DISABLED');
+  if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Manager access is required to update contacts','ROLE_FORBIDDEN');
+  const contactId=String(req.params.contactId||'');
+  const number=contactId.replace(/@c\.us$/i,'').replace(/\D/g,'');
+  if(!/^\d{8,15}$/.test(number))throw new HttpError(400,'Contact ID must be an international phone number','INVALID_CONTACT_ID');
+  const body={};
+  if(req.body?.contact_name!==undefined)body.contact_name=String(req.body.contact_name).trim().slice(0,150);
+  if(req.body?.is_internal!==undefined){if(typeof req.body.is_internal!=='boolean')throw new HttpError(400,'is_internal must be true or false','INVALID_CONTACT_INTERNAL');body.is_internal=req.body.is_internal;}
+  if(req.body?.labels!==undefined)body.labels=String(req.body.labels||'').slice(0,500);
+  if(!Object.keys(body).length)throw new HttpError(400,'Provide contact_name, is_internal or labels','EMPTY_CONTACT_UPDATE');
+  const data=await periskopeRequest('/contacts/'+encodeURIComponent(number),{method:'PATCH',body});
+  await audit(req.ctx,'periskope.contact_updated',{contactId:number,fields:Object.keys(body)});
+  res.json(data);
+}catch(e){next(e);}});
 app.post('/api/integrations/periskope/broadcast',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Broadcasts are disabled in the demo workspace','DEMO_ACTION_DISABLED');
   if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Manager approval is required to send broadcasts','ROLE_FORBIDDEN');
