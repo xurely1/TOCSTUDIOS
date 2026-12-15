@@ -1010,7 +1010,7 @@ app.patch('/api/integrations/periskope/chats/labels',auth,requireRole('owner','a
 }catch(e){next(e);}});
 app.patch('/api/integrations/periskope/contacts/labels',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Contact label updates are disabled in the demo workspace','DEMO_ACTION_DISABLED');
-  const contactIds=Array.isArray(req.body?.contact_ids)?[...new Set(req.body.contact_ids.map(x=>String(x).replace(/\\D/g,'' )).filter(Boolean))]:[];
+  const contactIds=Array.isArray(req.body?.contact_ids)?[...new Set(req.body.contact_ids.map(x=>String(x).replace(/\D/g,'' )).filter(Boolean))]:[];
   const labels=String(req.body?.labels??'');
   if(!contactIds.length||contactIds.length>200||contactIds.some(x=>!/^[0-9]{8,15}$/.test(x))||labels.length>500)throw new HttpError(400,'Provide 1–200 valid contact numbers and a labels value up to 500 characters','INVALID_CONTACT_LABELS');
   const data=await periskopeRequest('/contacts/labels',{method:'PATCH',body:{contact_ids:contactIds,labels}});
@@ -1178,7 +1178,7 @@ app.post('/api/integrations/periskope/chats/:chatId/send',auth,async(req,res,nex
 }catch(e){next(e);}});
 app.post('/api/integrations/periskope/groups',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Group creation is disabled in demo','DEMO_ACTION_DISABLED');
-  const groupName=clean(req.body?.group_name),participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\\D/g,'')).filter(Boolean))]:[];
+  const groupName=clean(req.body?.group_name),participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\D/g,'')).filter(Boolean))]:[];
   if(!groupName||participants.length<2||participants.length>256||participants.some(x=>!/^[0-9]{8,15}$/.test(x)))throw new HttpError(400,'Provide a group name and 2–256 international participant numbers','INVALID_GROUP');
   const options={};for(const key of ['addMembersAdminsOnly','description','image','infoAdminsOnly','messagesAdminsOnly','force_add_participants'])if(req.body?.options?.[key]!==undefined)options[key]=req.body.options[key];
   const data=await periskopeRequest('/chats/create',{method:'POST',body:{group_name:groupName,participants,options}});
@@ -1195,7 +1195,7 @@ app.post('/api/integrations/periskope/groups/:chatId/members/:action',auth,requi
   if(!endpoint)throw new HttpError(400,'Unsupported group action','INVALID_GROUP_ACTION');
   let body={};
   if(action!=='leave'&&action!=='invite'){
-    const participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\\D/g,'')).filter(Boolean))]:[];
+    const participants=Array.isArray(req.body?.participants)?[...new Set(req.body.participants.map(x=>String(x).replace(/\D/g,'')).filter(Boolean))]:[];
     if(!participants.length||participants.length>100||participants.some(x=>!/^[0-9]{8,15}$/.test(x)))throw new HttpError(400,'Provide 1–100 international participant numbers','INVALID_GROUP_PARTICIPANTS');
     body={participants};if(action==='add')body.force_add_participants=Boolean(req.body?.force_add_participants);
   }
