@@ -1050,7 +1050,7 @@ app.patch('/api/integrations/periskope/knowledge-base/faqs/:contextId',auth,requ
   const id=String(req.params.contextId||'');if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))throw new HttpError(400,'FAQ ID is invalid','INVALID_FAQ_ID');
   const body={};if(req.body?.question!==undefined)body.question=clean(req.body.question);if(req.body?.answer!==undefined)body.answer=clean(req.body.answer);if(req.body?.is_active!==undefined)body.is_active=Boolean(req.body.is_active);
   if(!Object.keys(body).length)throw new HttpError(400,'Provide FAQ fields to update','EMPTY_FAQ_UPDATE');
-  const data=await periskopeRequest('/knowledge-base/faq/'+encodeURIComponent(id),{method:'PATCH',body});
+  const data=await periskopeRequest('/knowledge-base/faq/'+encodeURIComponent(id),{method:'PATCH',body:[body]});
   await audit(req.ctx,'periskope.knowledge_faq_updated',{contextId:id,fields:Object.keys(body)});
   res.json(data);
 }catch(e){next(e);}});
