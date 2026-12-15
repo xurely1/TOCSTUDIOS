@@ -646,7 +646,7 @@ function bindPeriskopeActions(){
     if(!activeConversation)return alert('Select a conversation first.');
     if(!['owner','admin','manager'].includes(me?.role))return alert('Manager permission is required to update chat labels.');
     const conv=inboxConversations.find(c=>c.id===activeConversation);
-    const chatId=conv?.providerChatId||((conv?.phone||'').replace(/\\D/g,'')+'@c.us');
+    const chatId=conv?.providerChatId||((conv?.phone||'').replace(/\D/g,'')+'@c.us');
     if(!chatId||chatId==='@c.us')return alert('A WhatsApp chat ID is unavailable for this conversation.');
     const labels=$('#contextChatLabels').value;
     const button=$('#saveChatLabels');button.disabled=true;
