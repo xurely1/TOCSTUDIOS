@@ -837,7 +837,7 @@ function conversationDisplayName(c){
  const looksLikePhone=value=>!value||(/^[+\\d\\s().-]+$/.test(value)&&value.replace(/\\D/g,'').length>=8);
  return (wa&&!looksLikePhone(wa)?wa:'')||(saved&&!looksLikePhone(saved)?saved:'')||phone||'WhatsApp customer';
 }
-function conversationInitials(name){return String(name||'WA').trim().split(/\\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase()||'WA';}
+function conversationInitials(name){return String(name||'WA').trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase()||'WA';}
 function renderConversationList(){
  $('#conversationList').classList.remove('empty');
  const term=($('#conversationSearch')?.value||'').trim().toLowerCase();
