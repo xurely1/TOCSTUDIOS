@@ -978,7 +978,11 @@ app.post('/api/integrations/periskope/tickets',auth,async(req,res,next)=>{try{
   const chatId=String(req.body?.chat_id||'').trim(),subject=clean(req.body?.subject);
   if(!chatId||!subject)throw new HttpError(400,'A chat ID and ticket subject are required','INVALID_TICKET');
   const body={chat_id:chatId,subject};
-  for(const key of ['labels','assignee','quoted_message_id','due_date','priority','status'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  for(const key of ['labels','assignee','quoted_message_id','due_date','status'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  if(req.body?.priority!==undefined){
+    const value=req.body.priority;
+    body.priority=Number.isFinite(Number(value))?Math.max(1,Math.min(3,Number(value))):(['low'].includes(String(value).toLowerCase())?1:(['high','urgent'].includes(String(value).toLowerCase())?3:2));
+  }
   const data=await scopedPeriskopeRequest(req,'/tickets/create',{method:'POST',body});
   await audit(req.ctx,'periskope.ticket_created',{chatId,subject:subject.slice(0,120)});
   res.status(201).json(data);
@@ -1008,7 +1012,12 @@ app.post('/api/integrations/periskope/tasks',auth,async(req,res,next)=>{try{
   const type=String(req.body?.type||'todo');
   if(!['todo','chat','message','ticket'].includes(type))throw new HttpError(400,'Invalid task type','INVALID_TASK');
   const body={title,type};
-  for(const key of ['association','status','priority','assignee','due_date','notes','remind_at'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  for(const key of ['association','status','assignee','due_date','notes','remind_at','created_by'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  if(req.body?.priority!==undefined){
+    const value=req.body.priority;
+    body.priority=Number.isFinite(Number(value))?Math.max(1,Math.min(3,Number(value))):(['low'].includes(String(value).toLowerCase())?1:(['high','urgent'].includes(String(value).toLowerCase())?3:2));
+  }
+  if(['operator','executive'].includes(req.ctx.role)&&body.assignee&&body.assignee!==req.user.email)throw new HttpError(403,'You may not assign tasks to another member','ROLE_FORBIDDEN');
   const data=await scopedPeriskopeRequest(req,'/tasks/create',{method:'POST',body});
   await audit(req.ctx,'periskope.task_created',{title:title.slice(0,120),type});
   res.status(201).json(data);
@@ -1017,7 +1026,11 @@ app.patch('/api/integrations/periskope/tasks/:taskId',auth,async(req,res,next)=>
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Task updates are disabled in the demo workspace','DEMO_ACTION_DISABLED');
   const taskId=String(req.params.taskId||'');
   if(!/^[A-Za-z0-9_-]{1,180}$/.test(taskId))throw new HttpError(400,'Task ID is invalid','INVALID_TASK_ID');
-  const body={};for(const key of ['title','status','priority','assignee','due_date','notes','remind_at','last_updated_by'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  const body={};for(const key of ['title','status','assignee','due_date','notes','remind_at','last_updated_by'])if(req.body?.[key]!==undefined)body[key]=req.body[key];
+  if(req.body?.priority!==undefined){
+    const value=req.body.priority;
+    body.priority=Number.isFinite(Number(value))?Math.max(1,Math.min(3,Number(value))):(['low'].includes(String(value).toLowerCase())?1:(['high','urgent'].includes(String(value).toLowerCase())?3:2));
+  }
   if(['operator','executive'].includes(req.ctx.role)&&body.assignee&&body.assignee!==req.user.email)throw new HttpError(403,'You may not reassign tasks to another member','ROLE_FORBIDDEN');
   if(!Object.keys(body).length)throw new HttpError(400,'Provide at least one task field to update','EMPTY_TASK_UPDATE');
   const data=await scopedPeriskopeRequest(req,'/tasks/'+encodeURIComponent(taskId),{method:'PATCH',body});
