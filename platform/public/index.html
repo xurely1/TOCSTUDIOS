@@ -920,6 +920,7 @@ function bindPeriskopeActions(){
  }catch(error){alert(periMessage(error));}
  finally{if(button){button.disabled=false;button.textContent='Review and queue broadcast';}}
 });
+}
 async function loadBroadcastTracking(id){
  const box=$('#broadcastTracking');if(!box)return;
  const broadcastId=String(id||$('#broadcastTrackId')?.value||'').trim();
