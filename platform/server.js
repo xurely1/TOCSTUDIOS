@@ -347,6 +347,7 @@ async function createOpenAINightReply({tenantId,storeId,conversation,customerMes
   return {reply:String(result.reply||'').trim().slice(0,1500),handoff:Boolean(result.handoff),reason:String(result.reason||'').slice(0,180),model:String(process.env.OPENAI_MODEL||'gpt-6.3-astra')};
 }
 async function runBrightDayNightShift({tenant,conversation,store,body,deliveryId,chatId,phone}){
+  if(conversation.aiHandoffRequired)return {status:'human_handoff_open'};
   const settings=await col('automationSettings').findOne({tenantId:String(tenant._id)});
   if(!nightShiftIsActive(settings))return {status:'outside_schedule'};
   if(!process.env.OPENAI_API_KEY||!process.env.PERISKOPE_API_KEY||!process.env.PERISKOPE_PHONE)return {status:'not_configured'};
