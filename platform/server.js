@@ -51,6 +51,10 @@ async function connect() {
       col('automationSettings').createIndex({tenantId:1},{unique:true,name:'tenant_automation_settings_unique'}),
       col('inventoryStates').createIndex({tenantId:1},{unique:true,name:'tenant_inventory_state_unique'}),
       col('periskopeGroupMessages').createIndex({tenantId:1,chatId:1,messageId:1},{unique:true,name:'tenant_group_message_unique'}),
+      col('flaggedMessages').createIndex({tenantId:1,messageId:1},{unique:true,name:'tenant_flagged_message_unique'}),
+      col('flaggedMessages').createIndex({tenantId:1,createdAt:-1},{name:'tenant_flagged_messages_recent'}),
+      col('flaggedMessages').createIndex({tenantId:1,createdAt:-1},{name:'tenant_flagged_messages_recent'}),
+
       col('periskopeGroupMessages').createIndex({tenantId:1,chatId:1,createdAt:-1},{name:'tenant_group_messages_recent'}),
       col('groupProductSignals').createIndex({tenantId:1,signalKey:1},{unique:true,name:'tenant_group_signal_unique'}),
       col('groupProductSignals').createIndex({tenantId:1,reviewStatus:1,createdAt:-1},{name:'tenant_group_signals_review'}),
@@ -309,7 +313,7 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     // Periskope's documented envelope uses "event"; retain event_type compatibility.
     const event=String(envelope.event||envelope.event_type||envelope.eventType||'');
     const d=envelope.data||{};
-    deliveryId=String(d.message_id||d.id?._serialized||d.unique_id||crypto.createHash('sha256').update(raw).digest('hex'));
+    deliveryId=event+':'+String(d.message_id||d.id?._serialized||d.unique_id||crypto.createHash('sha256').update(raw).digest('hex'));
     await connect();
     const slug=String(process.env.PERISKOPE_TENANT_SLUG||'brightday-florals');
     const tenant=await col('tenants').findOne({slug,status:'active'});
@@ -389,6 +393,18 @@ app.post('/api/webhooks/periskope',express.raw({type:'application/json',limit:'5
     }
     if(event==='message.created' && conversation && !fromMe) {
       await executeAutomationRules(tenant._id,{chatId:chatId||phone+'@c.us',body,messageId:deliveryId,isGroup:false,customerPhone:phone});
+    }
+    if(event==='message.ack.updated'){
+      const externalId=String(d.message_id||d.id?._serialized||d.unique_id||'');
+      if(externalId){
+        await col('messages').updateOne({tenantId:tenant._id,provider:'periskope',externalMessageId:externalId},{$set:{deliveryStatus:String(d.ack||''),deliveryInfo:d.delivery_info||null,deliveryUpdatedAt:new Date()}});
+        await col('periskopeGroupMessages').updateOne({tenantId:tenant._id,messageId:externalId},{$set:{deliveryStatus:String(d.ack||''),deliveryInfo:d.delivery_info||null,deliveryUpdatedAt:new Date()}});
+      }
+    } else if(event==='message.flagged'){
+      const messageId=String(d.message_id||d.id?._serialized||d.unique_id||'');
+      if(messageId){
+        await col('flaggedMessages').updateOne({tenantId:tenant._id,messageId},{$set:{tenantId:tenant._id,messageId,chatId:String(d.chat_id||d.id?.remote||''),body:String(d.body||'').slice(0,4000),author:String(d.author||d.sender_phone||''),senderPhone:String(d.sender_phone||''),flagStatus:Boolean(d.flag_status),flagMetadata:d.flag_metadata||null,messageType:String(d.message_type||'text'),fromMe:Boolean(d.from_me||d.id?.fromMe),media:d.media||null,createdAt:d.timestamp?new Date(d.timestamp):new Date(),updatedAt:new Date()}},{upsert:true});
+      }
     }
     await col('webhookDeliveries').updateOne({provider:'periskope',deliveryId},{$set:{processingStatus:'processed',processedAt:new Date()}},{upsert:true});
     return res.status(200).json({ok:true});
@@ -1534,6 +1550,88 @@ app.post('/api/integrations/periskope/chats/bulk-actions',auth,requireRole('owne
   }
   await audit(req.ctx,'periskope.bulk_chat_action',{action,selectedCount:chatIds.length,successCount:results.length,failedCount:failures.length});
   res.json({ok:failures.length===0,action,selectedCount:chatIds.length,successCount:results.length,failedCount:failures.length,results,failures});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/messages/:messageId/edit',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message editing is disabled in demo','DEMO_ACTION_DISABLED');
+  const conversationId=String(req.params.conversationId||''),messageId=String(req.params.messageId||''),text=String(req.body?.text||'').trim();
+  if(!ObjectId.isValid(conversationId)||!messageId||messageId.length>220||!text||text.length>4000)throw new HttpError(400,'Provide a valid message and text up to 4,000 characters','INVALID_MESSAGE_EDIT');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(conversationId)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}],conversationId:String(conv._id)}));
+  if(!message||message.direction!=='outbound')throw new HttpError(403,'Only messages sent by this connected number can be edited','MESSAGE_EDIT_FORBIDDEN');
+  const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
+  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/edit',{method:'POST',body:{edited_body:text}});
+  await col('messages').updateOne({_id:message._id,tenantId:req.ctx.tenantId},{$set:{text,editedAt:new Date()}});
+  await audit(req.ctx,'periskope.message_edited',{conversationId,messageId:externalId});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/messages/:messageId/delete',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message deletion is disabled in demo','DEMO_ACTION_DISABLED');
+  const conversationId=String(req.params.conversationId||''),messageId=String(req.params.messageId||'');
+  if(!ObjectId.isValid(conversationId)||!messageId||messageId.length>220)throw new HttpError(400,'Conversation and message IDs are required','INVALID_MESSAGE_DELETE');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(conversationId)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}],conversationId:String(conv._id)}));
+  if(!message||message.direction!=='outbound')throw new HttpError(403,'Only messages sent by this connected number can be deleted','MESSAGE_DELETE_FORBIDDEN');
+  const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
+  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/delete',{method:'POST'});
+  await col('messages').updateOne({_id:message._id,tenantId:req.ctx.tenantId},{$set:{isDeleted:true,deletedAt:new Date()}});
+  await audit(req.ctx,'periskope.message_deleted',{conversationId,messageId:externalId});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/messages/:messageId/forward',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message forwarding is disabled in demo','DEMO_ACTION_DISABLED');
+  const conversationId=String(req.params.conversationId||''),messageId=String(req.params.messageId||'');
+  const forwardChatIds=Array.isArray(req.body?.forward_chat_ids)?[...new Set(req.body.forward_chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
+  if(!ObjectId.isValid(conversationId)||!messageId||messageId.length>220||!forwardChatIds.length||forwardChatIds.length>20||forwardChatIds.some(id=>id.length>200))throw new HttpError(400,'Provide a message and 1–20 recipient chat IDs','INVALID_MESSAGE_FORWARD');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(conversationId)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}],conversationId:String(conv._id)}));
+  if(!message)throw new HttpError(404,'Message not found','MESSAGE_NOT_FOUND');
+  const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
+  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/forward',{method:'POST',body:{forward_chat_ids:forwardChatIds}});
+  await audit(req.ctx,'periskope.message_forwarded',{conversationId,messageId:externalId,recipientCount:forwardChatIds.length});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/conversations/:conversationId/messages/:messageId/pin',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Message pinning is disabled in demo','DEMO_ACTION_DISABLED');
+  const conversationId=String(req.params.conversationId||''),messageId=String(req.params.messageId||''),pin=Boolean(req.body?.pin),time=Number(req.body?.time||30);
+  if(!ObjectId.isValid(conversationId)||!messageId||messageId.length>220||![1,7,30].includes(time))throw new HttpError(400,'Provide a valid message and pin duration 1, 7 or 30 days','INVALID_MESSAGE_PIN');
+  const conv=await col('conversations').findOne(scopedStoreFilter(req.ctx,{_id:new ObjectId(conversationId)}));
+  if(!conv)throw new HttpError(404,'Conversation not found','CONVERSATION_NOT_FOUND');
+  const message=await col('messages').findOne(scopedStoreFilter(req.ctx,{$or:[{_id:ObjectId.isValid(messageId)?new ObjectId(messageId):null},{externalMessageId:messageId},{providerMessageId:messageId}],conversationId:String(conv._id)}));
+  if(!message)throw new HttpError(404,'Message not found','MESSAGE_NOT_FOUND');
+  const externalId=String(message.externalMessageId||message.providerMessageId||messageId);
+  const data=await periskopeRequest('/message/'+encodeURIComponent(externalId)+'/pin',{method:'POST',body:{pin,time}});
+  await audit(req.ctx,'periskope.message_pin_updated',{conversationId,messageId:externalId,pin,time});
+  res.json({ok:true,...(data||{})});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/flagged-messages',auth,async(req,res,next)=>{try{
+  const limit=Math.max(1,Math.min(200,Number.parseInt(req.query.limit,10)||100));
+  const rows=await col('flaggedMessages').find({tenantId:req.ctx.tenantId}).sort({createdAt:-1}).limit(limit).toArray();
+  res.json({messages:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)})),count:rows.length});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/webhooks',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({webhooks:[],demo:true});
+  const data=await periskopeRequest('/webhooks');
+  res.json({webhooks:Array.isArray(data)?data:(data.webhooks||data.data||[])});
+}catch(e){next(e);}});
+app.post('/api/integrations/periskope/webhooks',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Webhook configuration is disabled in demo','DEMO_ACTION_DISABLED');
+  const hookUrl=String(req.body?.hookUrl||process.env.APP_ORIGIN||'').replace(/\/$/,'');
+  const expected=String(process.env.APP_ORIGIN||'https://app.tocstudios.com').replace(/\/$/,'')+'/api/webhooks/periskope';
+  if(hookUrl!==expected)throw new HttpError(400,'Webhook URL must be this workspace’s TOC endpoint','INVALID_WEBHOOK_URL');
+  const allowed=['message.created','message.ack.updated','message.flagged'];
+  const wanted=Array.isArray(req.body?.events)?[...new Set(req.body.events.filter(x=>allowed.includes(String(x))))]:allowed;
+  if(!wanted.length)throw new HttpError(400,'Select at least one supported event','INVALID_WEBHOOK_EVENTS');
+  const existingData=await periskopeRequest('/webhooks');
+  const existing=Array.isArray(existingData)?existingData:(existingData.webhooks||[]);
+  const current=new Set(existing.filter(x=>String(x.hook_url||'').replace(/\/$/,'')===expected&&x.is_subscribed!==false).map(x=>x.integration_name));
+  const missing=wanted.filter(x=>!current.has(x));
+  if(!missing.length)return res.json({ok:true,created:0,message:'All requested webhooks already exist.',webhooks:existing.filter(x=>String(x.hook_url||'').replace(/\/$/,'')===expected)});
+  const data=await periskopeRequest('/webhooks',{method:'POST',body:{hookUrl:expected,integrationName:missing}});
+  await audit(req.ctx,'periskope.webhooks_registered',{events:missing});
+  res.status(201).json({ok:true,created:missing.length,webhooks:Array.isArray(data)?data:(data.webhooks||data.data||[])});
 }catch(e){next(e);}});
 app.patch('/api/integrations/periskope/chats/:chatId/ai',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'AI controls are unavailable in demo','DEMO_ACTION_DISABLED');
