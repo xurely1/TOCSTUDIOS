@@ -1541,8 +1541,8 @@ $('#bulkChatAiForm')?.addEventListener('submit',async event=>{
  const chatIds=[...new Set(String(form.chatIds||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
  if(!chatIds.length||chatIds.length>100)return alert('Enter 1–100 chat IDs.');
  const settings={};
- if(form.aiReply==='true')settings.ai_reply=true;
- if(form.aiFlagging==='true')settings.ai_flagging=true;
+ if(form.aiReply==='true')settings.is_agent_allowed=true;
+ if(form.aiFlagging==='true')settings.is_flagging_allowed=true;
  if(!Object.keys(settings).length)return alert('Select AI replies and/or AI flagging. This tool only enables features; it does not bulk-disable them.');
  if(settings.ai_reply&&!confirm('You are enabling AI auto-replies on '+chatIds.length+' chats. Periskope may send real WhatsApp messages automatically. Confirm that your AI Knowledge Base and response rules are ready. Continue?'))return;
  if(!settings.ai_reply&&!confirm('Enable AI flagging on '+chatIds.length+' chats?'))return;
