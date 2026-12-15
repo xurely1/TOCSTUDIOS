@@ -1684,6 +1684,23 @@ app.put('/api/integrations/periskope/groups/selection',auth,requireRole('owner',
   await audit(req.ctx,'periskope.groups_selection_updated',{selectedCount:selectedChatIds.length,hiddenCount:hiddenChatIds.length});
   res.json({ok:true,selectedChatIds,hiddenChatIds});
 }catch(e){next(e);}});
+app.get('/api/inbox/flagged',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({messages:[],count:0,demo:true});
+  const filter={tenantId:req.ctx.tenantId,isFlagged:true,isDeleted:{$ne:true}};
+  if(['operator','executive'].includes(req.ctx.role)){
+    if(!req.ctx.storeId)throw new HttpError(403,'A store assignment is required','INBOX_STORE_REQUIRED');
+    filter.storeId=req.ctx.storeId;
+  }
+  const limit=Math.min(200,Math.max(1,Number.parseInt(req.query.limit,10)||100));
+  const rows=await col('messages').find(filter).sort({flagUpdatedAt:-1,createdAt:-1}).limit(limit).toArray();
+  const ids=[...new Set(rows.map(x=>String(x.conversationId||'')).filter(x=>ObjectId.isValid(x)))].map(x=>new ObjectId(x));
+  const conversations=ids.length?await col('conversations').find({tenantId:req.ctx.tenantId,_id:{$in:ids}}).toArray():[];
+  const byId=new Map(conversations.map(x=>[String(x._id),x]));
+  res.json({messages:rows.map(({_id,tenantId,rawPayload,...m})=>{
+    const c=byId.get(String(m.conversationId));
+    return {...m,id:String(_id),customerName:c?.customerName||c?.phone||'Customer',phone:c?.phone||'',conversationStatus:c?.status||'open'};
+  }),count:rows.length});
+}catch(e){next(e);}});
 app.get('/api/inbox/conversations',auth,async(req,res,next)=>{try{if(req.ctx.isPreviewDemo)return res.json({conversations:previewDemoConversations});const filter=scopedStoreFilter(req.ctx,{status:'open'});const rows=await col('conversations').find(filter).sort({lastMessageAt:-1}).limit(100).toArray();res.json({conversations:rows.map(({_id,tenantId,...x})=>({...x,id:String(_id)}))});}catch(e){next(e);}});
 app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{
   try {
