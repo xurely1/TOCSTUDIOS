@@ -246,6 +246,15 @@ const loginLimiter=rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:'draf
 const setupLimiter=rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
 const passwordChangeLimiter=rateLimit({windowMs:15*60*1000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
 
+app.get('/demo',async(req,res,next)=>{try{
+ if(!previewPublicDemoEnabled())throw new HttpError(404,'Not found','NOT_FOUND');
+ if(!jwtConfigured)throw new HttpError(503,'Preview authentication is unavailable','AUTH_NOT_CONFIGURED');
+ const token=jwt.sign({tenantId:PREVIEW_DEMO_TENANT_ID,previewDemo:true},process.env.JWT_SECRET,{subject:PREVIEW_DEMO_USER_ID,expiresIn:2*60*60,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
+ res.cookie(COOKIE,token,{httpOnly:true,secure:true,sameSite:'lax',maxAge:2*60*60*1000,path:'/'});
+ res.set('Cache-Control','no-store');
+ return res.redirect(302,'/');
+}catch(e){next(e);}});
+
 app.get('/api/health',async(_req,res)=>{try{await connect();res.json({ok:true,database:'connected',authConfigured:jwtConfigured,app:'toc-platform'});}catch(e){res.status(503).json({ok:false,code:e.code||'DATABASE_UNAVAILABLE'});}});
 app.post('/api/auth/public-preview-demo',loginLimiter,async(req,res,next)=>{try{
  if(!previewPublicDemoEnabled())throw new HttpError(404,'Not found','NOT_FOUND');
