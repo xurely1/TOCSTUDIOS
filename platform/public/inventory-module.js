@@ -42,6 +42,16 @@ let serverRevision=0,inventoryReady=false,saveTimer=null,saveBusy=false,saveQueu
 const initialInventory=await window.tocApi('/api/inventory/state');
 serverRevision=Number(initialInventory.revision||0);
 if(initialInventory.state&&typeof initialInventory.state==='object')state=initialInventory.state;
+if(!initialInventory.state&&window.tocPreviewDemo){
+ const demoBalances=[
+  ['Rose - Red','Narsingi',42,30],['Rose - Red','Gachibowli',26,30],['Rose - Red','Kokapet',18,30],
+  ['Rose - White','Narsingi',34,28],['Rose - White','Gachibowli',22,28],['Rose - White','Kokapet',15,28],
+  ['Sunflower - Yellow','Narsingi',18,34],['Sunflower - Yellow','Gachibowli',12,34],['Sunflower - Yellow','Kokapet',24,34],
+  ['Orchid - Mixed','Narsingi',16,48],['Orchid - Mixed','Gachibowli',12,48],['Orchid - Mixed','Kokapet',8,48]
+ ];
+ state.stock=demoBalances.map(([name,store,qty,cost])=>{const f=state.flowers.find(x=>x.name===name);return f?{id:uid(),store,flowerId:f.id,opening:qty,received:0,rejected:0,waste:0,sold:0,transferIn:0,transferOut:0,purchaseSpend:0,avgCost:cost}:null}).filter(Boolean);
+ state.movements=[];
+}
 if(Array.isArray(window.tocStoreNames)&&window.tocStoreNames.length)STORES=window.tocStoreNames;
 ['flowers','suppliers','stock','requests','movements','prices','payments','dailySales','allotments'].forEach(key=>{if(!Array.isArray(state[key]))state[key]=[];});
 if(!state.bunchSizes||typeof state.bunchSizes!=='object')state.bunchSizes={};
