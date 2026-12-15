@@ -35,27 +35,106 @@ body{background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,Bl
 .inventory-wa-status.good{background:#e8f6f1;color:#147a67}.inventory-wa-status.warn{background:#fff4df;color:#875d13}
 .inventory-wa-confirmation{margin-top:8px;padding:8px;border-radius:8px;background:#e8f6f1;color:#147a67;font-size:10px;font-weight:700}
 @media(max-width:680px){.inventory-wa-form{grid-template-columns:1fr 92px}}
+
+/* Periskope operations workspace */
+.peri-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:13px}
+.peri-toolbar input,.peri-toolbar select{min-height:39px}
+.peri-status{display:inline-flex;align-items:center;gap:7px;border:1px solid #e6e9f0;background:#fff;border-radius:30px;padding:8px 11px;font-size:10px;font-weight:750;color:#717c93}
+.peri-status i{width:7px;height:7px;border-radius:50%;background:#1b9b83;display:inline-block}
+.peri-status.warn i{background:#d49a2a}.peri-status.off i{background:#c5c9d4}
+.calls-grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.15fr);gap:13px;align-items:start}
+.calls-list,.call-detail-panel{min-width:0;min-height:420px}
+.call-list{display:grid;gap:7px;max-height:660px;overflow:auto}
+.call-item{width:100%;border:1px solid #eceef4;background:#fff;text-align:left;border-radius:11px;padding:12px;display:grid;grid-template-columns:35px minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer;color:var(--ink)}
+.call-item:hover,.call-item.active{background:#f6f4ff;border-color:#ddd8ff}
+.call-icon{width:35px;height:35px;border-radius:11px;background:#f0eeff;color:#6559c6;display:grid;place-items:center;font-size:15px}
+.call-item b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.call-item small{display:block;font-size:10px;color:#8991a4;margin-top:4px}
+.call-result{font-size:9px;font-weight:800;border-radius:20px;padding:5px 8px;background:#e8f6f1;color:#147a67;white-space:nowrap}
+.call-result.missed,.call-result.failed,.call-result.rejected{background:#fff0ee;color:#a23f3a}
+.call-result.pending,.call-result.ongoing{background:#fff4df;color:#875d13}
+.call-detail-panel{padding:20px}
+.call-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;border-bottom:1px solid #eff0f5;padding-bottom:14px;margin-bottom:14px}
+.call-detail-head h2{font-size:18px;margin:0 0 5px}
+.call-meta{display:flex;gap:7px 14px;flex-wrap:wrap;font-size:10px;color:#8991a4}
+.call-summary{padding:13px;border:1px solid #e8e6ff;border-radius:11px;background:#f8f7ff;margin:13px 0}
+.call-summary b{display:block;font-size:10px;letter-spacing:.7px;color:#6559c6;text-transform:uppercase;margin-bottom:7px}
+.call-summary p{font-size:12px;line-height:1.6;margin:0;color:#4c5570}
+.call-recording{padding:13px;border:1px solid #e9ebf1;border-radius:11px;margin:12px 0;background:#fff}
+.call-recording audio{width:100%;height:38px}
+.call-transcript{display:grid;gap:8px;margin-top:12px;max-height:330px;overflow:auto}
+.call-utterance{padding:10px 11px;border-radius:10px;background:#f8f9fc;border:1px solid #eceef4}
+.call-utterance small{display:flex;justify-content:space-between;gap:8px;color:#8a92a5;font-size:9px;margin-bottom:4px}
+.call-utterance p{font-size:11px;line-height:1.55;margin:0;color:#424b64}
+.call-live-note{padding:12px 14px;border:1px solid #f2e4c7;background:#fff9ed;border-radius:11px;color:#7d632b;font-size:11px;line-height:1.6;margin-bottom:13px}
+.call-live-note a{color:#5c50c3;font-weight:800}
+.peri-table-wrap{overflow:auto}
+.peri-table{width:100%;border-collapse:collapse;min-width:680px;font-size:11px}
+.peri-table th,.peri-table td{padding:11px 9px;border-bottom:1px solid #eff0f5;text-align:left;vertical-align:middle}
+.peri-table th{font-size:9px;color:#8a92a5;letter-spacing:.5px;text-transform:uppercase;background:#fafbfe}
+.peri-table td b{font-size:11px}
+.peri-state{display:inline-block;border-radius:99px;padding:4px 7px;background:#edf7f4;color:#17735e;font-size:9px;font-weight:800}
+.peri-state.closed,.peri-state.archived{background:#f1f2f6;color:#788195}
+.peri-state.inprogress{background:#fff4df;color:#875d13}
+.peri-state.open{background:#eef2ff;color:#4e5ba8}
+.peri-form{display:grid;gap:10px;max-width:720px}
+.peri-form label{font-size:11px;color:var(--muted);font-weight:700;display:grid;gap:5px}
+.peri-form input,.peri-form textarea,.peri-form select{width:100%;border:1px solid #e4e7ef;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink);font:inherit}
+.peri-form textarea{min-height:90px;resize:vertical}
+.peri-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:13px}
+.peri-kpi{border:1px solid var(--line);background:#fff;border-radius:12px;padding:14px}
+.peri-kpi small{font-size:10px;color:#8690a4}.peri-kpi strong{display:block;font-size:23px;margin-top:5px}
+@media(max-width:1000px){.calls-grid{grid-template-columns:1fr}.call-detail-panel{min-height:320px}}
+@media(max-width:650px){.peri-kpis{grid-template-columns:1fr}.call-detail-head{flex-direction:column}.call-item{grid-template-columns:35px minmax(0,1fr)}.call-item .call-result{grid-column:2}}
 </style></head><body>
 <div id="auth" class="auth-wrap"><div class="auth"><div class="brand" style="color:#282b49">toc Studios<small style="color:#7568e8">RETAIL OPERATIONS</small></div><div id="authError" class="alert hidden"></div><section id="login"><h1>Welcome back</h1><p>Sign in to your retail workspace.</p><form id="loginForm" class="form"><label>Email<input class="field" name="email" type="email" required autocomplete="username"></label><label>Password<input class="field" name="password" type="password" required autocomplete="current-password"></label><label class="remember-option"><input type="checkbox" name="staySignedIn" value="true"><span><b>Stay signed in</b><small>Keep this session active for 30 days. Use only on a trusted device.</small></span></label><button class="btn">Sign in</button></form><button type="button" class="btn ghost" id="showLoginPasswordChange" style="width:100%;margin-top:12px">Change password</button><button type="button" class="btn ghost" id="showTemporaryAccess" style="width:100%;margin-top:8px">Temporary owner access</button></section><section id="temporaryAccess" class="hidden"><h1>Temporary owner access</h1><p>Use the one-time owner key. Choose a 2-hour session or stay signed in for 30 days on a trusted device.</p><div id="temporaryAccessError" class="alert hidden"></div><form id="temporaryAccessForm" class="form"><label>Owner email<input class="field" name="email" type="email" value="brightdayind@gmail.com" required autocomplete="username"></label><label>One-time access code<input class="field" name="accessCode" type="password" required autocomplete="one-time-code"></label><label class="remember-option"><input type="checkbox" name="staySignedIn" value="true"><span><b>Stay signed in</b><small>Keep this session active for 30 days. Use only on a trusted device.</small></span></label><button class="btn">Open dashboard</button></form><button type="button" class="btn ghost" id="backFromTemporaryAccess" style="width:100%;margin-top:12px">Back to sign in</button></section><section id="loginPasswordChange" class="hidden"><h1>Change password</h1><p>Enter your registered email and current password to set a new password.</p><div id="loginPasswordError" class="alert hidden"></div><form id="loginPasswordForm" class="form"><label>Account email<input class="field" name="email" type="email" required autocomplete="username"></label><label>Current password<input class="field" name="currentPassword" type="password" required autocomplete="current-password"></label><label>New password (minimum 6 characters)<input class="field" name="newPassword" type="password" minlength="6" required autocomplete="new-password"></label><label>Confirm new password<input class="field" name="confirmPassword" type="password" minlength="6" required autocomplete="new-password"></label><button class="btn">Update password</button></form><button type="button" class="btn ghost" id="backToLogin" style="width:100%;margin-top:12px">Back to sign in</button></section><section id="setup" class="hidden"><h1>Set up your workspace</h1><p>Create the first business workspace and owner account. This one-time setup closes automatically after creation.</p><form id="setupForm" class="form"><label>One-time setup key<input class="field" name="setupToken" required autocomplete="off"></label><label>Business name<input class="field" name="tenantName" required></label><label>Workspace URL slug<input class="field" name="slug" placeholder="brightday-florals" required pattern="[a-z0-9][a-z0-9-]{1,48}[a-z0-9]"></label><label>Owner name<input class="field" name="ownerName" required></label><label>Owner email<input class="field" name="email" type="email" required></label><label>Password (minimum 6 characters)<input class="field" name="password" type="password" minlength="6" required autocomplete="new-password"></label><button class="btn">Create workspace</button></form></section></div></div>
-<div id="app" class="shell hidden"><aside class="side"><div class="brand">toc Studios<small>RETAIL OPERATIONS</small></div><div class="workspace"><span>ACTIVE WORKSPACE</span><b id="tenantName">Workspace</b></div><nav class="nav"><button class="active" data-page="overview">◫ Overview</button><button data-page="inbox">◉ WhatsApp Inbox</button><button data-page="group-intel">⌘ Group Intelligence</button><div class="nav-caption">Workspace</div><button data-page="products">▤ Product records</button><button data-page="inventory">◫ Inventory Management</button><button data-page="orders">▧ Orders</button><button data-page="customers">♙ Customers</button><button data-page="loyalty">✦ Loyalty Offers</button><div class="nav-caption">Manage</div><button data-page="groups">▦ Group Settings</button></nav></aside><main class="main"><header class="top"><small>Retail operations workspace</small><div class="actions"><span class="user" id="userName"></span><button class="btn ghost" id="changePassword">Change password</button><button class="btn ghost" id="logout">Sign out</button></div></header><div class="content"><section id="overviewPage"><div class="overview-hero"><div><div class="hero-label">BrightDay Florals · Operations workspace</div><h1>Your business, in one view.</h1><p>Stay on top of customer conversations, orders and stock signals. Use the inbox to respond; use group intelligence to keep product information grounded in your team's latest updates.</p></div><div class="hero-actions"><button class="btn" data-page="inbox">Open customer inbox</button><button class="btn ghost" data-page="group-intel">View group intelligence</button></div></div><div class="metric-grid"><div class="metric-card"><div class="metric-label">Inventory records <span>▤</span></div><strong id="productsCount" class="metric-value">—</strong><div class="metric-note">Products in workspace</div></div><div class="metric-card"><div class="metric-label">Orders <span>▧</span></div><strong id="ordersCount" class="metric-value">—</strong><div class="metric-note">Recorded orders</div></div><div class="metric-card"><div class="metric-label">Customers <span>♙</span></div><strong id="customersCount" class="metric-value">—</strong><div class="metric-note">Customer records</div></div><div class="metric-card"><div class="metric-label">Open conversations <span>◉</span></div><strong id="inboxCount" class="metric-value">—</strong><div class="metric-note">Awaiting team attention</div></div><div class="metric-card"><div class="metric-label">Active stores <span>⌂</span></div><strong id="storesCount" class="metric-value">—</strong><div class="metric-note">Workspace locations</div></div></div><div class="overview-grid"><div class="panel"><div class="overview-panel-head"><h2>Recent customer conversations</h2><a class="text-link" data-page="inbox">Open inbox →</a></div><div id="recentInbox" class="overview-list"><div class="empty">Loading conversations…</div></div></div><div class="panel"><div class="overview-panel-head"><h2>Operations watch</h2><span class="pill">Live workspace</span></div><div class="overview-item"><div class="avatar">WA</div><div class="overview-item-main"><b>WhatsApp customer inbox</b><small>Inbound customer messages are stored in this workspace.</small></div><span class="status-dot"></span></div><div class="overview-item"><div class="avatar">GR</div><div class="overview-item-main"><b>WhatsApp group discovery</b><small id="overviewGroupStatus">Group status is checked when you open Group Intelligence.</small></div></div><div class="overview-item"><div class="avatar">AI</div><div class="overview-item-main"><b>Product intelligence</b><small>Message ingestion and verified stock extraction are the next activation stage.</small></div></div><div class="signal-box"><b>Customer promise guardrail</b><p>Only confirm a bouquet, price or delivery commitment after it is verified against a recent operational update. Unclear stock signals should go to the team for review.</p></div></div><div class="panel"><div class="overview-panel-head"><h2>Recent orders</h2><a class="text-link" data-page="orders">View orders →</a></div><div id="recentOrders" class="overview-list"><div class="empty">No orders yet.</div></div></div><div class="panel"><div class="overview-panel-head"><h2>CS team focus</h2><span class="muted">Suggested workflow</span></div><div class="pipeline-step"><span class="pipeline-num">1</span><div><b>Understand the customer request</b><small>Occasion, date, delivery location, budget and product preference.</small></div></div><div class="pipeline-step"><span class="pipeline-num">2</span><div><b>Check current availability</b><small>Use the latest Flowers and Bouquets group update, not an old catalogue listing.</small></div></div><div class="pipeline-step"><span class="pipeline-num">3</span><div><b>Reply with confidence</b><small>Share only supported product details. Escalate unclear availability.</small></div></div></div></div></section><section id="loyaltyPage" class="hidden">
+<div id="app" class="shell hidden"><aside class="side"><div class="brand">toc Studios<small>RETAIL OPERATIONS</small></div><div class="workspace"><span>ACTIVE WORKSPACE</span><b id="tenantName">Workspace</b></div><nav class="nav"><button class="active" data-page="overview">◫ Overview</button><button data-page="inbox">◉ WhatsApp Inbox</button><button data-page="calls">☎ WhatsApp Calls</button><button data-page="group-intel">⌘ Group Intelligence</button><div class="nav-caption">Periskope</div><button data-page="tickets">▣ Tickets</button><button data-page="tasks">✓ Tasks</button><button data-page="contacts">♙ Contacts</button><button data-page="broadcasts">↗ Broadcasts</button><button data-page="periskope">⚙ Connected numbers</button><div class="nav-caption">Workspace</div><button data-page="products">▤ Product records</button><button data-page="inventory">◫ Inventory Management</button><button data-page="orders">▧ Orders</button><button data-page="customers">♙ Customers</button><button data-page="loyalty">✦ Loyalty Offers</button><div class="nav-caption">Manage</div><button data-page="groups">▦ Group Settings</button></nav></aside><main class="main"><header class="top"><small>Retail operations workspace</small><div class="actions"><span class="user" id="userName"></span><button class="btn ghost" id="changePassword">Change password</button><button class="btn ghost" id="logout">Sign out</button></div></header><div class="content"><section id="overviewPage"><div class="overview-hero"><div><div class="hero-label">BrightDay Florals · Operations workspace</div><h1>Your business, in one view.</h1><p>Stay on top of customer conversations, orders and stock signals. Use the inbox to respond; use group intelligence to keep product information grounded in your team's latest updates.</p></div><div class="hero-actions"><button class="btn" data-page="inbox">Open customer inbox</button><button class="btn ghost" data-page="group-intel">View group intelligence</button></div></div><div class="metric-grid"><div class="metric-card"><div class="metric-label">Inventory records <span>▤</span></div><strong id="productsCount" class="metric-value">—</strong><div class="metric-note">Products in workspace</div></div><div class="metric-card"><div class="metric-label">Orders <span>▧</span></div><strong id="ordersCount" class="metric-value">—</strong><div class="metric-note">Recorded orders</div></div><div class="metric-card"><div class="metric-label">Customers <span>♙</span></div><strong id="customersCount" class="metric-value">—</strong><div class="metric-note">Customer records</div></div><div class="metric-card"><div class="metric-label">Open conversations <span>◉</span></div><strong id="inboxCount" class="metric-value">—</strong><div class="metric-note">Awaiting team attention</div></div><div class="metric-card"><div class="metric-label">Active stores <span>⌂</span></div><strong id="storesCount" class="metric-value">—</strong><div class="metric-note">Workspace locations</div></div></div><div class="overview-grid"><div class="panel"><div class="overview-panel-head"><h2>Recent customer conversations</h2><a class="text-link" data-page="inbox">Open inbox →</a></div><div id="recentInbox" class="overview-list"><div class="empty">Loading conversations…</div></div></div><div class="panel"><div class="overview-panel-head"><h2>Operations watch</h2><span class="pill">Live workspace</span></div><div class="overview-item"><div class="avatar">WA</div><div class="overview-item-main"><b>WhatsApp customer inbox</b><small>Inbound customer messages are stored in this workspace.</small></div><span class="status-dot"></span></div><div class="overview-item"><div class="avatar">GR</div><div class="overview-item-main"><b>WhatsApp group discovery</b><small id="overviewGroupStatus">Group status is checked when you open Group Intelligence.</small></div></div><div class="overview-item"><div class="avatar">AI</div><div class="overview-item-main"><b>Product intelligence</b><small>Message ingestion and verified stock extraction are the next activation stage.</small></div></div><div class="signal-box"><b>Customer promise guardrail</b><p>Only confirm a bouquet, price or delivery commitment after it is verified against a recent operational update. Unclear stock signals should go to the team for review.</p></div></div><div class="panel"><div class="overview-panel-head"><h2>Recent orders</h2><a class="text-link" data-page="orders">View orders →</a></div><div id="recentOrders" class="overview-list"><div class="empty">No orders yet.</div></div></div><div class="panel"><div class="overview-panel-head"><h2>CS team focus</h2><span class="muted">Suggested workflow</span></div><div class="pipeline-step"><span class="pipeline-num">1</span><div><b>Understand the customer request</b><small>Occasion, date, delivery location, budget and product preference.</small></div></div><div class="pipeline-step"><span class="pipeline-num">2</span><div><b>Check current availability</b><small>Use the latest Flowers and Bouquets group update, not an old catalogue listing.</small></div></div><div class="pipeline-step"><span class="pipeline-num">3</span><div><b>Reply with confidence</b><small>Share only supported product details. Escalate unclear availability.</small></div></div></div></div></section><section id="loyaltyPage" class="hidden">
 <div class="loyalty-hero"><div><div class="hero-label">Customer retention · BrightDay Florals</div><h1>Reward the customers who come back.</h1><p>Verified repeat buyers are identified from paid WhatsApp order summaries. CS can review the suggested one-time benefit and send it directly in the customer's WhatsApp conversation.</p></div><div class="loyalty-hero-tag">CS controlled · One-time offers</div></div>
 <div class="metric-grid loyalty-metrics"><div class="metric-card"><div class="metric-label">Repeat customers</div><strong id="loyaltyRepeatCount" class="metric-value">—</strong><div class="metric-note">2+ verified paid orders</div></div><div class="metric-card"><div class="metric-label">Paid orders scanned</div><strong id="loyaltyOrderCount" class="metric-value">—</strong><div class="metric-note">Confirmed receipts only</div></div><div class="metric-card"><div class="metric-label">Offers sent</div><strong id="loyaltySentCount" class="metric-value">—</strong><div class="metric-note">WhatsApp send accepted</div></div><div class="metric-card"><div class="metric-label">History from</div><strong id="loyaltyHistoryStart" class="metric-value loyalty-date">—</strong><div class="metric-note">Earliest paid receipt found</div></div></div>
 <div class="loyalty-layout"><div class="panel"><div class="toolbar"><div><h2 style="margin:0">Customers ready for a loyalty offer</h2><div class="muted" style="margin-top:5px">Only customers with at least two confirmed paid orders appear here.</div></div><button class="btn ghost" id="refreshLoyalty">Refresh</button></div><div id="loyaltyList" class="loyalty-list"><div class="empty">Loading verified purchases…</div></div></div>
 <div class="panel"><h2>Suggested starting policy</h2><div class="loyalty-tier"><b>Repeat · 2 orders</b><strong>5% <small>up to ₹150</small></strong></div><div class="loyalty-tier"><b>Gold · 3–4 orders</b><strong>7% <small>up to ₹250</small></strong></div><div class="loyalty-tier"><b>VIP · 5+ orders</b><strong>10% <small>up to ₹400</small></strong></div><div class="loyalty-terms"><b>Offer terms</b><p>One-time benefit, valid for 14 days, applied to the next bouquet subtotal only. Delivery charges are excluded and offers cannot be combined. The code is recorded for CS to verify and apply manually when the next order is placed.</p></div><div class="loyalty-terms muted"><b>Data rule</b><p>We count an outbound message only when it contains an order summary, an amount paid above zero and an amount pending of zero. Enquiries, quotes and partially paid orders do not qualify. This is limited to message history retained in TOC.</p></div></div></div>
 </section>
-<section id="dataPage" class="hidden"><div class="heading"><div><h1 id="dataTitle">Products</h1><div class="muted" id="dataSubtitle">Workspace records</div></div><button class="btn" id="addRecord">Add record</button></div><div class="panel"><div class="toolbar"><span class="muted" id="recordCount">0 records</span><select class="select" id="storeFilter"></select></div><div id="recordsTable" class="empty">No records yet.</div></div></section><section id="storesPage" class="hidden"><div class="heading"><div><h1>Stores</h1><div class="muted">Locations belonging to this workspace.</div></div><button class="btn" id="addStore">Add store</button></div><div class="panel"><div id="storesList" class="empty">Loading stores…</div></div></section><section id="groupIntelPage" class="hidden"><div class="group-intel-hero"><div class="hero-label">Operational intelligence · TOC Studios</div><h1>Know what is happening in your groups.</h1><p>Monitor the WhatsApp groups that drive BrightDay's day-to-day availability, pricing and fulfilment decisions. Group visibility is connected; message ingestion and product extraction are not yet active in this preview.</p></div><div class="group-stat-grid"><div class="group-stat"><small>Active groups</small><strong id="intelActiveCount">—</strong></div><div class="group-stat"><small>Hidden groups</small><strong id="intelHiddenCount">—</strong></div><div class="group-stat"><small>Groups discovered</small><strong id="intelDiscoveredCount">—</strong></div></div><div class="integration-note"><b>Integration status:</b> The connected messaging service currently returns group metadata and a latest-message preview. This workspace does not yet ingest and persist the full group message history or turn messages into verified stock and price updates. No inventory status is inferred from these previews.</div><div class="group-intel-grid"><div class="panel"><div class="overview-panel-head"><h2>Active operational groups</h2><button class="btn ghost" data-page="groups">Manage groups</button></div><div id="intelGroups"><div class="empty">Checking active groups…</div></div></div><div class="panel"><div class="overview-panel-head"><h2>Product signals</h2><span class="muted">Verified facts only</span></div><div id="intelSignals" class="context-placeholder">No extracted product signals yet. Once group messages are ingested, this area will show product, price, quantity, availability, source message and update time.</div><div style="margin-top:16px"><div class="context-title">Processing workflow</div><div class="pipeline-step"><span class="pipeline-num">1</span><div><b>Collect group messages</b><small>Read the selected groups through the connected messaging service.</small></div></div><div class="pipeline-step"><span class="pipeline-num">2</span><div><b>Extract stock & price changes</b><small>Preserve message evidence and separate availability from price-only updates.</small></div></div><div class="pipeline-step"><span class="pipeline-num">3</span><div><b>Review and publish verified facts</b><small>Use staff approval for conflicts before the facts reach customer replies.</small></div></div></div></div></div></section><section id="groupsPage" class="hidden"><div class="heading"><div><h1>WhatsApp Group Visibility</h1><div class="muted">Read-only group discovery for the connected BrightDay number.</div></div><button class="btn ghost" id="refreshGroups">Refresh groups</button></div><div class="panel"><div class="toolbar"><b id="groupCount">Groups not checked yet</b><div class="actions"><select class="select" id="groupView"><option value="all">All groups</option><option value="selected">Active groups</option><option value="hidden">Hidden groups</option></select><span class="muted">Connected WhatsApp account · read only</span></div></div><div id="groupStatus" class="empty">Load groups to verify visibility in the connected WhatsApp account.</div><div id="groupsList"></div></div></section><section id="inboxPage"><div class="heading"><div><h1>Customer conversations</h1><div class="muted">A focused workspace for the BrightDay customer service team.</div></div><div class="inbox-heading-actions"><span id="inboxLiveStatus" class="live-sync-pill"><i></i> Connecting live</span><button id="autoReplyToggle" type="button" class="ai-toggle-pill">AI auto-reply · Checking</button></div></div><div class="inbox-workspace"><aside class="inbox-sidebar"><div class="inbox-side-head"><h2>Inbox <span id="inboxTotal" class="muted">—</span></h2><p>Customer conversations · latest first</p></div><div class="inbox-search"><input id="conversationSearch" type="search" placeholder="Search name, number or message…"></div><div class="inbox-filters"><button class="inbox-filter active" data-inbox-filter="all">All open</button><button class="inbox-filter" data-inbox-filter="unread">Unread</button></div><div id="conversationList" class="empty">Loading conversations…</div></aside><main class="conversation-panel"><div class="thread-top"><div class="thread-top-left"><div class="thread-avatar" id="threadAvatar">?</div><div><div id="threadHeader" class="thread-head">Select a conversation</div><div id="threadSubline" class="thread-subline">WhatsApp · customer service</div></div></div><div class="thread-actions"><button class="btn ghost" id="refreshInbox">Refresh</button></div></div><div id="messageList" class="message-list empty">Choose a customer conversation to view messages.</div><div class="reply-assist"><div class="reply-assist-head"><span>QUICK REPLIES</span><span>Staff-approved sending</span></div><div class="reply-chips"><button class="reply-chip" data-reply-text="Thank you for reaching out to BrightDay Florals! Could you share the date and occasion so we can help you with the right options?">Ask occasion & date</button><button class="reply-chip" data-reply-text="Thanks! Let me check the latest availability with our team and get back to you shortly.">Check availability</button><button class="reply-chip" data-reply-text="Absolutely. Could you please share your delivery location and preferred time?">Delivery details</button></div></div><form id="replyForm" class="reply-form"><input class="field" name="message" placeholder="Write a reply to your customer…" maxlength="4000" required><button class="btn">Send reply ↗</button></form></main><aside class="context-panel"><div class="context-section"><div class="context-title">Customer profile</div><div class="customer-card"><div class="avatar" id="contextAvatar">—</div><div><div id="contextName" class="customer-name">No customer selected</div><div id="contextPhone" class="customer-phone">Select a conversation</div></div></div><div class="context-stat"><span>Channel</span><b>WhatsApp</b></div><div class="context-stat"><span>Conversation</span><b id="contextStatus">—</b></div></div><div class="context-section"><div class="context-title">Inventory availability</div><div class="inventory-wa-form">
+<section id="dataPage" class="hidden"><div class="heading"><div><h1 id="dataTitle">Products</h1><div class="muted" id="dataSubtitle">Workspace records</div></div><button class="btn" id="addRecord">Add record</button></div><div class="panel"><div class="toolbar"><span class="muted" id="recordCount">0 records</span><select class="select" id="storeFilter"></select></div><div id="recordsTable" class="empty">No records yet.</div></div></section><section id="storesPage" class="hidden"><div class="heading"><div><h1>Stores</h1><div class="muted">Locations belonging to this workspace.</div></div><button class="btn" id="addStore">Add store</button></div><div class="panel"><div id="storesList" class="empty">Loading stores…</div></div></section><section id="groupIntelPage" class="hidden"><div class="group-intel-hero"><div class="hero-label">Operational intelligence · TOC Studios</div><h1>Know what is happening in your groups.</h1><p>Monitor the WhatsApp groups that drive BrightDay's day-to-day availability, pricing and fulfilment decisions. Group visibility is connected; message ingestion and product extraction are not yet active in this preview.</p></div><div class="group-stat-grid"><div class="group-stat"><small>Active groups</small><strong id="intelActiveCount">—</strong></div><div class="group-stat"><small>Hidden groups</small><strong id="intelHiddenCount">—</strong></div><div class="group-stat"><small>Groups discovered</small><strong id="intelDiscoveredCount">—</strong></div></div><div class="integration-note"><b>Integration status:</b> The connected messaging service currently returns group metadata and a latest-message preview. This workspace does not yet ingest and persist the full group message history or turn messages into verified stock and price updates. No inventory status is inferred from these previews.</div><div class="group-intel-grid"><div class="panel"><div class="overview-panel-head"><h2>Active operational groups</h2><button class="btn ghost" data-page="groups">Manage groups</button></div><div id="intelGroups"><div class="empty">Checking active groups…</div></div></div><div class="panel"><div class="overview-panel-head"><h2>Product signals</h2><span class="muted">Verified facts only</span></div><div id="intelSignals" class="context-placeholder">No extracted product signals yet. Once group messages are ingested, this area will show product, price, quantity, availability, source message and update time.</div><div style="margin-top:16px"><div class="context-title">Processing workflow</div><div class="pipeline-step"><span class="pipeline-num">1</span><div><b>Collect group messages</b><small>Read the selected groups through the connected messaging service.</small></div></div><div class="pipeline-step"><span class="pipeline-num">2</span><div><b>Extract stock & price changes</b><small>Preserve message evidence and separate availability from price-only updates.</small></div></div><div class="pipeline-step"><span class="pipeline-num">3</span><div><b>Review and publish verified facts</b><small>Use staff approval for conflicts before the facts reach customer replies.</small></div></div></div></div></div></section><section id="groupsPage" class="hidden"><div class="heading"><div><h1>WhatsApp Group Visibility</h1><div class="muted">Read-only group discovery for the connected BrightDay number.</div></div><button class="btn ghost" id="refreshGroups">Refresh groups</button></div><div class="panel"><div class="toolbar"><b id="groupCount">Groups not checked yet</b><div class="actions"><select class="select" id="groupView"><option value="all">All groups</option><option value="selected">Active groups</option><option value="hidden">Hidden groups</option></select><span class="muted">Connected WhatsApp account · read only</span></div></div><div id="groupStatus" class="empty">Load groups to verify visibility in the connected WhatsApp account.</div><div id="groupsList"></div></div></section><section id="inboxPage"><div class="heading"><div><h1>Customer conversations</h1><div class="muted">A focused workspace for the BrightDay customer service team.</div></div><div class="inbox-heading-actions"><span id="inboxLiveStatus" class="live-sync-pill"><i></i> Connecting live</span><button id="autoReplyToggle" type="button" class="ai-toggle-pill">AI auto-reply · Checking</button></div></div><div class="inbox-workspace"><aside class="inbox-sidebar"><div class="inbox-side-head"><h2>Inbox <span id="inboxTotal" class="muted">—</span></h2><p>Customer conversations · latest first</p></div><div class="inbox-search"><input id="conversationSearch" type="search" placeholder="Search name, number or message…"></div><div class="inbox-filters"><button class="inbox-filter active" data-inbox-filter="all">All open</button><button class="inbox-filter" data-inbox-filter="unread">Unread</button></div><div id="conversationList" class="empty">Loading conversations…</div></aside><main class="conversation-panel"><div class="thread-top"><div class="thread-top-left"><div class="thread-avatar" id="threadAvatar">?</div><div><div id="threadHeader" class="thread-head">Select a conversation</div><div id="threadSubline" class="thread-subline">WhatsApp · customer service</div></div></div><div class="thread-actions"><button class="btn ghost" id="refreshInbox">Refresh</button></div></div><div id="messageList" class="message-list empty">Choose a customer conversation to view messages.</div><div class="reply-assist"><div class="reply-assist-head"><span>QUICK REPLIES</span><span>Staff-approved sending</span></div><div class="reply-chips"><button class="reply-chip" data-reply-text="Thank you for reaching out to BrightDay Florals! Could you share the date and occasion so we can help you with the right options?">Ask occasion & date</button><button class="reply-chip" data-reply-text="Thanks! Let me check the latest availability with our team and get back to you shortly.">Check availability</button><button class="reply-chip" data-reply-text="Absolutely. Could you please share your delivery location and preferred time?">Delivery details</button></div></div><form id="replyForm" class="reply-form"><input class="field" name="message" placeholder="Write a reply to your customer…" maxlength="4000" required><button class="btn">Send reply ↗</button></form></main><aside class="context-panel"><div class="context-section"><div class="context-title">Customer profile</div><div class="customer-card"><div class="avatar" id="contextAvatar">—</div><div><div id="contextName" class="customer-name">No customer selected</div><div id="contextPhone" class="customer-phone">Select a conversation</div></div></div><div class="context-stat"><span>Channel</span><b>WhatsApp</b></div><div class="context-stat"><span>Conversation</span><b id="contextStatus">—</b></div></div><div class="context-section"><div class="context-title">Periskope private notes</div><textarea id="privateNoteInput" class="field" rows="3" maxlength="4000" placeholder="Internal note for the team…"></textarea><button type="button" class="btn secondary" id="savePrivateNote" style="width:100%;margin-top:8px">Add private note</button><div id="privateNotesList" class="context-placeholder" style="margin-top:9px">Select a customer to load internal notes. Notes are private to the team and are not sent on WhatsApp.</div></div><div class="context-section"><div class="context-title">Periskope chat labels</div><input id="contextChatLabels" class="field" type="text" maxlength="500" placeholder="Comma-separated labels"><button id="saveChatLabels" type="button" class="btn ghost" style="width:100%;margin-top:8px">Update labels</button><div class="tiny" id="chatLabelStatus" style="margin-top:6px">Manager-controlled · labels replace the existing chat labels.</div></div><div class="context-section"><div class="context-title">Inventory availability</div><div class="inventory-wa-form">
  <div class="wide"><label for="waInventoryItem">Flower / catalogue item</label><input id="waInventoryItem" list="flowerOptions" placeholder="Search flower catalogue"></div>
  <div><label for="waInventoryQty">Quantity</label><input id="waInventoryQty" type="number" min="1" step="1" value="1"></div>
  <div><label for="waInventoryStore">Store</label><select id="waInventoryStore"><option value="Narsingi" selected>Narsingi</option><option value="Gachibowli">Gachibowli</option><option value="Kokapet">Kokapet</option></select></div>
  <button type="button" class="btn secondary wide" id="waInventoryCheck">Check recorded stock</button></div>
  <div id="waInventoryResult" class="context-placeholder" style="margin-top:9px">Select a catalogue item to check the recorded balance. No stock is reserved by this check.</div>
  <button type="button" class="btn wide" id="waInventoryRequest" disabled style="width:100%;margin-top:9px">Create stock request</button>
-</div><div class="context-section"><div class="context-title">Reply guidance</div><p class="context-note">Be warm, concise and specific. Before confirming a bouquet, price or delivery slot, verify the latest operational update. When information is missing, ask a clear follow-up or involve the team.</p><div class="context-placeholder">AI-assisted replies can handle eligible common questions. Confirm live stock and pricing in operational groups before making a promise.</div></div><div class="context-section loyalty-context"><div class="context-title">Repeat customer · loyalty recommendation</div><div id="loyaltyContextBody" class="context-placeholder">Select a customer to check verified purchase history and suggested rewards.</div></div></aside></div></section><section id="activityPage" class="hidden"><div class="heading"><div><h1>Activity</h1><div class="muted">Recent workspace audit events.</div></div></div><div class="panel"><div id="auditList" class="empty">Loading activity…</div></div></section><section id="inventoryPage" class="hidden"></section></div></main></div>
+</div><div class="context-section"><div class="context-title">Reply guidance</div><p class="context-note">Be warm, concise and specific. Before confirming a bouquet, price or delivery slot, verify the latest operational update. When information is missing, ask a clear follow-up or involve the team.</p><div class="context-placeholder">AI-assisted replies can handle eligible common questions. Confirm live stock and pricing in operational groups before making a promise.</div></div><div class="context-section loyalty-context"><div class="context-title">Repeat customer · loyalty recommendation</div><div id="loyaltyContextBody" class="context-placeholder">Select a customer to check verified purchase history and suggested rewards.</div></div></aside></div></section><section id="callsPage" class="hidden">
+ <div class="heading"><div><h1>WhatsApp Calls</h1><div class="muted">Team call history, recordings, transcripts and AI summaries from Periskope.</div></div><div class="actions"><span id="callsConnectionStatus" class="peri-status"><i></i> Checking Periskope</span><a class="btn" href="https://console.periskope.app" target="_blank" rel="noopener noreferrer">Open Periskope Calling ↗</a></div></div>
+ <div class="call-live-note"><b>Live call controls:</b> To answer an incoming call or join a teammate’s live call, keep Periskope open and enable its Call Notifications. Allow microphone access there. TOC shows call history and recordings; Periskope handles the live voice session. Calling is voice-only and experimental. <a href="https://docs.periskope.app/features/calling" target="_blank" rel="noopener noreferrer">Calling guide ↗</a></div>
+ <div class="peri-kpis"><div class="peri-kpi"><small>Calls loaded</small><strong id="callsCount">—</strong></div><div class="peri-kpi"><small>Missed calls</small><strong id="callsMissed">—</strong></div><div class="peri-kpi"><small>Answered in Periskope</small><strong id="callsHandled">—</strong></div><div class="peri-kpi"><small>In progress</small><strong id="callsOngoing">—</strong></div></div>
+ <div class="peri-toolbar"><input id="callSearch" class="field" style="max-width:280px" type="search" placeholder="Search contact, summary or transcript…"><select id="callDirectionFilter" class="select"><option value="">All directions</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option></select><select id="callResultFilter" class="select"><option value="">All results</option><option value="missed">Missed</option><option value="connected">Connected</option><option value="ongoing">In progress</option><option value="rejected">Rejected</option><option value="unavailable">Unavailable</option><option value="failed">Failed</option></select><button class="btn ghost" id="refreshCalls">Refresh calls</button><button class="btn ghost" id="exportCalls">Export CSV</button></div>
+ <div class="calls-grid"><div class="panel calls-list"><div class="toolbar"><b>Call history</b><span class="muted" id="callsPageCount">Latest 50</span></div><div id="callsList" class="call-list"><div class="empty">Loading Periskope call history…</div></div><button class="btn ghost" id="loadMoreCalls" style="width:100%;margin-top:10px">Load more</button></div><div class="panel call-detail-panel" id="callDetailPanel"><div class="empty">Select a call to review its summary, recording and transcript.</div></div></div>
+</section>
+<section id="ticketsPage" class="hidden">
+ <div class="heading"><div><h1>Periskope Tickets</h1><div class="muted">Customer queries escalated into trackable work.</div></div><div class="actions"><span id="ticketsStatus" class="peri-status"><i></i> Connected data</span><button class="btn" id="newPeriskopeTicket">Create ticket</button><button class="btn ghost" id="refreshTickets">Refresh</button></div></div>
+ <div class="panel"><div class="toolbar"><b id="ticketsCount">Tickets</b><span class="muted">Open, in-progress and closed support items</span></div><div id="ticketsList" class="peri-table-wrap"><div class="empty">Loading tickets…</div></div></div>
+</section>
+<section id="tasksPage" class="hidden">
+ <div class="heading"><div><h1>Team Tasks</h1><div class="muted">Action items and reminders assigned through Periskope.</div></div><div class="actions"><button class="btn" id="newPeriskopeTask">Create task</button><button class="btn ghost" id="refreshTasks">Refresh</button></div></div>
+ <div class="panel"><div class="toolbar"><b id="tasksCount">Tasks</b><span class="muted">Assigned follow-ups from WhatsApp conversations</span></div><div id="tasksList" class="peri-table-wrap"><div class="empty">Loading tasks…</div></div></div>
+</section>
+<section id="contactsPage" class="hidden">
+ <div class="heading"><div><h1>WhatsApp Contacts</h1><div class="muted">Contact directory from connected Periskope numbers.</div></div><div class="actions"><button class="btn" id="newPeriskopeContact">Add contact</button><button class="btn ghost" id="refreshContacts">Refresh</button></div></div>
+ <div class="panel"><div class="toolbar"><b id="contactsCount">Contacts</b><input id="contactsSearch" class="field" style="max-width:260px" type="search" placeholder="Search contacts…"></div><div id="contactsList" class="peri-table-wrap"><div class="empty">Loading contacts…</div></div></div>
+</section>
+<section id="broadcastsPage" class="hidden">
+ <div class="heading"><div><h1>WhatsApp Broadcasts</h1><div class="muted">Send a message to selected customer or group chats, immediately or on a schedule.</div></div><span class="peri-status"><i></i> Periskope queue</span></div>
+ <div class="panel"><form id="periskopeBroadcastForm" class="peri-form"><label>Recipient chat IDs <textarea name="chatIds" placeholder="Paste one chat ID per line, e.g. 919876543210@c.us or 120363…@g.us" required></textarea></label><label>Message<textarea name="message" maxlength="4000" placeholder="Write your broadcast…" required></textarea></label><label>Schedule (optional)<input name="scheduledAt" type="datetime-local"></label><label>Delay between messages (seconds)<input name="delay" type="number" min="1" max="60" value="2"></label><div class="actions"><button class="btn" type="submit">Review and send broadcast</button></div><p class="muted">Sending requires Manager/Admin access. The confirmation step displays recipients and timing before the message is queued.</p></form><div id="broadcastResult" class="signal-box hidden"></div></div>
+</section>
+<section id="periskopePage" class="hidden">
+ <div class="heading"><div><h1>Periskope Connection</h1><div class="muted">Connected WhatsApp numbers and API health.</div></div><a class="btn" href="https://console.periskope.app" target="_blank" rel="noopener noreferrer">Open Periskope Console ↗</a></div>
+ <div class="peri-kpis"><div class="peri-kpi"><small>API status</small><strong id="periskopeApiStatus">Checking…</strong></div><div class="peri-kpi"><small>Connected numbers</small><strong id="periskopePhoneCount">—</strong></div><div class="peri-kpi"><small>Ready numbers</small><strong id="periskopeReadyCount">—</strong></div></div>
+ <div class="panel"><div class="toolbar"><b>Connected WhatsApp numbers</b><button id="refreshPeriskopeHealth" class="btn ghost">Refresh status</button></div><div id="periskopePhonesList" class="peri-table-wrap"><div class="empty">Checking connected phones…</div></div><div class="signal-box"><b>Feature availability</b><p>Call history, recordings and transcripts require Periskope API access on an active Pro or Enterprise plan. To answer or join live calls, keep the Periskope web or desktop app open and enable call notifications and microphone access.</p></div></div>
+</section>
+<section id="activityPage" class="hidden"><div class="heading"><div><h1>Activity</h1><div class="muted">Recent workspace audit events.</div></div></div><div class="panel"><div id="auditList" class="empty">Loading activity…</div></div></section><section id="inventoryPage" class="hidden"></section></div></main></div>
 <div id="passwordModal" class="auth-wrap hidden" style="position:fixed;inset:0;background:#20243a88"><div class="auth"><div class="toolbar"><h2>Change password</h2><button class="btn ghost" id="closePasswordModal" type="button">Close</button></div><p>Use your current password to set a new one. You’ll be signed out on all devices after the change.</p><div id="passwordError" class="alert hidden"></div><form id="passwordForm" class="form"><label>Current password<input class="field" name="currentPassword" type="password" required autocomplete="current-password"></label><label>New password (minimum 6 characters)<input class="field" name="newPassword" type="password" minlength="6" required autocomplete="new-password"></label><label>Confirm new password<input class="field" name="confirmPassword" type="password" minlength="6" required autocomplete="new-password"></label><button class="btn">Update password</button></form></div></div>
 <div id="modal" class="auth-wrap hidden" style="position:fixed;inset:0;background:#20243a88"><div class="auth"><div class="toolbar"><h2 id="modalTitle">Add record</h2><button class="btn ghost" id="closeModal">Close</button></div><form id="recordForm" class="form"><label>Name / reference<input class="field" name="name" required maxlength="120"></label><label>Details<input class="field" name="details" maxlength="500"></label><label>Store<select class="field" name="storeId" id="recordStore"></select></label><label id="amountLabel">Amount / quantity<input class="field" name="amount" type="number" min="0" step="0.01"></label><button class="btn">Save record</button></form></div></div>
 <script src="/inventory-module.js"></script>
 <script>
-const $=s=>document.querySelector(s);let me=null,stores=[],page='overview',recordType='product';
+const $=s=>document.querySelector(s);let me=null,stores=[],page='overview',recordType='product',periskopeCalls=[],activePeriskopeCall=null,callsOffset=0,callsHasMore=false,periskopeTasks=[],periskopeTickets=[],periskopeContacts=[];
 async function api(url,opts={}){const r=await fetch(url,{...opts,credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{}),'X-Tenant-Id':me?.tenantId||''}});const d=await r.json().catch(()=>({}));if(!r.ok){const error=new Error(d.error||d.message||d.code||`Request failed (${r.status})`);error.status=r.status;error.code=d.code;throw error}return d}
 function showError(e){$('#authError').textContent=e.message;$('#authError').classList.remove('hidden')}
 function formData(form){return Object.fromEntries(new FormData(form).entries())}
@@ -111,8 +190,256 @@ $('#setupForm').addEventListener('submit',async e=>{e.preventDefault();try{const
 async function enter(){$('#auth').classList.add('hidden');$('#app').classList.remove('hidden');$('#tenantName').textContent=me.tenantName;$('#userName').textContent=me.name;$('#role').textContent=me.role;stores=(await api('/api/stores')).stores;window.tocApi=api;const waStore=$('#waInventoryStore');if(waStore){waStore.innerHTML=stores.map(s=>'<option value="'+esc(s.name)+'">'+esc(s.name)+'</option>').join('');waStore.value=stores.find(s=>s.id===me.storeId)?.name||stores[0]?.name||'';}window.tocPreviewDemo=Boolean(me.isPreviewDemo||window.tocPreviewDemo);window.tocUserRole=me.role;window.tocInventoryRole=['operator','executive'].includes(me.role)?'executive':'manager';window.tocAssignedStoreName=stores.find(s=>s.id===me.storeId)?.name||'';window.tocStoreNames=stores.map(s=>s.name);await window.initTocInventory();await refreshOverview();nav('overview')}
 async function refreshOverview(){const d=await api('/api/summary');for(const k of ['products','orders','customers','stores'])$('#'+k+'Count').textContent=d[k];const [r,c]=await Promise.all([api('/api/records?type=order'),api('/api/inbox/conversations')]);$('#recentOrders').innerHTML=r.records.length?r.records.slice(0,6).map(x=>'<div class="overview-item"><div class="avatar">OR</div><div class="overview-item-main"><b>'+esc(x.data.name)+'</b><small>'+esc(x.data.details||'Order record')+'</small></div><b>'+esc(x.data.amount||'')+'</b></div>').join(''):'<div class="empty">No orders recorded yet.</div>';const rows=c.conversations||[];$('#inboxCount').textContent=rows.length;$('#recentInbox').innerHTML=rows.length?rows.slice(0,6).map(x=>'<div class="overview-item"><div class="avatar">'+esc((x.customerName||x.phone||'C').slice(0,2).toUpperCase())+'</div><div class="overview-item-main"><b>'+esc(x.customerName||x.phone)+'</b><small>'+esc(x.lastMessagePreview||'WhatsApp conversation')+'</small></div><span class="muted">'+(x.unreadCount?esc(x.unreadCount)+' new':'Open')+'</span></div>').join(''):'<div class="empty">No open customer conversations yet. New WhatsApp chats will appear here.</div>'}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function nav(p){page=p;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));['overviewPage','dataPage','storesPage','activityPage','inboxPage','groupsPage','groupIntelPage','loyaltyPage','inventoryPage'].forEach(id=>$('#'+id).classList.add('hidden'));if(p==='overview')$('#overviewPage').classList.remove('hidden');if(['products','orders','customers'].includes(p)){recordType=p==='products'?'product':p==='orders'?'order':'customer';$('#dataPage').classList.remove('hidden');$('#dataTitle').textContent=p[0].toUpperCase()+p.slice(1);$('#dataSubtitle').textContent='Records scoped to your workspace and store access';loadRecords()}if(p==='stores'){$('#storesPage').classList.remove('hidden');renderStores()}if(p==='activity'){$('#activityPage').classList.remove('hidden');loadAudit()}if(p==='inbox'){$('#inboxPage').classList.remove('hidden');loadInbox();loadAutoReplySettings()}if(p==='groups'){$('#groupsPage').classList.remove('hidden');loadGroups()}if(p==='group-intel'){$('#groupIntelPage').classList.remove('hidden');loadGroups()}if(p==='loyalty'){$('#loyaltyPage').classList.remove('hidden');loadLoyalty()}if(p==='inventory'){$('#inventoryPage').classList.remove('hidden');window.tocInventory?.open()}}
+function nav(p){page=p;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));['overviewPage','dataPage','storesPage','activityPage','inboxPage','groupsPage','groupIntelPage','loyaltyPage','inventoryPage','callsPage','ticketsPage','tasksPage','contactsPage','broadcastsPage','periskopePage'].forEach(id=>$('#'+id).classList.add('hidden'));if(p==='overview')$('#overviewPage').classList.remove('hidden');if(['products','orders','customers'].includes(p)){recordType=p==='products'?'product':p==='orders'?'order':'customer';$('#dataPage').classList.remove('hidden');$('#dataTitle').textContent=p[0].toUpperCase()+p.slice(1);$('#dataSubtitle').textContent='Records scoped to your workspace and store access';loadRecords()}if(p==='stores'){$('#storesPage').classList.remove('hidden');renderStores()}if(p==='activity'){$('#activityPage').classList.remove('hidden');loadAudit()}if(p==='inbox'){$('#inboxPage').classList.remove('hidden');loadInbox();loadAutoReplySettings()}if(p==='groups'){$('#groupsPage').classList.remove('hidden');loadGroups()}if(p==='group-intel'){$('#groupIntelPage').classList.remove('hidden');loadGroups()}if(p==='loyalty'){$('#loyaltyPage').classList.remove('hidden');loadLoyalty()}if(p==='inventory'){$('#inventoryPage').classList.remove('hidden');window.tocInventory?.open()}if(p==='calls'){$('#callsPage').classList.remove('hidden');loadCalls()}if(p==='tickets'){$('#ticketsPage').classList.remove('hidden');loadPeriskopeTickets()}if(p==='tasks'){$('#tasksPage').classList.remove('hidden');loadPeriskopeTasks()}if(p==='contacts'){$('#contactsPage').classList.remove('hidden');loadPeriskopeContacts()}if(p==='broadcasts'){$('#broadcastsPage').classList.remove('hidden')}if(p==='periskope'){$('#periskopePage').classList.remove('hidden');loadPeriskopeHealth()}}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.page)));
+
+
+function periMessage(error){
+  if(error.code==='PERISKOPE_NOT_CONFIGURED')return 'Periskope API key is not configured for this environment.';
+  if(error.code==='PERISKOPE_API_ACCESS_DENIED')return 'Periskope rejected API access. Check that the key is valid, the account has API access and the workspace is on Pro or Enterprise.';
+  if(error.code==='PERISKOPE_API_FAILED')return 'Periskope is temporarily unavailable. Retry in a moment.';
+  return error.message||'Periskope request failed.';
+}
+function periDate(value){
+  if(!value)return '—';
+  const d=new Date(value);
+  return Number.isFinite(d.getTime())?d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):esc(value);
+}
+function periResultLabel(value){
+  const v=String(value||'unknown').toLowerCase();
+  return v.replace(/_/g,' ').replace(/^\w/,c=>c.toUpperCase());
+}
+function setPeriStatus(id,text,kind='ok'){
+  const el=$(id);if(!el)return;
+  el.innerHTML='<i></i>'+esc(text);
+  el.classList.toggle('warn',kind==='warn');
+  el.classList.toggle('off',kind==='off');
+}
+async function loadCalls({append=false}={}){
+  const list=$('#callsList');
+  if(!append){callsOffset=0;periskopeCalls=[];list.innerHTML='<div class="empty">Loading Periskope call history…</div>';}
+  setPeriStatus('#callsConnectionStatus','Connecting to call history');
+  const params=new URLSearchParams({limit:'50',offset:String(callsOffset)});
+  const q=$('#callSearch')?.value.trim();
+  const direction=$('#callDirectionFilter')?.value;
+  const result=$('#callResultFilter')?.value;
+  if(q)params.set('q',q);
+  if(direction)params.set('direction',direction);
+  if(result)params.set('result',result);
+  try{
+    const d=await api('/api/integrations/periskope/calls?'+params.toString());
+    const rows=d.calls||[];
+    periskopeCalls=append?[...periskopeCalls,...rows]:rows;
+    callsHasMore=rows.length===50;
+    setPeriStatus('#callsConnectionStatus','Periskope API connected');
+    $('#callsCount').textContent=String(d.count??periskopeCalls.length);
+    $('#callsMissed').textContent=String(periskopeCalls.filter(c=>String(c.result).toLowerCase()==='missed').length);
+    $('#callsHandled').textContent=String(periskopeCalls.filter(c=>String(c.handled_via).toLowerCase()==='periskope').length);$('#callsOngoing').textContent=String(periskopeCalls.filter(c=>String(c.result).toLowerCase()==='ongoing').length);
+    $('#callsPageCount').textContent='Showing '+periskopeCalls.length;
+    $('#loadMoreCalls').hidden=!callsHasMore;
+    renderCalls();
+  }catch(e){
+    setPeriStatus('#callsConnectionStatus',e.code==='PERISKOPE_API_ACCESS_DENIED'?'API access denied':'Call history unavailable','warn');
+    list.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';
+    $('#callsCount').textContent='—';$('#callsMissed').textContent='—';$('#callsHandled').textContent='—';$('#callsOngoing').textContent='—';
+  }
+}
+function renderCalls(){
+  const list=$('#callsList');
+  if(!periskopeCalls.length){list.innerHTML='<div class="empty">No calls found for these filters.</div>';return;}
+  list.innerHTML=periskopeCalls.map(c=>{
+    const id=String(c.call_id||c.notification_id||'');
+    const active=activePeriskopeCall===id?'active':'';
+    const name=c.chat_name||c.chat_id||c.caller||'Unknown contact';
+    const status=String(c.result||'unknown').toLowerCase();
+    const icon=String(c.direction||'incoming').toLowerCase()==='outgoing'?'↗':'↙';
+    return '<button type="button" class="call-item '+active+'" data-call-id="'+esc(id)+'"><span class="call-icon">'+icon+'</span><span><b>'+esc(name)+'</b><small>'+esc(c.direction||'Call')+' · '+esc(periDate(c.timestamp))+' · '+esc(c.duration_seconds?Math.round(c.duration_seconds/60)+' min':'Duration pending')+'</small></span><span class="call-result '+esc(status)+'">'+esc(periResultLabel(status))+'</span></button>';
+  }).join('');
+  list.querySelectorAll('[data-call-id]').forEach(button=>button.addEventListener('click',()=>loadPeriskopeCallDetails(button.dataset.callId)));
+}
+async function loadPeriskopeCallDetails(callId){
+  activePeriskopeCall=callId;renderCalls();
+  const panel=$('#callDetailPanel');
+  panel.innerHTML='<div class="empty">Loading call details, transcript and recording…</div>';
+  try{
+    const c=await api('/api/integrations/periskope/calls/'+encodeURIComponent(callId));
+    const name=c.chat_name||c.chat_id||c.caller||'WhatsApp contact';
+    const summary=c.summary?.text||c.summary||'No AI summary is available for this call yet.';
+    const transcript=c.transcript?.utterances||c.transcript?.segments||[];
+    const recording=c.recording?.url||'';
+    const participants=Array.isArray(c.participants)?c.participants:[];
+    panel.innerHTML=
+      '<div class="call-detail-head"><div><h2>'+esc(name)+'</h2><div class="call-meta"><span>'+esc(periResultLabel(c.direction))+'</span><span>'+esc(periResultLabel(c.result))+'</span><span>'+esc(periDate(c.timestamp||c.started_at))+'</span><span>'+esc(c.duration_seconds?Math.round(c.duration_seconds)+' seconds':'Duration unavailable')+'</span></div><div class="call-meta" style="margin-top:7px"><span>Phone: '+esc(c.org_phone||'—')+'</span><span>Handled by: '+esc(c.answered_by_name||c.answered_by||'—')+'</span></div></div><div class="actions">'+(String(c.result||'').toLowerCase()==='ongoing'?'<a class="btn" href="https://console.periskope.app" target="_blank" rel="noopener noreferrer">Open Periskope to join ↗</a>':'')+'<button class="btn ghost" id="callCreateTicket" type="button">Create follow-up ticket</button></div></div>'+
+      '<div class="call-summary"><b>Periskope AI summary</b><p>'+esc(typeof summary==='string'?summary:JSON.stringify(summary))+'</p></div>'+
+      (recording?'<div class="call-recording"><div class="toolbar"><b>Call recording</b><a class="text-link" href="'+esc(recording)+'" target="_blank" rel="noopener noreferrer">Open audio ↗</a></div><audio controls preload="none" src="'+esc(recording)+'"></audio><div class="tiny">Recording links expire; reload call details to obtain a fresh link.</div></div>':'<div class="context-placeholder">No recording available. Calls answered on the WhatsApp phone, missed calls and unanswered calls may not have a recording.</div>')+
+      '<div class="section"><div class="toolbar"><b>Transcript</b><span class="muted">'+esc(c.transcript?.status||'Not available')+'</span></div>'+
+      (transcript.length?'<div class="call-transcript">'+transcript.map(u=>'<div class="call-utterance"><small><b>'+esc(u.speaker||u.name||'Speaker')+'</b><span>'+esc(u.start_seconds!==undefined?Math.floor(Number(u.start_seconds))+'s':'')+'</span></small><p>'+esc(u.text||u.utterance||'')+'</p></div>').join('')+'</div>':(typeof c.transcript==='string'?'<div class="context-placeholder">'+esc(c.transcript)+'</div>':'<div class="context-placeholder">Transcript is not ready yet or is unavailable for this call.</div>'))+
+      '</div>'+
+      '<div class="context-section"><div class="context-title">People on the call</div>'+(participants.length?participants.map(p=>'<div class="row"><span>'+esc(p.name||p.email||'Team member')+'</span><span class="muted">'+esc(p.role||'participant')+'</span></div>').join(''):'<div class="tiny">No participant details supplied.</div>')+'</div>';
+    $('#callCreateTicket').addEventListener('click',async()=>{
+      if(!c.chat_id)return alert('Periskope did not return a WhatsApp chat ID for this call.');
+      const subject='Call follow-up: '+name;
+      if(!confirm('Create a Periskope ticket for '+name+'?'))return;
+      const button=$('#callCreateTicket');button.disabled=true;button.textContent='Creating…';
+      try{
+        const result=await api('/api/integrations/periskope/tickets',{method:'POST',body:JSON.stringify({chat_id:c.chat_id,subject,priority:'2',status:'open'})});
+        alert('Follow-up ticket created in Periskope.');
+      }catch(e){alert(periMessage(e));button.disabled=false;button.textContent='Create follow-up ticket';}
+    });
+  }catch(e){
+    panel.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';
+  }
+}
+function exportCallsCsv(){
+  const cols=['chat_name','chat_id','direction','result','handled_via','timestamp','duration_seconds','answered_by','org_phone'];
+  const rows=[cols.join(','),...periskopeCalls.map(c=>cols.map(k=>'"'+String(c[k]??'').replace(/"/g,'""')+'"').join(','))];
+  const blob=new Blob([rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='periskope-calls.csv';a.click();URL.revokeObjectURL(url);
+}
+async function createPeriskopeTicket(){
+ const chatId=prompt('WhatsApp chat ID (country code + number, or group ID ending @g.us)');if(!chatId?.trim())return;
+ const subject=prompt('Ticket subject');if(!subject?.trim())return;
+ if(!confirm('Create a Periskope ticket for this WhatsApp chat?'))return;
+ try{await api('/api/integrations/periskope/tickets',{method:'POST',body:JSON.stringify({chat_id:chatId.trim(),subject:subject.trim(),priority:'2',status:'open'})});await loadPeriskopeTickets();alert('Ticket created.');}
+ catch(e){alert(periMessage(e));}
+}
+async function loadPeriskopeTickets(){
+  const target=$('#ticketsList');target.innerHTML='<div class="empty">Loading tickets…</div>';
+  try{
+    const d=await api('/api/integrations/periskope/tickets?limit=100');periskopeTickets=d.tickets||[];
+    $('#ticketsCount').textContent='Tickets · '+(d.count??periskopeTickets.length);
+    setPeriStatus('#ticketsStatus','Connected');
+    if(!periskopeTickets.length){target.innerHTML='<div class="empty">No Periskope tickets found.</div>';return;}
+    target.innerHTML='<table class="peri-table"><thead><tr><th>Subject</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due</th><th>Update</th></tr></thead><tbody>'+periskopeTickets.map(t=>{
+      const id=t.ticket_id||t.id||t._id||'',status=String(t.status||'open').toLowerCase();
+      return '<tr><td><b>'+esc(t.subject||t.title||'Untitled ticket')+'</b><div class="tiny">'+esc(t.chat_id||'')+'</div></td><td><span class="peri-state '+esc(status)+'">'+esc(periResultLabel(status))+'</span></td><td>'+esc(t.priority||'—')+'</td><td>'+esc(t.assignee||'Unassigned')+'</td><td>'+esc(periDate(t.due_date))+'</td><td><select class="select" data-ticket-status="'+esc(id)+'"><option value="">Change status…</option><option value="open">Open</option><option value="inprogress">In progress</option><option value="closed">Closed</option><option value="archived">Archived</option></select></td></tr>';
+    }).join('')+'</tbody></table>';
+    target.querySelectorAll('[data-ticket-status]').forEach(select=>select.addEventListener('change',async()=>{
+      if(!select.value)return;const id=select.dataset.ticketStatus;
+      try{await api('/api/integrations/periskope/tickets/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status:select.value})});await loadPeriskopeTickets();}
+      catch(e){alert(periMessage(e));select.value='';}
+    }));
+  }catch(e){setPeriStatus('#ticketsStatus','Unavailable','warn');target.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';}
+}
+async function createPeriskopeTask(){
+  const title=prompt('Task title');if(!title?.trim())return;
+  const notes=prompt('Notes (optional)')||'';
+  try{await api('/api/integrations/periskope/tasks',{method:'POST',body:JSON.stringify({title:title.trim(),type:'todo',status:'open',priority:2,notes})});await loadPeriskopeTasks();alert('Task created.');}
+  catch(e){alert(periMessage(e));}
+}
+async function loadPeriskopeTasks(){
+  const target=$('#tasksList');target.innerHTML='<div class="empty">Loading tasks…</div>';
+  try{
+    const d=await api('/api/integrations/periskope/tasks?limit=100');periskopeTasks=d.tasks||[];
+    $('#tasksCount').textContent='Tasks · '+(d.count??periskopeTasks.length);
+    if(!periskopeTasks.length){target.innerHTML='<div class="empty">No Periskope tasks found.</div>';return;}
+    target.innerHTML='<table class="peri-table"><thead><tr><th>Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due date</th><th>Update</th></tr></thead><tbody>'+periskopeTasks.map(t=>{
+      const id=t.task_id||t.id||t._id||'',status=String(t.status||'open').toLowerCase();
+      return '<tr><td><b>'+esc(t.title||'Untitled task')+'</b><div class="tiny">'+esc(t.notes||t.type||'')+'</div></td><td><span class="peri-state '+esc(status)+'">'+esc(periResultLabel(status))+'</span></td><td>'+esc(t.priority||'—')+'</td><td>'+esc(t.assignee||'Unassigned')+'</td><td>'+esc(periDate(t.due_date))+'</td><td><select class="select" data-task-status="'+esc(id)+'"><option value="">Change status…</option><option value="open">Open</option><option value="inprogress">In progress</option><option value="closed">Closed</option></select></td></tr>';
+    }).join('')+'</tbody></table>';
+    target.querySelectorAll('[data-task-status]').forEach(select=>select.addEventListener('change',async()=>{
+      if(!select.value)return;const id=select.dataset.taskStatus;
+      try{await api('/api/integrations/periskope/tasks/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status:select.value})});await loadPeriskopeTasks();}
+      catch(e){alert(periMessage(e));select.value='';}
+    }));
+  }catch(e){target.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';}
+}
+async function loadPeriskopeContacts(){
+  const target=$('#contactsList');target.innerHTML='<div class="empty">Loading contacts…</div>';
+  try{
+    const d=await api('/api/integrations/periskope/contacts?limit=200');periskopeContacts=d.contacts||[];
+    $('#contactsCount').textContent='Contacts · '+(d.count??periskopeContacts.length);
+    renderPeriskopeContacts();
+  }catch(e){target.innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';}
+}
+function renderPeriskopeContacts(){
+  const term=($('#contactsSearch')?.value||'').toLowerCase().trim();
+  const rows=periskopeContacts.filter(c=>[c.contact_name,c.name,c.contact_id,c.phone,c.labels].join(' ').toLowerCase().includes(term));
+  $('#contactsList').innerHTML=rows.length?'<table class="peri-table"><thead><tr><th>Name</th><th>WhatsApp number</th><th>Labels</th><th>Manage</th></tr></thead><tbody>'+rows.map(c=>'<tr><td><b>'+esc(c.contact_name||c.name||'—')+'</b></td><td>'+esc(c.contact_id||c.phone||'—')+'</td><td>'+esc(Array.isArray(c.labels)?c.labels.join(', '):c.labels||'—')+'</td><td><button type="button" class="btn ghost" data-contact-labels="'+esc(c.contact_id||c.phone||'')+'">Edit labels</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">No matching Periskope contacts.</div>';
+  $('#contactsList').querySelectorAll('[data-contact-labels]').forEach(button=>button.addEventListener('click',async()=>{
+    const contactId=button.dataset.contactLabels;
+    const contact=periskopeContacts.find(c=>String(c.contact_id||c.phone||'')===contactId);
+    const current=Array.isArray(contact?.labels)?contact.labels.join(', '):String(contact?.labels||'');
+    const labels=prompt('Comma-separated labels. This replaces the current labels.',current);
+    if(labels===null)return;
+    if(!confirm('Replace labels for this Periskope contact?'))return;
+    try{await api('/api/integrations/periskope/contacts/labels',{method:'PATCH',body:JSON.stringify({contact_ids:[contactId],labels})});await loadPeriskopeContacts();}
+    catch(e){alert(periMessage(e));}
+  }));
+}
+async function createPeriskopeContact(){
+  const name=prompt('Contact name');if(!name?.trim())return;
+  const phone=(prompt('WhatsApp number including country code, digits only')||'').replace(/\D/g,'');
+  if(!/^\d{8,15}$/.test(phone))return alert('Enter a valid international number with country code, digits only.');
+  if(!confirm('Create contact '+name+' · '+phone+' in Periskope?'))return;
+  try{await api('/api/integrations/periskope/contacts',{method:'POST',body:JSON.stringify({contact_name:name.trim(),contact_id:phone})});await loadPeriskopeContacts();alert('Contact created.');}
+  catch(e){alert(periMessage(e));}
+}
+async function loadPeriskopeHealth(){
+  $('#periskopePhonesList').innerHTML='<div class="empty">Checking Periskope API and connected numbers…</div>';
+  try{
+    const d=await api('/api/integrations/periskope/health');
+    $('#periskopeApiStatus').textContent=d.connected?'Connected':(d.configured?'Access issue':'Not configured');
+    const phones=d.phones||[];
+    $('#periskopePhoneCount').textContent=String(phones.length);
+    $('#periskopeReadyCount').textContent=String(phones.filter(p=>p.ready).length);
+    $('#periskopePhonesList').innerHTML=phones.length?'<table class="peri-table"><thead><tr><th>Number</th><th>Phone name</th><th>State</th></tr></thead><tbody>'+phones.map(p=>'<tr><td>'+esc(p.phone||'—')+'</td><td>'+esc(p.name||'—')+'</td><td><span class="peri-state">'+esc(p.state|| (p.ready?'Ready':'Not ready'))+'</span></td></tr>').join('')+'</tbody></table>':'<div class="empty">'+esc(d.reason||'No connected Periskope phones were returned.')+'</div>';
+  }catch(e){
+    $('#periskopeApiStatus').textContent='Unavailable';$('#periskopePhoneCount').textContent='—';$('#periskopeReadyCount').textContent='—';
+    $('#periskopePhonesList').innerHTML='<div class="empty">'+esc(periMessage(e))+'</div>';
+  }
+}
+function bindPeriskopeActions(){
+  if(window.__tocPeriskopeActionsBound)return;window.__tocPeriskopeActionsBound=true;
+  $('#savePrivateNote')?.addEventListener('click',savePrivateNote);
+  $('#saveChatLabels')?.addEventListener('click',async()=>{
+    if(!activeConversation)return alert('Select a conversation first.');
+    if(!['owner','admin','manager'].includes(me?.role))return alert('Manager permission is required to update chat labels.');
+    const conv=inboxConversations.find(c=>c.id===activeConversation);
+    const chatId=conv?.providerChatId||((conv?.phone||'').replace(/\\D/g,'')+'@c.us');
+    if(!chatId||chatId==='@c.us')return alert('A WhatsApp chat ID is unavailable for this conversation.');
+    const labels=$('#contextChatLabels').value;
+    const button=$('#saveChatLabels');button.disabled=true;
+    try{await api('/api/integrations/periskope/chats/labels',{method:'PATCH',body:JSON.stringify({chat_ids:[chatId],labels})});$('#chatLabelStatus').textContent='Labels updated in Periskope.';}
+    catch(e){$('#chatLabelStatus').textContent=periMessage(e);}
+    finally{button.disabled=false;}
+  });
+  $('#refreshCalls')?.addEventListener('click',()=>loadCalls());
+  $('#loadMoreCalls')?.addEventListener('click',()=>{callsOffset+=50;loadCalls({append:true})});
+  $('#callSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter')loadCalls()});
+  $('#callDirectionFilter')?.addEventListener('change',()=>loadCalls());
+  $('#callResultFilter')?.addEventListener('change',()=>loadCalls());
+  $('#exportCalls')?.addEventListener('click',exportCallsCsv);
+  $('#newPeriskopeTicket')?.addEventListener('click',createPeriskopeTicket);
+  $('#refreshTickets')?.addEventListener('click',loadPeriskopeTickets);
+  $('#refreshTasks')?.addEventListener('click',loadPeriskopeTasks);
+  $('#refreshContacts')?.addEventListener('click',loadPeriskopeContacts);
+  $('#contactsSearch')?.addEventListener('input',renderPeriskopeContacts);
+  $('#newPeriskopeTask')?.addEventListener('click',createPeriskopeTask);
+  $('#newPeriskopeContact')?.addEventListener('click',createPeriskopeContact);
+  $('#refreshPeriskopeHealth')?.addEventListener('click',loadPeriskopeHealth);
+  $('#periskopeBroadcastForm')?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const form=formData(e.target);
+    const chatIds=[...new Set(String(form.chatIds||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
+    if(!chatIds.length)return alert('Enter at least one WhatsApp chat ID.');
+    const scheduledAt=form.scheduledAt?new Date(form.scheduledAt).toISOString():null;
+    const delay=Math.max(0,Math.min(60,Number(form.delay)||0));
+    const message=String(form.message||'').trim();
+    if(!message)return alert('Enter a broadcast message.');
+    const timing=scheduledAt?'scheduled for '+new Date(scheduledAt).toLocaleString():'sent immediately';
+    if(!confirm('Queue this WhatsApp broadcast to '+chatIds.length+' chat(s), '+timing+'? This sends a real message through Periskope.'))return;
+    const button=e.submitter;if(button){button.disabled=true;button.textContent='Queueing…';}
+    try{
+      const d=await api('/api/integrations/periskope/broadcast',{method:'POST',body:JSON.stringify({chat_ids:chatIds,message,scheduled_at:scheduledAt||undefined,delay})});
+      const result=$('#broadcastResult');result.classList.remove('hidden');
+      result.innerHTML='<b>Broadcast queued.</b><p>Broadcast ID: '+esc(d.broadcast_id||d.id||'Accepted')+'</p><p>'+esc(d.hint||'Track delivery in Periskope message queues.')+'</p>';
+      e.target.reset();alert('Broadcast queued in Periskope.');
+    }catch(error){alert(periMessage(error));}
+    finally{if(button){button.disabled=false;button.textContent='Review and send broadcast';}}
+  });
+}
+bindPeriskopeActions();
 
 async function loadLoyalty(){
   const list=$('#loyaltyList');
@@ -167,12 +494,25 @@ function renderGroups(){
  $('#groupCount').textContent=selectedGroupIds.filter(id=>!hiddenGroupIds.includes(id)).length+' active · '+hiddenGroupIds.length+' hidden · '+availableGroups.length+' available';
  $('#groupsList').innerHTML=visible.length?visible.map(g=>{
    const hidden=hiddenGroupIds.includes(g.chatId),selected=selectedGroupIds.includes(g.chatId);
-   const action=hidden?'<button type="button" class="btn ghost" data-group-restore="'+esc(g.chatId)+'">Restore to Active</button>':selected?'<button type="button" class="btn ghost" data-group-hide="'+esc(g.chatId)+'">Move to Hidden</button>':'<button type="button" class="btn" data-group-select="'+esc(g.chatId)+'">Select</button>';
-   return '<div class="row"><div style="min-width:0;flex:1"><b>'+esc(g.name)+'</b><div class="muted">'+esc(g.chatId)+'</div>'+(g.latestMessage?'<small class="muted">Latest: '+esc(g.latestMessage.slice(0,140))+'</small>':'')+'</div>'+action+'</div>';
+   const action=(hidden?'<button type="button" class="btn ghost" data-group-restore="'+esc(g.chatId)+'">Restore to Active</button>':selected?'<button type="button" class="btn ghost" data-group-hide="'+esc(g.chatId)+'">Move to Hidden</button>':'<button type="button" class="btn" data-group-select="'+esc(g.chatId)+'">Select</button>')+((selected||hidden)&&['owner','admin','manager'].includes(me?.role)?'<button type="button" class="btn ghost" data-group-settings="'+esc(g.chatId)+'">Settings</button>':'');
+   return '<div class="row"><div style="min-width:0;flex:1"><b>'+esc(g.name)+'</b><div class="muted">'+esc(g.chatId)+'</div>'+(g.latestMessage?'<small class="muted">Latest: '+esc(g.latestMessage.slice(0,140))+'</small>':'')+'</div><div class="actions">'+action+'</div></div>';
  }).join(''):'<div class="empty">'+(view==='hidden'?'No hidden groups. Use “Move to Hidden” on an active group to place it here.':view==='selected'?'No active groups selected. Switch to All groups and select the groups you want to monitor.':'No WhatsApp groups were returned by the connected account.')+'</div>';
  document.querySelectorAll('[data-group-select]').forEach(el=>el.addEventListener('click',()=>updateGroupState(el.dataset.groupSelect,'select')));
  document.querySelectorAll('[data-group-hide]').forEach(el=>el.addEventListener('click',()=>updateGroupState(el.dataset.groupHide,'hide')));
  document.querySelectorAll('[data-group-restore]').forEach(el=>el.addEventListener('click',()=>updateGroupState(el.dataset.groupRestore,'restore')));
+ document.querySelectorAll('[data-group-settings]').forEach(el=>el.addEventListener('click',()=>editPeriskopeGroup(el.dataset.groupSettings)));
+}
+async function editPeriskopeGroup(chatId){
+ const current=availableGroups.find(g=>g.chatId===chatId);
+ const name=prompt('New WhatsApp group name (leave blank to keep current)',current?.name||'');
+ if(name===null)return;
+ const description=prompt('New group description (leave blank to keep current)','');
+ if(description===null)return;
+ const body={};if(name.trim()&&name.trim()!==current?.name)body.name=name.trim();if(description.trim())body.description=description.trim();
+ if(!Object.keys(body).length)return;
+ if(!confirm('Update WhatsApp group settings in Periskope?'))return;
+ try{await api('/api/integrations/periskope/groups/'+encodeURIComponent(chatId)+'/settings',{method:'POST',body:JSON.stringify(body)});alert('Group settings updated.');await loadGroups();}
+ catch(e){alert(periMessage(e));}
 }
 async function updateGroupState(id,action){
  let active=[...selectedGroupIds],hidden=[...hiddenGroupIds];
@@ -215,14 +555,14 @@ async function openConversation(id){
  const c=inboxConversations.find(x=>x.id===id);const name=c?.customerName||c?.phone||'Customer';
  $('#threadHeader').textContent=name;$('#threadSubline').textContent=(c?.phone||'WhatsApp customer')+' · '+(c?.channel||'WhatsApp');
  $('#threadAvatar').textContent=name.slice(0,2).toUpperCase();$('#contextAvatar').textContent=name.slice(0,2).toUpperCase();
- $('#contextName').textContent=name;$('#contextPhone').textContent=c?.phone||'Phone not available';$('#contextStatus').textContent=c?.status||'Open';
+ $('#contextName').textContent=name;$('#contextPhone').textContent=c?.phone||'Phone not available';$('#contextStatus').textContent=c?.status||'Open';$('#contextChatLabels').value=Array.isArray(c?.labels)?c.labels.join(', '):(c?.labels||'');$('#saveChatLabels').disabled=!['owner','admin','manager'].includes(me?.role);
  $('#messageList').innerHTML='<div class="empty">Loading conversation…</div>';
  $('#loyaltyContextBody').innerHTML='<div class="loyalty-context-status">Checking verified paid purchases…</div>';
- await Promise.all([loadMessages(false),loadCustomerLoyalty(id)]);
+ await Promise.all([loadMessages(false),loadCustomerLoyalty(id),loadPrivateNotes(id)]);api('/api/integrations/periskope/conversations/'+encodeURIComponent(id)+'/read',{method:'POST'}).catch(()=>{});
  window.tocInventory?.refreshWhatsAppInventoryContext();
  renderConversationList();
 }
-function messageMarkup(m){return '<div class="bubble '+(m.direction==='outbound'?'outbound':'')+'" data-message-id="'+esc(m.id)+'">'+esc(m.text||'Media message')+'<time>'+esc(new Date(m.createdAt).toLocaleString())+'</time></div>'}
+function messageMarkup(m){return '<div class="bubble '+(m.direction==='outbound'?'outbound':'')+'" data-message-id="'+esc(m.id)+'"><span>'+esc(m.text||'Media message')+'</span><time>'+esc(new Date(m.createdAt).toLocaleString())+'</time><div class="message-reactions"><button type="button" data-message-reaction="👍" data-message-id="'+esc(m.id)+'" title="React with thumbs up">👍</button><button type="button" data-message-reaction="❤️" data-message-id="'+esc(m.id)+'" title="React with heart">❤️</button><button type="button" data-message-reaction="🙏" data-message-id="'+esc(m.id)+'" title="React with thanks">🙏</button></div></div>'}
 async function loadMessages(incremental=false){
  if(!activeConversation)return;
  const conversationId=activeConversation;
@@ -239,6 +579,7 @@ async function loadMessages(incremental=false){
      container.classList.remove('empty');
      container.innerHTML=unique.length?unique.map(messageMarkup).join(''):'<div class="empty">No messages yet.</div>';
      container.scrollTop=container.scrollHeight;
+     bindMessageReactions();
      return;
    }
    const nearBottom=(container.scrollHeight-container.clientHeight-container.scrollTop)<140;
@@ -252,8 +593,42 @@ async function loadMessages(incremental=false){
      container.classList.remove('empty');
      container.insertAdjacentHTML('beforeend',fresh.map(messageMarkup).join(''));
      if(nearBottom)container.scrollTop=container.scrollHeight;
+     bindMessageReactions();
    }
  }catch(e){if(!incremental)$('#messageList').textContent=e.message;}
+}
+async function loadPrivateNotes(conversationId){
+ const body=$('#privateNotesList');if(!body)return;
+ body.innerHTML='<div class="tiny">Loading private notes…</div>';
+ try{
+   const d=await api('/api/integrations/periskope/conversations/'+encodeURIComponent(conversationId)+'/notes');
+   if(conversationId!==activeConversation)return;
+   const notes=d.notes||[];
+   body.innerHTML=notes.length?notes.map(n=>'<div class="overview-item" style="align-items:flex-start"><div class="avatar">N</div><div class="overview-item-main"><b>'+esc(n.created_by_name||n.created_by||'Team note')+'</b><small>'+esc(n.message||n.text||n.body||'Private note')+'</small><small>'+esc(periDate(n.timestamp||n.created_at||n.createdAt))+'</small></div></div>').join(''):'<div class="tiny">No private notes yet.</div>';
+ }catch(e){body.innerHTML='<div class="tiny">'+esc(periMessage(e))+'</div>';}
+}
+async function savePrivateNote(){
+ if(!activeConversation)return alert('Select a customer conversation first.');
+ const input=$('#privateNoteInput'),message=String(input?.value||'').trim();
+ if(!message)return alert('Write a private note first.');
+ const button=$('#savePrivateNote');button.disabled=true;button.textContent='Saving…';
+ try{
+   await api('/api/integrations/periskope/conversations/'+encodeURIComponent(activeConversation)+'/notes',{method:'POST',body:JSON.stringify({message})});
+   input.value='';await loadPrivateNotes(activeConversation);
+ }catch(e){alert(periMessage(e));}
+ finally{button.disabled=false;button.textContent='Add private note';}
+}
+function bindMessageReactions(){
+ document.querySelectorAll('[data-message-reaction]').forEach(button=>{
+   if(button.dataset.bound==='1')return;button.dataset.bound='1';
+   button.addEventListener('click',async()=>{
+     const conversationId=activeConversation,messageId=button.dataset.messageId,reaction=button.dataset.messageReaction;
+     if(!conversationId||!messageId)return;
+     button.disabled=true;
+     try{await api('/api/integrations/periskope/conversations/'+encodeURIComponent(conversationId)+'/messages/'+encodeURIComponent(messageId)+'/reaction',{method:'POST',body:JSON.stringify({reaction})});button.textContent=reaction+' ✓';}
+     catch(e){alert(periMessage(e));button.disabled=false;}
+   });
+ });
 }
 async function loadCustomerLoyalty(conversationId){
  const body=$('#loyaltyContextBody');
