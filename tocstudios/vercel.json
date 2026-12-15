@@ -49,6 +49,16 @@
   ],
   "redirects": [
     {
+      "source": "/industries/healthcare/:path*",
+      "destination": "/industries/",
+      "permanent": true
+    },
+    {
+      "source": "/industries/healthcare",
+      "destination": "/industries/",
+      "permanent": true
+    },
+    {
       "source": "/(.*)",
       "destination": "https://tocstudios.com/$1",
       "permanent": true,
