@@ -237,11 +237,12 @@ async function runBrightdayMessageRules(tenant,chatId,messageId,textBody,fromMe)
     try{
       const action=rule.action||'create_ticket';
       let output=null;
+      const priorityValue=rule.priority==='low'?1:(rule.priority==='urgent'||rule.priority==='high'?3:2);
       if(action==='create_ticket'){
         output=await periskopeRequest('/tickets/create',{method:'POST',body:{
           chat_id:chatId,
           subject:String(rule.ticketSubject||('Auto triage: '+body.slice(0,90))).slice(0,180),
-          priority:rule.priority||'medium',
+          priority:priorityValue,
           labels:Array.isArray(rule.labels)?rule.labels:undefined
         }});
       }else if(action==='create_task'){
@@ -249,7 +250,7 @@ async function runBrightdayMessageRules(tenant,chatId,messageId,textBody,fromMe)
           title:String(rule.taskTitle||('Follow up: '+body.slice(0,100))).slice(0,180),
           type:'chat',
           association:{chat_id:chatId},
-          priority:rule.priority||'medium',
+          priority:priorityValue,
           notes:'Created by TOC automation rule: '+String(rule.name||'')
         }});
       }else{
@@ -1185,7 +1186,8 @@ app.patch('/api/integrations/periskope/scheduled/:scheduledId',auth,requireRole(
   const id=String(req.params.scheduledId||'');
   if(!/^[A-Za-z0-9-]{8,120}$/.test(id))throw new HttpError(400,'Scheduled message ID is invalid','INVALID_SCHEDULED_ID');
   const body={};
-  if(req.body?.status!==undefined){if(!['scheduled','paused'].includes(req.body.status))throw new HttpError(400,'Status must be scheduled or paused','INVALID_SCHEDULED_STATUS');body.status=req.body.status;}
+  if(req.body?.status!==undefined){if(!['scheduled','paused'].includes(req.body.status))throw new HttpError(400,'Status must be scheduled or paused','INVALID_SCHEDULED_STATUS');body.paused=req.body.status==='paused';}
+  if(req.body?.paused!==undefined)body.paused=Boolean(req.body.paused);
   if(req.body?.skip_next!==undefined)body.skip_next=Boolean(req.body.skip_next);
   if(req.body?.scheduled_at!==undefined){const d=new Date(req.body.scheduled_at);if(!Number.isFinite(d.getTime())||d.getTime()<Date.now()+60000)throw new HttpError(400,'Choose a future scheduled time','INVALID_SCHEDULED_TIME');body.scheduled_at=d.toISOString();}
   if(!Object.keys(body).length)throw new HttpError(400,'No supported schedule change was supplied','EMPTY_SCHEDULE_UPDATE');
