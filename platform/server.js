@@ -1042,14 +1042,24 @@ app.post('/api/integrations/periskope/contacts',auth,async(req,res,next)=>{try{
   await audit(req.ctx,'periskope.contact_created',{contactId});
   res.status(201).json(data);
 }catch(e){next(e);}});
-app.post('/api/integrations/periskope/broadcast',auth,async(req,res,next)=>{try{
+app.post('/api/integrations/periskope/broadcast',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)throw new HttpError(403,'Broadcasts are disabled in the demo workspace','DEMO_ACTION_DISABLED');
-  if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Manager approval is required to send broadcasts','ROLE_FORBIDDEN');
   const chatIds=Array.isArray(req.body?.chat_ids)?[...new Set(req.body.chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
-  const message=clean(req.body?.message);
-  if(!chatIds.length||chatIds.length>1000||chatIds.some(id=>id.length>200))throw new HttpError(400,'Provide between 1 and 1,000 valid chat IDs','INVALID_BROADCAST');
-  if(!message||message.length>4000)throw new HttpError(400,'Broadcast message must contain 1–4,000 characters','INVALID_BROADCAST');
-  const body={chat_ids:chatIds,message};
+  const label=clean(req.body?.label||'').slice(0,80);
+  const message=clean(req.body?.message||'');
+  const media=req.body?.media&&typeof req.body.media==='object'&&!Array.isArray(req.body.media)?req.body.media:null;
+  const poll=req.body?.poll&&typeof req.body.poll==='object'&&!Array.isArray(req.body.poll)?req.body.poll:null;
+  if(chatIds.length>1000||chatIds.some(id=>id.length>200)||(!chatIds.length&&!label))throw new HttpError(400,'Provide 1–1,000 valid chat IDs or a chat label','INVALID_BROADCAST');
+  if((!message&&!media&&!poll)||message.length>4000)throw new HttpError(400,'Provide message text, media or a poll','INVALID_BROADCAST');
+  const body={};
+  if(chatIds.length)body.chat_ids=chatIds;else body.label=label;
+  if(message)body.message=message;
+  if(media)body.media=media;
+  if(poll)body.poll=poll;
+  if(req.body?.reply_to)body.reply_to=String(req.body.reply_to).slice(0,220);
+  if(Array.isArray(req.body?.variables))body.variables=req.body.variables.slice(0,100);
+  if(req.body?.options&&typeof req.body.options==='object')body.options=req.body.options;
+  if(Array.isArray(req.body?.org_phones)&&req.body.org_phones.length)body.org_phones=req.body.org_phones.map(x=>String(x).trim()).filter(Boolean).slice(0,20);
   if(req.body?.scheduled_at){
     const scheduledAt=new Date(req.body.scheduled_at);
     if(!Number.isFinite(scheduledAt.getTime())||scheduledAt.getTime()<Date.now()+60000)throw new HttpError(400,'Choose a valid scheduled time at least one minute in the future','INVALID_BROADCAST_TIME');
@@ -1061,9 +1071,34 @@ app.post('/api/integrations/periskope/broadcast',auth,async(req,res,next)=>{try{
     body.delay=delay;
   }
   const data=await scopedPeriskopeRequest(req,'/message/broadcast',{method:'POST',body});
-  await audit(req.ctx,'periskope.broadcast_created',{recipientCount:chatIds.length,scheduled:Boolean(body.scheduled_at)});
-  res.status(201).json({ok:true,recipientCount:chatIds.length,...data});
+  const broadcastId=String(data.broadcast_id||data.id||'');
+  await audit(req.ctx,'periskope.broadcast_created',{recipientCount:chatIds.length,label:label||null,scheduled:Boolean(body.scheduled_at),broadcastId});
+  res.status(201).json({ok:true,recipientCount:chatIds.length,label:label||null,...data});
 }catch(e){next(e);}});
+app.get('/api/integrations/periskope/broadcasts/:broadcastId',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({demo:true});
+  const id=String(req.params.broadcastId||'');
+  if(!/^[A-Za-z0-9-]{8,120}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
+  const data=await scopedPeriskopeRequest(req,'/message/queues',{method:'POST',body:{broadcast_id:id}});
+  const rows=Array.isArray(data)?data:(data.jobs||data.queues||data.data||[]);
+  res.json({broadcastId:id,jobs:rows});
+}catch(e){next(e);}});
+app.get('/api/integrations/periskope/broadcasts/:broadcastId/status',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)return res.json({demo:true});
+  const id=String(req.params.broadcastId||'');
+  if(!/^[A-Za-z0-9-]{8,120}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
+  const data=await scopedPeriskopeRequest(req,'/queue/broadcast',{query:{broadcast_id:id}});
+  res.json(data);
+}catch(e){next(e);}});
+app.delete('/api/integrations/periskope/broadcasts/:broadcastId',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Broadcast cancellation is disabled in demo workspace','DEMO_ACTION_DISABLED');
+  const id=String(req.params.broadcastId||'');
+  if(!/^[A-Za-z0-9-]{8,120}$/.test(id))throw new HttpError(400,'Broadcast ID is invalid','INVALID_BROADCAST_ID');
+  const data=await scopedPeriskopeRequest(req,'/message/broadcast/'+encodeURIComponent(id),{method:'DELETE'});
+  await audit(req.ctx,'periskope.broadcast_stopped',{broadcastId:id,status:data.status||'stopped'});
+  res.json(data);
+}catch(e){next(e);}});
+
 
 app.get('/api/integrations/periskope/groups/:chatId/messages',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({messages:[],demo:true});
