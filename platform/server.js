@@ -641,7 +641,8 @@ app.get('/api/inventory/state',auth,async(req,res,next)=>{try{
    stock:(state.stock||[]).filter(row=>row.store===storeName),
    movements:(state.movements||[]).filter(row=>row.store===storeName),
    payments:(state.payments||[]).filter(row=>row.store===storeName),
-   requests:(state.requests||[]).filter(row=>row.store===storeName)
+   requests:(state.requests||[]).filter(row=>row.store===storeName),
+   dailySales:(state.dailySales||[]).filter(row=>row.store===storeName)
   };
  }
  res.json({state,revision:Number(doc?.revision||0),storeName});
