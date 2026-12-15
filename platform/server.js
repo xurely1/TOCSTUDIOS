@@ -901,6 +901,28 @@ app.post('/api/integrations/periskope/contacts',auth,async(req,res,next)=>{try{
   await audit(req.ctx,'periskope.contact_created',{contactId});
   res.status(201).json(data);
 }catch(e){next(e);}});
+app.post('/api/integrations/periskope/broadcast',auth,async(req,res,next)=>{try{
+  if(req.ctx.isPreviewDemo)throw new HttpError(403,'Broadcasts are disabled in the demo workspace','DEMO_ACTION_DISABLED');
+  if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Manager approval is required to send broadcasts','ROLE_FORBIDDEN');
+  const chatIds=Array.isArray(req.body?.chat_ids)?[...new Set(req.body.chat_ids.map(x=>String(x).trim()).filter(Boolean))]:[];
+  const message=clean(req.body?.message);
+  if(!chatIds.length||chatIds.length>1000||chatIds.some(id=>id.length>200))throw new HttpError(400,'Provide between 1 and 1,000 valid chat IDs','INVALID_BROADCAST');
+  if(!message||message.length>4000)throw new HttpError(400,'Broadcast message must contain 1–4,000 characters','INVALID_BROADCAST');
+  const body={chat_ids:chatIds,message};
+  if(req.body?.scheduled_at){
+    const scheduledAt=new Date(req.body.scheduled_at);
+    if(!Number.isFinite(scheduledAt.getTime())||scheduledAt.getTime()<Date.now()+60000)throw new HttpError(400,'Choose a valid scheduled time at least one minute in the future','INVALID_BROADCAST_TIME');
+    body.scheduled_at=scheduledAt.toISOString();
+  }
+  if(req.body?.delay!==undefined){
+    const delay=Number(req.body.delay);
+    if(!Number.isFinite(delay)||delay<1||delay>60)throw new HttpError(400,'Broadcast delay must be between 1 and 60 seconds','INVALID_BROADCAST_DELAY');
+    body.delay=delay;
+  }
+  const data=await periskopeRequest('/message/broadcast',{method:'POST',body});
+  await audit(req.ctx,'periskope.broadcast_created',{recipientCount:chatIds.length,scheduled:Boolean(body.scheduled_at)});
+  res.status(201).json({ok:true,recipientCount:chatIds.length,...data});
+}catch(e){next(e);}});
 app.get('/api/integrations/periskope/phones',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo)return res.json({phones:[],demo:true});
   if(!['owner','admin','manager'].includes(req.ctx.role))throw new HttpError(403,'Phone administration is restricted to Managers','ROLE_FORBIDDEN');
