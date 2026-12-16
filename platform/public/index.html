@@ -216,7 +216,7 @@ html,body{min-height:100%;height:100%}
   <label class="tiny">Bouquet price (₹)<input class="field" id="osPrice" type="number" min="0"></label><label class="tiny">Delivery charges (₹)<input class="field" id="osDelivery" type="number" min="0"></label>
   <label class="tiny">Amount paid (₹)<input class="field" id="osPaid" type="number" min="0"></label><label class="tiny">Amount pending (₹)<input class="field" id="osPending" type="number" min="0"></label>
   <label class="tiny">Order status<select class="field" id="osStatus"><option value="">Not specified</option><option>Pending</option><option>Confirmed</option><option>Dispatched</option><option>Delivered</option></select></label>
-  <label class="tiny">WhatsApp group<select class="field" id="osGroup"><option value="">Loading groups…</option></select></label>
+  <label class="tiny">Business<select class="field" id="osStore"></select></label><label class="tiny">WhatsApp group<select class="field" id="osGroup"><option value="">Select business first</option></select></label>
  </div>
  <div id="orderReviewFlags" class="tiny" style="margin-top:8px"></div>
  <div id="orderSummaryActions" style="display:none;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn" id="saveAndPostOrder">Save order &amp; post to group</button></div>
@@ -976,7 +976,7 @@ function updateFloristBuffer(){
  const date=$('#osDate')?.value||'';if(date&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+dayShift);label=d.toISOString().slice(0,10)+' '+label;}
  out.value=label+' (90 min earlier)';
 }
-$('#osTime').addEventListener('input',updateFloristBuffer);
+$('#osStore').addEventListener('change',refreshOrderGroups);\n$('#osTime').addEventListener('input',updateFloristBuffer);
 $('#osDate').addEventListener('input',updateFloristBuffer);
 function orderFieldValues(){return {customerName:$('#osName').value.trim(),phone:$('#osPhone').value.trim(),bouquetDescription:$('#osBouquet').value.trim(),dispatchDate:$('#osDate').value.trim(),dispatchTime:$('#osTime').value.trim(),fulfilmentType:$('#osFulfil').value||null,deliveryAddress:$('#osAddress').value.trim(),bouquetPrice:$('#osPrice').value===''?null:Number($('#osPrice').value),deliveryCharges:$('#osDelivery').value===''?null:Number($('#osDelivery').value),amountPaid:$('#osPaid').value===''?null:Number($('#osPaid').value),amountPending:$('#osPending').value===''?null:Number($('#osPending').value),orderStatus:$('#osStatus').value||null};}
 let businessFavoriteIds=[];
@@ -1005,8 +1005,8 @@ $('#saveBusinessGroups').addEventListener('click',async()=>{
 });
 let groupSourceWarning='';
 async function refreshOrderGroups(){
- const sel=$('#osGroup');sel.innerHTML='<option value="">Loading business groups…</option>';
- try{const storeId=me?.storeId||stores?.[0]?.id;if(!storeId)throw new Error('No business is assigned to this account.');const [g,f]=await Promise.all([api('/api/integrations/periskope/groups'),api('/api/business-group-favorites?storeId='+encodeURIComponent(storeId))]);const favorites=f.favoriteChatIds||[];const groups=(g.groups||[]).filter(x=>favorites.includes(x.chatId));sel.innerHTML='<option value="">Select WhatsApp group</option>'+groups.map(x=>'<option value="'+esc(x.chatId)+'">'+esc(x.name)+'</option>').join('');if(!groups.length)$('#orderSummaryStatus').textContent='No groups favorited for this business. Open Business Group Favorites and select groups first.';}
+ const sel=$('#osGroup'),storeSel=$('#osStore');if(storeSel&&!storeSel.options.length){storeSel.innerHTML=(stores||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');if(me?.storeId)storeSel.value=me.storeId;}sel.innerHTML='<option value="">Loading business groups…</option>';
+ try{const storeId=storeSel?.value||me?.storeId||stores?.[0]?.id;if(!storeId)throw new Error('No business is assigned to this account.');const [g,f]=await Promise.all([api('/api/integrations/periskope/groups'),api('/api/business-group-favorites?storeId='+encodeURIComponent(storeId))]);const favorites=f.favoriteChatIds||[];const groups=(g.groups||[]).filter(x=>favorites.includes(x.chatId));sel.innerHTML='<option value="">Select WhatsApp group</option>'+groups.map(x=>'<option value="'+esc(x.chatId)+'">'+esc(x.name)+'</option>').join('');if(!groups.length)$('#orderSummaryStatus').textContent='No groups favorited for this business. Open Business Group Favorites and select groups first.';}
  catch(e){sel.innerHTML='<option value="">Groups unavailable</option>';$('#orderSummaryStatus').textContent='Could not load business WhatsApp groups: '+e.message;}
 }
 $('#generateOrderSummary').addEventListener('click',async()=>{
@@ -1028,7 +1028,7 @@ $('#saveAndPostOrder').addEventListener('click',async()=>{
  if(!orderDraftId||orderDraftConversation!==activeConversation){$('#orderSummaryStatus').textContent='Generate a fresh summary for this conversation first.';return;}
  const chatId=$('#osGroup').value;if(!chatId){$('#orderSummaryStatus').textContent='Select a WhatsApp group before continuing.';return;}
  const data=orderFieldValues();if(!data.customerName||!data.phone||!data.bouquetDescription){$('#orderSummaryStatus').textContent='Customer, phone and bouquet description are required.';return;}
- const storeId=me?.storeId||stores?.[0]?.id;if(!storeId){$('#orderSummaryStatus').textContent='No active store is assigned to this account.';return;}
+ const storeId=$('#osStore')?.value||me?.storeId||stores?.[0]?.id;if(!storeId){$('#orderSummaryStatus').textContent='No active store is assigned to this account.';return;}
  if(!confirm('Save this order and attempt to post it to the selected WhatsApp group?'))return;
  const btn=$('#saveAndPostOrder');btn.disabled=true;$('#orderSummaryStatus').textContent='Saving order and posting…';
  try{
