@@ -1818,6 +1818,24 @@ app.post('/api/integrations/periskope/groups/:chatId/members/:action',auth,requi
   await audit(req.ctx,'periskope.group_members_'+action,{chatId,participantCount:body.participants?.length||0});
   res.json(data);
 }catch(e){next(e);}});
+app.get('/api/business-group-favorites',auth,async(req,res,next)=>{try{
+  const storeId=clean(req.query.storeId);if(!storeId)throw new HttpError(400,'Select a business','STORE_REQUIRED');
+  const store=await col('stores').findOne(tenantFilter(req.ctx,{_id:storeId,status:'active'}));
+  if(!store)throw new HttpError(404,'Business not found','STORE_NOT_FOUND');
+  const doc=await col('businessGroupFavorites').findOne({tenantId:req.ctx.tenantId,storeId});
+  res.json({storeId,favoriteChatIds:doc?.favoriteChatIds||[]});
+}catch(e){next(e);}});
+app.put('/api/business-group-favorites',auth,requireRole('owner','admin','manager'),async(req,res,next)=>{try{
+  const storeId=clean(req.body?.storeId),ids=req.body?.favoriteChatIds;
+  if(!storeId||!Array.isArray(ids)||ids.length>500||ids.some(x=>typeof x!=='string'||!x.endsWith('@g.us')||x.length>200))throw new HttpError(400,'Provide a business and valid WhatsApp group IDs','INVALID_BUSINESS_GROUPS');
+  const store=await col('stores').findOne(tenantFilter(req.ctx,{_id:storeId,status:'active'}));
+  if(!store)throw new HttpError(404,'Business not found','STORE_NOT_FOUND');
+  if(req.ctx.role==='operator'&&req.ctx.storeId!==storeId)throw new HttpError(403,'Store access is not allowed','STORE_FORBIDDEN');
+  const favoriteChatIds=[...new Set(ids)];
+  await col('businessGroupFavorites').updateOne({tenantId:req.ctx.tenantId,storeId},{$set:{tenantId:req.ctx.tenantId,storeId,favoriteChatIds,updatedAt:new Date(),updatedBy:req.ctx.userId}},{upsert:true});
+  await audit(req.ctx,'business.whatsapp_group_favorites_updated',{storeId,count:favoriteChatIds.length});
+  res.json({ok:true,storeId,favoriteChatIds});
+}catch(e){next(e);}});
 app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
   if(req.ctx.isPreviewDemo){const prefs=await col('periskopeGroupPreferences').findOne({tenantId:PREVIEW_DEMO_TENANT_ID});return res.json({connected:false,demo:true,count:previewDemoGroups.length,groups:previewDemoGroups,selectedChatIds:prefs?.selectedChatIds||previewDemoGroups.map(x=>x.chatId),hiddenChatIds:prefs?.hiddenChatIds||[]});}
   if(!process.env.PERISKOPE_API_KEY||!process.env.PERISKOPE_PHONE)throw new HttpError(503,'WhatsApp messaging is not configured','PERISKOPE_NOT_CONFIGURED');
@@ -1829,7 +1847,7 @@ app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
   const source=Array.isArray(payload)?payload:(payload.chats||payload.data?.chats||payload.data||payload.results||[]);
   const groups=source.filter(x=>String(x.chat_id||x.id||'').endsWith('@g.us')).map(x=>({chatId:String(x.chat_id||x.id),name:String(x.chat_name||x.name||x.title||'Unnamed WhatsApp group'),latestMessage:String(x.latest_message?.body||x.latest_message?.text||x.latest_message||''),latestMessageAt:x.latest_message?.timestamp||x.latest_message_timestamp||null,memberCount:x.member_count??null}));
   const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
-  res.json({connected:true,count:groups.length,groups,selectedChatIds:prefs?.selectedChatIds||[],hiddenChatIds:prefs?.hiddenChatIds||[]});
+  res.json({connected:true,count:groups.length,groups,selectedChatIds:prefs?.selectedChatIds||[],hiddenChatIds:prefs?.hiddenChatIds||[],source:'live'});
 }catch(e){next(e);}});
 app.put('/api/integrations/periskope/groups/selection',auth,requireRole('owner','admin'),async(req,res,next)=>{try{
   const validIds=ids=>Array.isArray(ids)&&ids.length<=500&&ids.every(x=>typeof x==='string'&&x.endsWith('@g.us')&&x.length<=200);
