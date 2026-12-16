@@ -945,7 +945,7 @@ async function loadInbox(){
  }catch(e){$('#conversationList').textContent=e.message;$('#inboxLiveStatus').textContent='Sync issue';}
 }
 async function openConversation(id){
- activeConversation=id;latestMessageTimestamp=0;seenMessageIds.clear();setOrderSummaryOpen(false);
+ activeConversation=id;latestMessageTimestamp=0;seenMessageIds.clear();setOrderSummaryOpen(false);syncOrderAiButton();
  const c=inboxConversations.find(x=>x.id===id);const name=conversationDisplayName(c);
  $('#threadHeader').textContent=name;$('#threadSubline').textContent=(c?.phone||'WhatsApp customer')+' · '+(c?.channel||'WhatsApp');
  $('#threadAvatar').textContent=name.slice(0,2).toUpperCase();$('#contextAvatar').textContent=name.slice(0,2).toUpperCase();
@@ -957,6 +957,9 @@ async function openConversation(id){
  renderConversationList();
 }
 let orderDraftId=null,orderDraftConversation=null,orderReviewFlags=[];
+const orderAiUsedConversations=new Set();
+function syncOrderAiButton(){const b=$('#generateOrderSummary');if(!b)return;const used=orderAiUsedConversations.has(String(activeConversation||''));b.disabled=used;b.textContent=used?'AI used for this chat':'Generate';b.title=used?'AI extraction is limited to one use per conversation. Edit the existing draft.':'';}
+
 function setOrderSummaryOpen(open){const body=$('#orderSummaryBody'),btn=$('#toggleOrderSummary');if(!body||!btn)return;body.hidden=!open;btn.textContent=open?'Collapse':'Open';btn.setAttribute('aria-expanded',String(open));}
 $('#toggleOrderSummary').addEventListener('click',()=>setOrderSummaryOpen($('#orderSummaryBody').hidden));
 
@@ -969,18 +972,18 @@ async function refreshOrderGroups(){
 }
 $('#generateOrderSummary').addEventListener('click',async()=>{
  if(!activeConversation){$('#orderSummaryStatus').textContent='Open a customer conversation first.';return;}
- const btn=$('#generateOrderSummary');btn.disabled=true;$('#orderSummaryStatus').textContent='Reading conversation and extracting order details…';
+ const btn=$('#generateOrderSummary');if(orderAiUsedConversations.has(String(activeConversation))){syncOrderAiButton();$('#orderSummaryStatus').textContent='AI has already been used for this conversation. You can continue editing the existing draft.';return;}btn.disabled=true;$('#orderSummaryStatus').textContent='Reading conversation and extracting order details…';
  try{
   const d=await api('/api/inbox/conversations/'+encodeURIComponent(activeConversation)+'/order-summary',{method:'POST',body:'{}'}),x=d.draft;
-  orderDraftId='order_'+(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));orderDraftConversation=activeConversation;orderReviewFlags=x.reviewFlags||[];setOrderSummaryOpen(true);
+  orderDraftId='order_'+(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random.toString(36).slice(2));orderDraftConversation=activeConversation;orderReviewFlags=x.reviewFlags||[];orderAiUsedConversations.add(String(activeConversation));syncOrderAiButton();setOrderSummaryOpen(true);
   const vals={osName:x.customerName,osPhone:x.phone,osBouquet:x.bouquetDescription,osDate:x.dispatchDate,osTime:x.dispatchTime,osFulfil:x.fulfilmentType,osAddress:x.deliveryAddress,osPrice:x.bouquetPrice,osDelivery:x.deliveryCharges,osPaid:x.amountPaid,osPending:x.amountPending,osStatus:x.orderStatus};
   for(const [id,v] of Object.entries(vals))$('#'+id).value=v??'';
   $('#orderSummaryFields').style.display='grid';$('#orderSummaryActions').style.display='flex';
   $('#orderReviewFlags').innerHTML=orderReviewFlags.length?'<b>Please review:</b><ul>'+orderReviewFlags.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<span class="muted">No extraction flags. Please verify all details before posting.</span>';
   $('#orderSummaryStatus').textContent='Draft generated from '+d.sourceMessageCount+' messages. Edit any field, choose a group, then approve posting.';
   await refreshOrderGroups();
- }catch(e){$('#orderSummaryStatus').textContent='Could not generate summary: '+e.message;}
- finally{btn.disabled=false;}
+ }catch(e){if(e.status===409||String(e.message||'').includes('already been generated')){orderAiUsedConversations.add(String(activeConversation));syncOrderAiButton();}$('#orderSummaryStatus').textContent='Could not generate summary: '+e.message;}
+ finally{if(!orderAiUsedConversations.has(String(activeConversation)))btn.disabled=false;syncOrderAiButton();}
 });
 $('#saveAndPostOrder').addEventListener('click',async()=>{
  if(!orderDraftId||orderDraftConversation!==activeConversation){$('#orderSummaryStatus').textContent='Generate a fresh summary for this conversation first.';return;}
