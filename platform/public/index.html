@@ -211,7 +211,7 @@ html,body{min-height:100%;height:100%}
  <div id="orderSummaryFields" style="display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
   <label class="tiny">Customer name<input class="field" id="osName"></label><label class="tiny">Phone<input class="field" id="osPhone"></label>
   <label class="tiny" style="grid-column:1/-1">Bouquet description<textarea class="field" id="osBouquet" rows="2"></textarea></label>
-  <label class="tiny">Dispatch date<input class="field" id="osDate" placeholder="YYYY-MM-DD"></label><label class="tiny">Dispatch time<input class="field" id="osTime" placeholder="e.g. by 12 noon"></label>
+  <label class="tiny">Dispatch date<input class="field" id="osDate" placeholder="YYYY-MM-DD"></label><label class="tiny">Customer delivery time<input class="field" id="osTime" placeholder="e.g. 12:00 PM"></label><label class="tiny">Florist ready / dispatch by (90-min buffer)<input class="field" id="osFloristTime" readonly placeholder="Calculated automatically"></label>
   <label class="tiny">Fulfilment<select class="field" id="osFulfil"><option value="">Not specified</option><option value="delivery">Delivery</option><option value="self-pickup">Self pickup</option></select></label><label class="tiny">Delivery address<input class="field" id="osAddress"></label>
   <label class="tiny">Bouquet price (₹)<input class="field" id="osPrice" type="number" min="0"></label><label class="tiny">Delivery charges (₹)<input class="field" id="osDelivery" type="number" min="0"></label>
   <label class="tiny">Amount paid (₹)<input class="field" id="osPaid" type="number" min="0"></label><label class="tiny">Amount pending (₹)<input class="field" id="osPending" type="number" min="0"></label>
@@ -964,6 +964,20 @@ function setOrderSummaryOpen(open){const body=$('#orderSummaryBody'),btn=$('#tog
 $('#toggleOrderSummary').addEventListener('click',()=>setOrderSummaryOpen($('#orderSummaryBody').hidden));
 
 const orderFieldIds=['osName','osPhone','osBouquet','osDate','osTime','osFulfil','osAddress','osPrice','osDelivery','osPaid','osPending','osStatus'];
+function updateFloristBuffer(){
+ const raw=String($('#osTime')?.value||'').trim().toLowerCase(),m=raw.match(/(?:by\\s*)?(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?|\\b(noon|midnight)\\b/);
+ const out=$('#osFloristTime');if(!out)return;
+ if(!m){out.value='';out.placeholder='Enter a clear delivery time';return;}
+ let h=m[4]?(m[4]==='noon'?12:0):Number(m[1]),min=m[4]?0:Number(m[2]||0);
+ if(m[3]==='pm'&&h<12)h+=12;if(m[3]==='am'&&h===12)h=0;
+ if(h>23||min>59){out.value='';return;}
+ let total=h*60+min-90,dayShift=0;while(total<0){total+=1440;dayShift--;}
+ const pad=n=>String(n).padStart(2,'0');let label=pad(Math.floor(total/60))+':'+pad(total%60);
+ const date=$('#osDate')?.value||'';if(date&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+dayShift);label=d.toISOString().slice(0,10)+' '+label;}
+ out.value=label+' (90 min earlier)';
+}
+$('#osTime').addEventListener('input',updateFloristBuffer);
+$('#osDate').addEventListener('input',updateFloristBuffer);
 function orderFieldValues(){return {customerName:$('#osName').value.trim(),phone:$('#osPhone').value.trim(),bouquetDescription:$('#osBouquet').value.trim(),dispatchDate:$('#osDate').value.trim(),dispatchTime:$('#osTime').value.trim(),fulfilmentType:$('#osFulfil').value||null,deliveryAddress:$('#osAddress').value.trim(),bouquetPrice:$('#osPrice').value===''?null:Number($('#osPrice').value),deliveryCharges:$('#osDelivery').value===''?null:Number($('#osDelivery').value),amountPaid:$('#osPaid').value===''?null:Number($('#osPaid').value),amountPending:$('#osPending').value===''?null:Number($('#osPending').value),orderStatus:$('#osStatus').value||null};}
 async function refreshOrderGroups(){
  const sel=$('#osGroup');sel.innerHTML='<option value="">Loading active groups…</option>';
@@ -977,7 +991,7 @@ $('#generateOrderSummary').addEventListener('click',async()=>{
   const d=await api('/api/inbox/conversations/'+encodeURIComponent(activeConversation)+'/order-summary',{method:'POST',body:'{}'}),x=d.draft;
   orderDraftId='order_'+(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random.toString(36).slice(2));orderDraftConversation=activeConversation;orderReviewFlags=x.reviewFlags||[];orderAiUsedConversations.add(String(activeConversation));syncOrderAiButton();setOrderSummaryOpen(true);
   const vals={osName:x.customerName,osPhone:x.phone,osBouquet:x.bouquetDescription,osDate:x.dispatchDate,osTime:x.dispatchTime,osFulfil:x.fulfilmentType,osAddress:x.deliveryAddress,osPrice:x.bouquetPrice,osDelivery:x.deliveryCharges,osPaid:x.amountPaid,osPending:x.amountPending,osStatus:x.orderStatus};
-  for(const [id,v] of Object.entries(vals))$('#'+id).value=v??'';
+  for(const [id,v] of Object.entries(vals))$('#'+id).value=v??'';updateFloristBuffer();
   $('#orderSummaryFields').style.display='grid';$('#orderSummaryActions').style.display='flex';
   $('#orderReviewFlags').innerHTML=orderReviewFlags.length?'<b>Please review:</b><ul>'+orderReviewFlags.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<span class="muted">No extraction flags. Please verify all details before posting.</span>';
   $('#orderSummaryStatus').textContent='Draft generated from '+d.sourceMessageCount+' messages. Edit any field, choose a group, then approve posting.';
