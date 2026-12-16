@@ -901,7 +901,9 @@ export function createOtpWidgetCore(options) {
             if (!state.requestId) {
                 throw new Error('Request ID is required. Please send OTP first.');
             }
-            setState({ resend: { ...state.resend, used: state.resend.used + 1, options: [] } });
+            // Do not consume a resend attempt or discard the visible choices until MSG91
+            // confirms the retry. A transient provider/API error must leave the user able to retry.
+            const priorUsed = state.resend.used;
             const body = {
                 tokenAuth: options.tokenAuth,
                 widgetId: options.widgetId,
@@ -928,8 +930,8 @@ export function createOtpWidgetCore(options) {
             if (!response || response.type !== 'success') {
                 throw apiFailure(response, 'Failed to retry OTP');
             }
-            setState({ busy: false });
-            if (state.resend.used >= max) {
+            setState({ busy: false, resend: { ...state.resend, used: priorUsed + 1 } });
+            if (priorUsed + 1 >= max) {
                 hideResend();
             } else {
                 startRetryTimer();
