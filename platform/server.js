@@ -476,6 +476,7 @@ app.use((req,res,next)=>{if(req.path.startsWith('/api/'))res.set('Cache-Control'
 const loginLimiter=rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:'draft-7',legacyHeaders:false});
 const setupLimiter=rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
 const passwordChangeLimiter=rateLimit({windowMs:15*60*1000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
+const passwordResetRequestLimiter=rateLimit({windowMs:60*60*1000,limit:3,standardHeaders:'draft-7',legacyHeaders:false});
 
 app.get('/demo',async(req,res,next)=>{try{
  if(!previewPublicDemoEnabled())throw new HttpError(404,'Not found','NOT_FOUND');
@@ -534,6 +535,48 @@ app.post('/api/onboarding',setupLimiter,async(req,res,next)=>{
     res.status(201).json({user:publicUser(user,membership),tenant:{id:tenantId,name,slug}});
   } catch(e){next(e);}
 });
+app.post('/api/auth/forgot-password',passwordResetRequestLimiter,async(req,res,next)=>{
+  const genericMessage='If an active account exists for that email, a password reset link will be sent shortly.';
+  let user=null, token='';
+  try {
+    await connect();
+    const email=emailKey(req.body?.email);
+    if(!validEmail(email)) return res.status(200).json({ok:true,message:genericMessage});
+    user=await col('users').findOne({email,active:true});
+    if(!user) return res.status(200).json({ok:true,message:genericMessage});
+    token=randomBytes(32).toString('hex');
+    const tokenHash=createHash('sha256').update(token).digest('hex');
+    const expiresAt=new Date(Date.now()+20*60*1000);
+    await col('users').updateOne({_id:user._id,active:true},{$set:{passwordResetTokenHash:tokenHash,passwordResetExpiresAt:expiresAt}});
+    const configuredBase=String(process.env.APP_BASE_URL||'').trim();
+    const deploymentHost=String(process.env.VERCEL_URL||'').trim();
+    const baseUrl=configuredBase?new URL(configuredBase).origin:(deploymentHost?'https://'+deploymentHost:'');
+    if(!baseUrl) throw new Error('Password reset base URL is not configured');
+    if(!process.env.RESEND_API_KEY) throw new Error('Resend API key is not configured');
+    const resetUrl=baseUrl+'/reset-password.html?token='+encodeURIComponent(token);
+    const emailResponse=await fetch('https://api.resend.com/emails',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({
+        from:'TOC Studios <product@oneteam.digital>',
+        to:[user.email],
+        subject:'Reset your TOC Studios password',
+        text:'We received a request to reset your TOC Studios password. Use this link within 20 minutes: '+resetUrl+'\n\nIf you did not request this, you can ignore this email.',
+        html:'<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#282b49"><h2>Reset your TOC Studios password</h2><p>We received a request to reset the password for your BrightDay Florals workspace account.</p><p><a href="'+resetUrl+'" style="display:inline-block;background:#7568e8;color:#fff;padding:13px 20px;border-radius:9px;text-decoration:none;font-weight:bold">Reset password</a></p><p>This link expires in 20 minutes and can only be used once.</p><p style="color:#74788b;font-size:13px">If you did not request this, you can safely ignore this email.</p></div>'
+      })
+    });
+    if(!emailResponse.ok) {
+      const details=await emailResponse.text().catch(()=> '');
+      throw new Error('Resend delivery failed: '+details.slice(0,300));
+    }
+    return res.status(200).json({ok:true,message:genericMessage});
+  } catch(error) {
+    if(user?._id) await col('users').updateOne({_id:user._id,passwordResetTokenHash:createHash('sha256').update(token).digest('hex')},{$unset:{passwordResetTokenHash:'',passwordResetExpiresAt:''}}).catch(()=>{});
+    console.error('[password-reset] Request failed:',String(error?.message||error).slice(0,400));
+    return res.status(200).json({ok:true,message:genericMessage});
+  }
+});
+
 app.post('/api/auth/reset-password',passwordChangeLimiter,async(req,res,next)=>{
   try {
     await connect();
