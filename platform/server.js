@@ -1843,7 +1843,12 @@ app.get('/api/integrations/periskope/groups',auth,async(req,res,next)=>{try{
   url.searchParams.set('chat_type','group');url.searchParams.set('limit','2000');url.searchParams.set('sort_by','latest_message_timestamp');url.searchParams.set('sort_order','desc');
   const response=await fetch(url,{headers:{Authorization:'Bearer '+String(process.env.PERISKOPE_API_KEY),'x-phone':String(process.env.PERISKOPE_PHONE).replace(/\D/g,''),Accept:'application/json'},signal:AbortSignal.timeout(12000)});
   const payload=await response.json().catch(()=>({}));
-  if(!response.ok)throw new HttpError(502,'The connected WhatsApp account could not list groups. Please retry.','WHATSAPP_GROUPS_FAILED');
+  if(!response.ok){
+    const cached=await col('periskopeChats').find({tenantId:req.ctx.tenantId}).limit(2000).toArray();
+    const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
+    const groups=cached.map(x=>({chatId:String(x.chatId||x.chat_id||''),name:String(x.name||x.chatName||x.chat_name||'WhatsApp group'),latestMessage:String(x.latestMessage||''),latestMessageAt:x.latestMessageAt||null,memberCount:x.memberCount??null})).filter(x=>x.chatId.endsWith('@g.us'));
+    return res.json({connected:false,count:groups.length,groups,selectedChatIds:prefs?.selectedChatIds||[],hiddenChatIds:prefs?.hiddenChatIds||[],source:'cached',warning:'Live group discovery is unavailable. Showing groups previously seen by this workspace.'});
+  }
   const source=Array.isArray(payload)?payload:(payload.chats||payload.data?.chats||payload.data||payload.results||[]);
   const groups=source.filter(x=>String(x.chat_id||x.id||'').endsWith('@g.us')).map(x=>({chatId:String(x.chat_id||x.id),name:String(x.chat_name||x.name||x.title||'Unnamed WhatsApp group'),latestMessage:String(x.latest_message?.body||x.latest_message?.text||x.latest_message||''),latestMessageAt:x.latest_message?.timestamp||x.latest_message_timestamp||null,memberCount:x.member_count??null}));
   const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
