@@ -303,12 +303,17 @@ async function api(url,opts={}){const r=await fetch(url,{...opts,credentials:'sa
 function showError(e){$('#authError').textContent=e.message;$('#authError').classList.remove('hidden')}
 function formData(form){return Object.fromEntries(new FormData(form).entries())}
 async function init(){
-  // Public, data-isolated Preview demo session. Production continues to use normal sign-in.
+  // Add ?login=1 to explicitly display the sign-in screen in Preview,
+  // even when the public demo or a previous session would normally auto-enter.
+  const forceLogin=new URLSearchParams(window.location.search).get('login')==='1';
   $('#auth').classList.add('hidden');
-  try{
-    const demo=await api('/api/auth/public-preview-demo',{method:'POST',body:JSON.stringify({})});
-    me=demo.user;window.tocPreviewDemo=true;await enter();return;
-  }catch{}
+  if(!forceLogin){
+    // Public, data-isolated Preview demo session. Production continues to use normal sign-in.
+    try{
+      const demo=await api('/api/auth/public-preview-demo',{method:'POST',body:JSON.stringify({})});
+      me=demo.user;window.tocPreviewDemo=true;await enter();return;
+    }catch{}
+  }
 
   try {
     const s=await api('/api/onboarding/status');
@@ -323,22 +328,24 @@ async function init(){
     showError(new Error('The platform database is not ready yet. Please retry shortly.'));
     return;
   }
-  try {
-    const d=await fetch('/api/auth/me',{credentials:'same-origin'});
-    if(d.ok){
-      const x=await d.json();
-      me=x.user;
+  if(!forceLogin){
+    try {
+      const d=await fetch('/api/auth/me',{credentials:'same-origin'});
+      if(d.ok){
+        const x=await d.json();
+        me=x.user;
+        await enter();
+        return;
+      }
+    } catch {}
+    try {
+      const d=await api('/api/auth/preview-owner-access',{method:'POST',body:JSON.stringify({})});
+      me=d.user;
       await enter();
       return;
-    }
-  } catch {}
-  try {
-    const d=await api('/api/auth/preview-owner-access',{method:'POST',body:JSON.stringify({})});
-    me=d.user;
-    await enter();
-    return;
-  } catch {}
-  // Outside the approved Preview branch, fall back to normal sign-in.
+    } catch {}
+  }
+  // Explicit Preview login mode, or normal sign-in outside Preview.
   $('#auth').classList.remove('hidden');
 }
 $('#showLoginPasswordChange').addEventListener('click',()=>{$('#authError').classList.add('hidden');$('#login').classList.add('hidden');$('#loginPasswordChange').classList.remove('hidden')});
