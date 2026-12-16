@@ -157,7 +157,7 @@ function previewDirectOwnerAccessEnabled() {
 
 app.disable('x-powered-by');
 app.set('trust proxy',1);
-app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'",'data:'],connectSrc:["'self'"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'none'"],formAction:["'self'"]}}}));
+app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'",'https://verify.msg91.com','https://verify.phone91.com','https://control.msg91.com','https://www.google.com','https://www.gstatic.com'],frameSrc:["'self'",'https://verify.msg91.com','https://verify.phone91.com','https://www.google.com','https://www.recaptcha.net'],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'",'data:','https://www.gstatic.com'],connectSrc:["'self'",'https://verify.msg91.com','https://verify.phone91.com','https://control.msg91.com','https://www.google.com','https://www.gstatic.com'],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'none'"],formAction:["'self'"]}}}));
 
 
 // Extract reviewable catalogue signals from WhatsApp group messages.
@@ -648,6 +648,49 @@ app.post('/api/auth/login',loginLimiter,async(req,res,next)=>{
     res.json({user:publicUser(user,{...membership,tenantName:tenant.name}),expiresIn:sessionSeconds,staySignedIn});
   }catch(e){next(e);}
 });
+
+app.get('/api/auth/otp/config',(req,res)=>{
+ const widgetId=String(process.env.MSG91_WIDGET_ID||'').trim();
+ const tokenAuth=String(process.env.MSG91_TOKEN_AUTH||'').trim();
+ res.set('Cache-Control','no-store');
+ res.json({enabled:Boolean(widgetId&&tokenAuth),widgetId:widgetId||null,tokenAuth:tokenAuth||null});
+});
+app.post('/api/auth/otp/verify',loginLimiter,async(req,res,next)=>{
+ try{
+  await connect();
+  if(!jwtConfigured)throw new HttpError(503,'Authentication is not configured','AUTH_NOT_CONFIGURED');
+  if(!process.env.MSG91_AUTHKEY)throw new HttpError(503,'Email OTP verification is not configured','OTP_NOT_CONFIGURED');
+  const accessToken=String(req.body?.accessToken||'').trim();
+  const submittedEmail=emailKey(req.body?.email);
+  if(!accessToken||accessToken.length>10000||!validEmail(submittedEmail))throw new HttpError(400,'A valid email and verification token are required','INVALID_OTP_VERIFICATION');
+  const verification=await fetch('https://control.msg91.com/api/v5/widget/verifyAccessToken',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({authkey:process.env.MSG91_AUTHKEY,'access-token':accessToken}),
+   signal:AbortSignal.timeout(10000)
+  });
+  const result=await verification.json().catch(()=>({}));
+  if(!verification.ok||result?.type!=='success')throw new HttpError(401,'Email OTP verification failed. Please request a new code.','OTP_INVALID');
+  const payload=result?.data||result?.details||{};
+  const verifiedEmail=emailKey(payload.identifier||payload.email||result.identifier||result.email||'');
+  if(!validEmail(verifiedEmail)||verifiedEmail!==submittedEmail)throw new HttpError(401,'The verified email does not match the email entered. Please try again.','OTP_IDENTITY_MISMATCH');
+  const user=await col('users').findOne({email:verifiedEmail,active:true});
+  if(!user)throw new HttpError(403,'No active TOC Studios account exists for this email. Contact your workspace administrator.','ACCOUNT_NOT_FOUND');
+  const membership=await col('memberships').findOne({userId:String(user._id),status:'active'});
+  if(!membership)throw new HttpError(403,'No active workspace membership','TENANT_MEMBERSHIP_REQUIRED');
+  const tenant=await col('tenants').findOne({_id:membership.tenantId,status:'active'});
+  if(!tenant)throw new HttpError(403,'Workspace is unavailable','TENANT_INACTIVE');
+  const staySignedIn=req.body?.staySignedIn===true;
+  const sessionSeconds=staySignedIn?STAY_SIGNED_IN_SECONDS:SESSION_SECONDS;
+  const token=jwt.sign({tenantId:tenant._id,sv:Number(user.sessionVersion||0)},process.env.JWT_SECRET,{subject:String(user._id),expiresIn:sessionSeconds,issuer:'toc-studios',audience:'toc-platform',algorithm:'HS256'});
+  sessionCookie(res,token,staySignedIn);
+  await audit({tenantId:tenant._id,userId:String(user._id)},'auth.email_otp_login',{staySignedIn});
+  res.json({user:publicUser(user,{...membership,tenantName:tenant.name}),expiresIn:sessionSeconds,staySignedIn});
+ }catch(e){
+  if(e.name==='TimeoutError'||e.name==='AbortError')return next(new HttpError(502,'MSG91 verification timed out. Please try again.','MSG91_TIMEOUT'));
+  next(e);
+ }
+});
+
 app.post('/api/auth/password',auth,loginLimiter,async(req,res,next)=>{
   try {
     const currentPassword=String(req.body?.currentPassword||''),newPassword=String(req.body?.newPassword||'');
