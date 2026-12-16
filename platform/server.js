@@ -2020,6 +2020,10 @@ app.get('/api/inbox/conversations/:id/messages',auth,async(req,res,next)=>{
   } catch(e) { next(e); }
 });
 app.post('/api/inbox/conversations/:id/order-summary',auth,async(req,res,next)=>{try{
+  const onceKey={tenantId:req.ctx.tenantId,conversationId:String(req.params.id)};
+  const prior=await col('orderSummaryExtractions').findOne(onceKey);
+  if(prior)throw new HttpError(409,'AI order summary has already been generated for this conversation. Edit the existing draft instead of using AI again.','AI_ALREADY_USED');
+
   const id=String(req.params.id||'');let conv,messages=[];
   if(req.ctx.isPreviewDemo){
     conv=previewDemoConversations.find(x=>x.id===id);
@@ -2053,6 +2057,8 @@ app.post('/api/inbox/conversations/:id/order-summary',auth,async(req,res,next)=>
   let output='';for(const item of payload.output||[])if(item.type==='message')for(const part of item.content||[])if(part.type==='output_text')output+=part.text||'';
   if(!output)throw new HttpError(502,'AI returned no structured order','AI_EMPTY_RESPONSE');
   const draft=JSON.parse(output);draft.reviewFlags=Array.isArray(draft.reviewFlags)?draft.reviewFlags:[];
+  try{await col('orderSummaryExtractions').insertOne({...onceKey,draft,createdBy:req.ctx.userId,createdAt:new Date()});}
+  catch(error){if(error?.code===11000)throw new HttpError(409,'AI order summary has already been generated for this conversation. Edit the existing draft instead of using AI again.','AI_ALREADY_USED');throw error;}
   res.json({draft,conversationId:id,sourceMessageCount:transcript.length,model:String(process.env.OPENAI_MODEL||'gpt-6-luna')});
 }catch(e){next(e);}});
 app.post('/api/inbox/orders/create-and-post',auth,async(req,res,next)=>{try{
