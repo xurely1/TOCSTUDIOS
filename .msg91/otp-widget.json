@@ -1,0 +1,13 @@
+{
+  "provider": "MSG91",
+  "skillVersion": "2.0.0",
+  "contractHash": "d0122b277ce2cc6c",
+  "environment": "production",
+  "widgetId": "366c70696358363132383538",
+  "tokenAuthStorage": "Vercel runtime environment variable MSG91_TOKEN_AUTH",
+  "widgetIdStorage": "Vercel runtime environment variable MSG91_WIDGET_ID",
+  "coreSource": "Walkover-Web-Solution/otp-widget-builder/templates/msg91-otp-core.js",
+  "coreSourceBranch": "main",
+  "customUi": "deferred-to-next-phase",
+  "updatedAt": "2026-12-16"
+}
