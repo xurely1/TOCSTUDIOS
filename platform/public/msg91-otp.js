@@ -3,7 +3,7 @@ import { createOtpWidgetCore, MSG91_ENVIRONMENTS, deriveSettings, resendOptions 
 export { MSG91_ENVIRONMENTS, deriveSettings, resendOptions };
 
 /**
- * TOC Studios adapter around the unchanged official MSG91 v2.0.0 core.
+ * TOC Studios adapter around the MSG91 v2.0.0 core, with one documented local retry-state fix.
  * Credentials are fetched from the same-origin runtime config endpoint;
  * no tokenAuth value is stored in this source file.
  */
