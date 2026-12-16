@@ -653,7 +653,7 @@ app.get('/api/auth/otp/config',(req,res)=>{
  const widgetId=String(process.env.MSG91_WIDGET_ID||'').trim();
  const tokenAuth=String(process.env.MSG91_TOKEN_AUTH||'').trim();
  res.set('Cache-Control','no-store');
- res.json({enabled:Boolean(widgetId&&tokenAuth),widgetId:widgetId||null,tokenAuth:tokenAuth||null});
+ res.json({enabled:Boolean(widgetId&&tokenAuth),environment:'production',widgetId:widgetId||null,tokenAuth:tokenAuth||null});
 });
 app.post('/api/auth/otp/verify',loginLimiter,async(req,res,next)=>{
  try{
