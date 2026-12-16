@@ -2093,7 +2093,8 @@ app.post('/api/inbox/orders/create-and-post',auth,async(req,res,next)=>{try{
   if(!store)throw new HttpError(404,'Select an active store','STORE_NOT_FOUND');
   if(req.ctx.role==='operator'&&req.ctx.storeId!==storeId)throw new HttpError(403,'Store access is not allowed','STORE_FORBIDDEN');
   const prefs=await col('periskopeGroupPreferences').findOne({tenantId:req.ctx.tenantId});
-  const allowed=req.ctx.isPreviewDemo?(previewDemoGroups||[]).some(g=>g.chatId===chatId):[...(prefs?.selectedChatIds||[])].includes(chatId);
+  const businessPrefs=await col('businessGroupFavorites').findOne({tenantId:req.ctx.tenantId,storeId});
+  const allowed=req.ctx.isPreviewDemo?(previewDemoGroups||[]).some(g=>g.chatId===chatId):[...(businessPrefs?.favoriteChatIds||[])].includes(chatId);
   if(!allowed)throw new HttpError(403,'Choose a group enabled in Active Groups','GROUP_ACCESS_REQUIRED');
   let record=await col('records').findOne({tenantId:req.ctx.tenantId,type:'order','data.orderDraftId':draftId});
   if(record&&record.data.groupPostStatus==='sent')return res.json({ok:true,alreadyPosted:true,record:{id:String(record._id),data:record.data}});
