@@ -9,5 +9,6 @@
   "coreSource": "Walkover-Web-Solution/otp-widget-builder/templates/msg91-otp-core.js",
   "coreSourceBranch": "main",
   "customUi": "deferred-to-next-phase",
+  "localPatches": ["Resend attempts are counted only after MSG91 confirms success; transient failures preserve retry choices."],
   "updatedAt": "2026-12-16"
 }
